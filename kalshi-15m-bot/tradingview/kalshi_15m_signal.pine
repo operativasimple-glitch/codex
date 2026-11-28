@@ -1,0 +1,83 @@
+//@version=6
+// Kalshi 15m · Score sube/baja
+// ---------------------------------------------------------------------------
+// Mismo score compuesto que calcula el bot en Python (kbot/indicators.py).
+// Úsalo en un gráfico de 1 MINUTO del activo (p. ej. COINBASE:BTCUSD).
+//
+// Score > 0 -> los indicadores apuntan a que el precio SUBE; < 0 -> BAJA.
+//
+// Para enviarlo al bot:
+//   1. Añade el indicador al gráfico de 1 min y rellena "Activo" y "Secreto".
+//   2. Crear alerta -> Condición: "K15 Score" -> "Cualquier llamada a la función alert()".
+//   3. Notificaciones -> URL del webhook: https://TU-SERVIDOR/webhook
+//      (el bot escucha en signal.webhook_port; necesitas una URL pública, p. ej. un VPS o un túnel).
+//   4. En config.toml pon signal.source = "tradingview" (o "both") y el mismo secreto en TV_WEBHOOK_SECRET.
+// ---------------------------------------------------------------------------
+indicator("Kalshi 15m · Score sube/baja", shorttitle = "K15 Score", overlay = false, precision = 3)
+
+// ── Entradas ────────────────────────────────────────────────────────────────
+asset    = input.string("BTC", "Activo (BTC, ETH, SOL, XRP, DOGE)", group = "Webhook")
+secret   = input.string("cambia-esto", "Secreto del webhook", group = "Webhook")
+sendAll  = input.bool(true, "Enviar el score en cada vela (recomendado)", group = "Webhook")
+
+emaFast  = input.int(9, "EMA rápida", group = "Indicadores")
+emaSlow  = input.int(21, "EMA lenta", group = "Indicadores")
+rsiLen   = input.int(14, "RSI", group = "Indicadores")
+macdF    = input.int(12, "MACD rápida", group = "Indicadores")
+macdS    = input.int(26, "MACD lenta", group = "Indicadores")
+macdSig  = input.int(9, "MACD señal", group = "Indicadores")
+vwapLen  = input.int(60, "VWAP móvil (velas)", group = "Indicadores")
+momLen   = input.int(5, "Momentum (velas)", group = "Indicadores")
+volHL    = input.float(30.0, "Vida media de la volatilidad (velas)", group = "Indicadores")
+volFloor = input.float(0.0002, "Volatilidad mínima por vela", group = "Indicadores")
+
+wEma  = input.float(1.0, "Peso EMA", group = "Pesos")
+wMacd = input.float(1.0, "Peso MACD", group = "Pesos")
+wRsi  = input.float(1.0, "Peso RSI", group = "Pesos")
+wVwap = input.float(1.0, "Peso VWAP", group = "Pesos")
+wMom  = input.float(1.0, "Peso Momentum", group = "Pesos")
+thr   = input.float(0.35, "Umbral de señal", group = "Pesos")
+
+// ── Utilidades ──────────────────────────────────────────────────────────────
+tanh(float x) =>
+    float z = math.max(math.min(x, 20.0), -20.0)
+    float e = math.exp(2.0 * z)
+    (e - 1.0) / (e + 1.0)
+
+// ── Volatilidad EWMA del log-retorno por vela ───────────────────────────────
+float r = math.log(close / close[1])
+float alpha = 1.0 - math.exp(math.log(0.5) / volHL)
+var float ewVar = na
+if not na(r)
+    ewVar := na(ewVar) ? r * r : (1.0 - alpha) * ewVar + alpha * r * r
+float sigma = math.max(nz(math.sqrt(ewVar), volFloor), volFloor)
+
+// ── Componentes normalizados en [-1, 1] ─────────────────────────────────────
+float cEma = tanh(((ta.ema(close, emaFast) - ta.ema(close, emaSlow)) / close / sigma) / 2.0)
+[macdLine, sigLine, hist] = ta.macd(close, macdF, macdS, macdSig)
+float cMacd = tanh(nz(hist) / close / sigma)
+float cRsi = tanh((nz(ta.rsi(close, rsiLen), 50.0) - 50.0) / 20.0)
+float pv = math.sum(hlc3 * volume, vwapLen)
+float vs = math.sum(volume, vwapLen)
+float vw = na(vs) or vs <= 0 ? close : pv / vs
+float cVwap = tanh((close - vw) / close / (sigma * math.sqrt(vwapLen)) * 1.5)
+float cMom = tanh(nz(math.log(close / close[momLen])) / (sigma * math.sqrt(momLen)) / 1.5)
+
+float wSum = math.abs(wEma) + math.abs(wMacd) + math.abs(wRsi) + math.abs(wVwap) + math.abs(wMom)
+float raw = wEma * cEma + wMacd * cMacd + wRsi * cRsi + wVwap * cVwap + wMom * cMom
+float score = wSum == 0 ? 0.0 : math.max(-1.0, math.min(1.0, raw / wSum))
+
+// ── Gráfico ─────────────────────────────────────────────────────────────────
+plot(score, "Score", color = score >= 0 ? color.teal : color.red, linewidth = 2, style = plot.style_columns)
+hline(0, "Cero", color = color.gray)
+hline(thr, "Umbral +", color = color.gray, linestyle = hline.style_dashed)
+hline(-thr, "Umbral -", color = color.gray, linestyle = hline.style_dashed)
+bgcolor(minute(time) % 15 == 0 ? color.new(color.blue, 85) : na, title = "Inicio de ventana de 15 min")
+
+// ── Alertas ─────────────────────────────────────────────────────────────────
+string msg = '{"secret":"' + secret + '","asset":"' + asset + '","score":' + str.tostring(score, "#.####") + ',"price":' + str.tostring(close) + ',"time":' + str.tostring(time_close) + '}'
+if barstate.isconfirmed and (sendAll or math.abs(score) >= thr)
+    alert(msg, alert.freq_once_per_bar_close)
+
+alertcondition(ta.crossover(score, thr), "K15: señal SUBE", "K15: el score cruzó el umbral al alza")
+alertcondition(ta.crossunder(score, -thr), "K15: señal BAJA", "K15: el score cruzó el umbral a la baja")

@@ -1,0 +1,9 @@
+config.toml
+.env
+*.pem
+*.key
+data/
+STOP
+__pycache__/
+.pytest_cache/
+.venv/
