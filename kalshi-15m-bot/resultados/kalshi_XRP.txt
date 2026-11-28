@@ -1,0 +1,49 @@
+
+==============================================================================
+Backtest con precios REALES de Kalshi · KXXRP15M · 1328 mercados (14.0 días)
+==============================================================================
+Tasa de 'sube' (YES): 0.498   comisión: 0.07 × 1.0
+Proxy coinbase vs índice de liquidación: diferencia mediana 2.08 pb, p95 5.25 pb; el proxy acierta el resultado en 96.0 % de los mercados
+Calibrado en la 1ª mitad: vol_multiplier=1.00 drift_weight=-0.06
+
+1) ¿Quién predice mejor? Brier (más bajo = mejor), solo 2ª mitad
+   min     N  mercado modelo RW modelo+ind  spread
+     2   664   0.2220    0.2232     0.2229   0.012
+     4   664   0.2035    0.2053     0.2047   0.012
+     6   664   0.1805    0.1830     0.1826   0.010
+     8   664   0.1523    0.1542     0.1544   0.009
+    10   664   0.1312    0.1338     0.1340   0.008
+    12   664   0.0816    0.0852     0.0855   0.006
+    14   367   0.0613    0.0774     0.0774   0.008
+   tot  8921   0.1581    0.1613     0.1611
+
+   Calibración del precio de mercado (todas las filas): ¿paga lo que cotiza?
+   precio YES      N   real   sesgo
+    0.0-0.1   2554  0.043  +0.007
+    0.1-0.2   1466  0.147  -0.002
+    0.2-0.3   1566  0.269  +0.019
+    0.3-0.4   1698  0.362  +0.012
+    0.4-0.5   1736  0.452  +0.004
+    0.5-0.6   1707  0.548  +0.001
+    0.6-0.7   1553  0.616  -0.034
+    0.7-0.8   1438  0.730  -0.019
+    0.8-0.9   1402  0.843  -0.007
+    0.9-1.0   2646  0.969  +0.003
+
+2) Estrategias (1 operación por mercado, PnL en $ por contrato tras comisiones). Columnas:
+   'inst.' = compra al ask del mismo minuto · '+1min' = compra 1 minuto después (latencia realista)
+   'fuera' = solo 2ª mitad (fuera de muestra) · t = estadístico t (|t|<2 ≈ indistinguible de suerte)
+   estrategia                                             ops acierto precio PnL inst.     t PnL +1min     t PnL fuera
+   Valor justo sin indicador, ventaja≥0.03               1074    0.35   0.35   -0.0118  -0.9   -0.0129  -1.0   +0.0047
+   Valor justo sin indicador, ventaja≥0.05                819    0.32   0.31   -0.0003  -0.0   +0.0020  +0.1   +0.0029
+   Valor justo sin indicador, ventaja≥0.08                456    0.28   0.26   +0.0006  +0.0   +0.0000  +0.0   -0.0038
+   Valor justo sin indicador, ventaja≥0.12                188    0.29   0.25   +0.0197  +0.6   +0.0032  +0.1   -0.0289
+   Valor justo + indicador calibrado (-0.06), ≥0.05       904    0.32   0.30   +0.0092  +0.6   +0.0074  +0.5   +0.0050
+   Valor justo + tu config (+0.03), ≥0.04                 945    0.35   0.35   -0.0127  -0.9   -0.0121  -0.9   +0.0086
+   Indicador puro (tendencia), |score|≥0.35               271    0.41   0.51   -0.1116  -3.8   -0.1233  -4.3   -0.1042
+   Indicador al revés (contrarian), |score|≥0.35         1133    0.27   0.26   +0.0003  +0.0   +0.0039  +0.3   -0.0052
+   Favorito 0.80-0.95 a partir del min 10                 847    0.86   0.88   -0.0306  -2.6   -0.0250  -2.3   -0.0108
+   Longshot 0.05-0.20 a partir del min 10                 837    0.14   0.12   +0.0077  +0.7   +0.0070  +0.7   -0.0086
+   Siempre YES en el min 2 (referencia)                  1328    0.50   0.50   -0.0181  -1.4   -0.0155  -1.2   -0.0270
+
+   Ninguna estrategia muestra ventaja estadística (PnL > 0 con t ≥ 2 tras retraso y fuera de muestra). Los positivos sueltos son compatibles con el azar.

@@ -9,6 +9,11 @@ técnico**. El indicador se calcula en Python o llega desde **TradingView** por 
 > bots profesionales con menos latencia. Un indicador clásico (RSI, MACD, EMA…) **casi nunca**
 > tiene ventaja sostenida por sí solo. Por eso el bot trae backtests para medir si tu
 > indicador aporta algo **antes** de arriesgar dinero. Arranca en **modo papel** por defecto.
+>
+> **Resultado de los backtests (nov-2026, 6 832 mercados reales):** el precio de Kalshi predice
+> mejor que el modelo en todos los activos, y ninguna estrategia con indicadores gana de forma
+> fiable tras comisiones. Seguir la tendencia pierde entre 3 y 12 centavos por contrato. El
+> detalle está en [RESULTADOS_BACKTEST.md](RESULTADOS_BACKTEST.md).
 
 ---
 
@@ -94,8 +99,8 @@ python -m kbot scan            # o: python -m kbot scan BTC ETH
 # 3. ¿El indicador predice algo? Backtest con 14 días de velas de Coinbase
 python -m kbot backtest BTC --days 14
 
-# 4. Backtest con los precios REALES de Kalshi de los últimos 3 días
-python -m kbot backtest-kalshi BTC --days 3
+# 4. Backtest con los precios REALES de Kalshi (bid/ask minuto a minuto) de los últimos 7 días
+python -m kbot backtest-kalshi BTC --days 7
 
 # 5. Bot en modo papel (sin dinero): opera de forma simulada y liquida con el resultado real
 python -m kbot run
@@ -113,8 +118,19 @@ python -m kbot status
   mejora fuera de muestra es positiva.
 * La tabla **por componente** muestra qué indicador ayuda (correlación > 0) y cuál resta.
   Ajusta los `weights`; puedes poner a 0 los que no aporten.
-* `backtest-kalshi` es la prueba definitiva: compara tu modelo con el precio del mercado
-  (Brier del mercado vs del modelo) y simula compras al ask real con comisiones.
+* `backtest-kalshi` es la prueba definitiva. Descarga los mercados ya liquidados y sus precios
+  bid/ask de cada minuto, y muestra cuatro cosas:
+  1. **Quién predice mejor**: el Brier del precio de Kalshi frente al del modelo. Si el del
+     mercado es más bajo, el mercado ya sabe más que tu indicador.
+  2. **Calibración del mercado**: si los contratos a 0,30 $ ganan de verdad el 30 % de las veces.
+  3. **Estrategias**: valor justo, indicador puro, indicador al revés, favorito y longshot, con
+     su PnL por contrato tras comisiones. Cada una se prueba comprando en el mismo minuto y
+     comprando 1 minuto después (latencia), y en la 2ª mitad del periodo (fuera de muestra). La
+     columna `t` dice si el resultado se distingue de la suerte (hace falta |t| > 2).
+  4. **Fiabilidad del proxy**: cuánto difiere el precio de Coinbase del índice con el que liquida
+     Kalshi.
+
+Los resultados obtenidos están en [RESULTADOS_BACKTEST.md](RESULTADOS_BACKTEST.md).
 
 ### Operar con dinero
 

@@ -1,0 +1,50 @@
+
+=== Backtest spot ETH (coinbase ETH-USD) — 30 días, 2883 ventanas de 15 min ===
+Tasa base 'sube': 0.486
+Calibrado en entrenamiento (70 %): vol_multiplier=0.95  drift_weight=-0.09
+
+Fuera de muestra (30 % final, 865 ventanas):
+  modelo                                    Brier  LogLoss
+  paseo aleatorio (sin indicador)          0.1646   0.4900
+  con indicador (calibrado)                0.1637   0.4874
+  con indicador (tu config)                0.1653   0.4917
+  Mejora de log-loss del indicador: +0.00251 (aporta algo)
+
+Por minuto de entrada (fuera de muestra):
+  min     N  Brier RW Brier ind   acierto |score|>=thr
+    2   865    0.2283    0.2260        0.617 (n=295)
+    5   865    0.2045    0.2022        0.724 (n=319)
+    8   865    0.1615    0.1612        0.861 (n=280)
+   10   865    0.1352    0.1352        0.900 (n=259)
+   12   865    0.0936    0.0938        0.965 (n=255)
+
+Cada componente por separado (todas las entradas, fuera de muestra):
+  comp    acierto |c|>=0.3  corr(c, y-p_rw)
+  ema        0.713 (n= 1957)          -0.0760
+  macd       0.800 (n= 1199)          -0.0102
+  rsi        0.751 (n= 2341)          -0.0588
+  vwap       0.674 (n= 2684)          -0.0683
+  mom        0.723 (n= 2428)          -0.0065
+
+Calibración del modelo con indicador (fuera de muestra):
+  rango p        N  p media     real
+  0.0-0.1      466    0.033    0.026
+  0.1-0.2      322    0.152    0.177
+  0.2-0.3      380    0.252    0.216
+  0.3-0.4      498    0.351    0.321
+  0.4-0.5      582    0.451    0.462
+  0.5-0.6      606    0.550    0.574
+  0.6-0.7      432    0.647    0.697
+  0.7-0.8      347    0.746    0.772
+  0.8-0.9      286    0.851    0.920
+  0.9-1.0      406    0.966    0.973
+
+Simulación aproximada (mercado = paseo aleatorio ± 0.01, estrategia fair_value, 1 contrato, 1 operación por ventana):
+  operaciones: 37
+  aciertos: 20
+  tasa: 0.5405
+  pnl_por_contrato: 0.1516
+  pnl_total_1_contrato: 5.6100
+  ventaja_media_esperada: 0.0488
+  OJO: es un proxy. El mercado real de Kalshi suele ser más eficiente; usa 'backtest-kalshi'.
+

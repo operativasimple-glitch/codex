@@ -1,0 +1,50 @@
+
+=== Backtest spot XRP (coinbase XRP-USD) — 30 días, 2883 ventanas de 15 min ===
+Tasa base 'sube': 0.488
+Calibrado en entrenamiento (70 %): vol_multiplier=0.95  drift_weight=-0.05
+
+Fuera de muestra (30 % final, 865 ventanas):
+  modelo                                    Brier  LogLoss
+  paseo aleatorio (sin indicador)          0.1537   0.4596
+  con indicador (calibrado)                0.1535   0.4592
+  con indicador (tu config)                0.1542   0.4613
+  Mejora de log-loss del indicador: +0.00038 (prácticamente nada; trátalo como ruido)
+
+Por minuto de entrada (fuera de muestra):
+  min     N  Brier RW Brier ind   acierto |score|>=thr
+    2   865    0.2180    0.2176        0.644 (n=340)
+    5   865    0.1895    0.1890        0.757 (n=362)
+    8   865    0.1467    0.1467        0.862 (n=334)
+   10   865    0.1256    0.1255        0.899 (n=307)
+   12   865    0.0888    0.0888        0.962 (n=293)
+
+Cada componente por separado (todas las entradas, fuera de muestra):
+  comp    acierto |c|>=0.3  corr(c, y-p_rw)
+  ema        0.735 (n= 2230)          -0.0345
+  macd       0.811 (n= 1333)          -0.0124
+  rsi        0.777 (n= 2548)          -0.0271
+  vwap       0.707 (n= 2883)          -0.0246
+  mom        0.728 (n= 2572)          -0.0034
+
+Calibración del modelo con indicador (fuera de muestra):
+  rango p        N  p media     real
+  0.0-0.1      512    0.035    0.025
+  0.1-0.2      345    0.151    0.122
+  0.2-0.3      355    0.250    0.231
+  0.3-0.4      435    0.351    0.315
+  0.4-0.5      515    0.450    0.425
+  0.5-0.6      487    0.549    0.552
+  0.6-0.7      467    0.651    0.640
+  0.7-0.8      355    0.746    0.758
+  0.8-0.9      314    0.849    0.898
+  0.9-1.0      540    0.963    0.978
+
+Simulación aproximada (mercado = paseo aleatorio ± 0.01, estrategia fair_value, 1 contrato, 1 operación por ventana):
+  operaciones: 0
+  aciertos: 0
+  tasa: nan
+  pnl_por_contrato: 0.0000
+  pnl_total_1_contrato: 0.0000
+  ventaja_media_esperada: 0.0000
+  OJO: es un proxy. El mercado real de Kalshi suele ser más eficiente; usa 'backtest-kalshi'.
+

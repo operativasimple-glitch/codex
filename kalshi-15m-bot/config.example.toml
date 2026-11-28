@@ -65,7 +65,9 @@ webhook_port = 8080
 vol_halflife_minutes = 30
 vol_multiplier = 1.0      # calíbralo con `backtest`
 vol_floor = 0.0002
-drift_weight = 0.03       # cuánto inclina el score la probabilidad; calíbralo con `backtest` (0 = ignora el indicador)
+# Cuánto inclina el score la probabilidad (0 = ignora el indicador). En los backtests de nov-2026
+# inclinar a favor de la tendencia (+) empeoró los resultados; calíbralo con `backtest` antes de cambiarlo.
+drift_weight = 0.0
 settlement_avg_seconds = 60
 max_strike_distance = 0.05
 

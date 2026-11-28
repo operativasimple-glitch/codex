@@ -104,14 +104,14 @@ def cmd_backtest(cfg: Config, args) -> None:
 
 
 def cmd_backtest_kalshi(cfg: Config, args) -> None:
-    from .backtest import run_kalshi_backtest
     from .feeds import make_feed
     from .kalshi import KalshiClient
+    from .kalshi_backtest import run_kalshi_backtest
 
     k = KalshiClient("prod", base_url=cfg.kalshi["base_url"])   # datos públicos de producción
     feed = make_feed(cfg.feed["source"])
     for asset in pick_assets(cfg, args.assets):
-        run_kalshi_backtest(cfg, k, feed, asset, args.days, args.entry_minutes, args.max_markets, cfg.data_dir)
+        run_kalshi_backtest(cfg, k, feed, asset, args.days, args.max_markets, cfg.data_dir)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -133,12 +133,12 @@ def main(argv: list[str] | None = None) -> None:
                            ("backtest-kalshi", "backtest con precios históricos reales de Kalshi")):
         p = sub.add_parser(name, help=helptext)
         p.add_argument("assets", nargs="*")
-        p.add_argument("--days", type=float, default=14 if name == "backtest" else 3)
-        p.add_argument("--entry-minutes", type=int, nargs="+", default=[2, 5, 8, 10, 12])
+        p.add_argument("--days", type=float, default=14 if name == "backtest" else 7)
         if name == "backtest":
+            p.add_argument("--entry-minutes", type=int, nargs="+", default=[2, 5, 8, 10, 12])
             p.add_argument("--half-spread", type=float, default=0.01)
         else:
-            p.add_argument("--max-markets", type=int, default=300)
+            p.add_argument("--max-markets", type=int, default=3000)
 
     args = ap.parse_args(argv)
     cfg_path = Path(args.config)

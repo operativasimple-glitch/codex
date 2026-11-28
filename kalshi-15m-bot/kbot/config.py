@@ -65,7 +65,7 @@ DEFAULTS: dict[str, Any] = {
         "vol_halflife_minutes": 30,
         "vol_multiplier": 1.0,
         "vol_floor": 0.0002,        # volatilidad mínima por minuto (log-retorno)
-        "drift_weight": 0.03,       # cuánto inclina el indicador la probabilidad
+        "drift_weight": 0.0,        # cuánto inclina el indicador la probabilidad (ver RESULTADOS_BACKTEST.md)
         "settlement_avg_seconds": 60,
         "max_strike_distance": 0.05,  # descarta si spot y strike difieren > 5 %
     },

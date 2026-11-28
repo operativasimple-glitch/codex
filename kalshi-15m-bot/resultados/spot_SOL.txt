@@ -1,0 +1,50 @@
+
+=== Backtest spot SOL (coinbase SOL-USD) — 30 días, 2883 ventanas de 15 min ===
+Tasa base 'sube': 0.493
+Calibrado en entrenamiento (70 %): vol_multiplier=0.90  drift_weight=-0.07
+
+Fuera de muestra (30 % final, 865 ventanas):
+  modelo                                    Brier  LogLoss
+  paseo aleatorio (sin indicador)          0.1540   0.4624
+  con indicador (calibrado)                0.1541   0.4622
+  con indicador (tu config)                0.1546   0.4644
+  Mejora de log-loss del indicador: +0.00023 (prácticamente nada; trátalo como ruido)
+
+Por minuto de entrada (fuera de muestra):
+  min     N  Brier RW Brier ind   acierto |score|>=thr
+    2   865    0.2237    0.2233        0.635 (n=301)
+    5   865    0.1931    0.1928        0.773 (n=335)
+    8   865    0.1497    0.1502        0.878 (n=327)
+   10   865    0.1211    0.1213        0.931 (n=288)
+   12   865    0.0826    0.0828        0.966 (n=296)
+
+Cada componente por separado (todas las entradas, fuera de muestra):
+  comp    acierto |c|>=0.3  corr(c, y-p_rw)
+  ema        0.753 (n= 2094)          -0.0261
+  macd       0.823 (n= 1293)           0.0007
+  rsi        0.784 (n= 2450)          -0.0140
+  vwap       0.712 (n= 2735)          -0.0187
+  mom        0.735 (n= 2559)           0.0031
+
+Calibración del modelo con indicador (fuera de muestra):
+  rango p        N  p media     real
+  0.0-0.1      535    0.034    0.030
+  0.1-0.2      349    0.151    0.132
+  0.2-0.3      385    0.252    0.260
+  0.3-0.4      460    0.351    0.313
+  0.4-0.5      502    0.452    0.484
+  0.5-0.6      473    0.551    0.571
+  0.6-0.7      414    0.649    0.700
+  0.7-0.8      372    0.750    0.796
+  0.8-0.9      302    0.851    0.881
+  0.9-1.0      533    0.966    0.964
+
+Simulación aproximada (mercado = paseo aleatorio ± 0.01, estrategia fair_value, 1 contrato, 1 operación por ventana):
+  operaciones: 8
+  aciertos: 4
+  tasa: 0.5000
+  pnl_por_contrato: 0.0662
+  pnl_total_1_contrato: 0.5300
+  ventaja_media_esperada: 0.0435
+  OJO: es un proxy. El mercado real de Kalshi suele ser más eficiente; usa 'backtest-kalshi'.
+
