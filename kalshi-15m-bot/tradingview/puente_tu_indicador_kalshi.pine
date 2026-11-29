@@ -1,0 +1,65 @@
+//@version=6
+// Puente TradingView → Kalshi
+// ---------------------------------------------------------------------------
+// Convierte las señales de TU indicador en apuestas "sube / baja" para los
+// mercados de 15 minutos de Kalshi, sin tocar el código de tu indicador.
+//
+// 1. Añade tu indicador al gráfico y después este "puente".
+// 2. En los ajustes del puente elige cómo leer tu indicador:
+//      · "Cruce de dos líneas": Fuente A cruza por encima de B = SUBE; por debajo = BAJA
+//        (p. ej. línea rápida y lenta, MACD y su señal, precio y Supertrend).
+//      · "Valor positivo/negativo": Fuente A pasa a > 0 = SUBE; a < 0 = BAJA
+//        (p. ej. un histograma o un plot que vale 1 / -1).
+//      · "Plots de compra/venta": cualquier valor en A = SUBE; en B = BAJA
+//        (indicadores que dibujan flechas o marcas solo en la vela de la señal).
+//      · "Mi condición": edita las dos líneas marcadas abajo.
+//    En "Fuente A / B" aparecen los plots de los indicadores que tengas en el gráfico.
+// 3. Alertas → Crear alerta → Condición: "Puente → Kalshi" → "Cualquier llamada a la función alert()".
+//    Notificaciones → URL del webhook: https://TU-SERVIDOR/webhook
+// 4. Para el backtest: exporta los datos del gráfico (incluyen la columna "Señal Kalshi") y ejecuta
+//      python -m kbot backtest-tv "ARCHIVO.csv"
+// ---------------------------------------------------------------------------
+indicator("Puente TradingView → Kalshi", shorttitle = "→ Kalshi", overlay = false)
+
+modo     = input.string("Mi condición (editar código)", "Cómo leer tu indicador",
+     options = ["Cruce de dos líneas", "Valor positivo/negativo", "Plots de compra/venta", "Mi condición (editar código)"])
+srcA     = input.source(close, "Fuente A (plot de tu indicador)")
+srcB     = input.source(open, "Fuente B (2ª línea o plot de venta)")
+invertir = input.bool(false, "Invertir la señal (contrarian)")
+activo   = input.string("", "Activo en Kalshi (vacío = el del gráfico: BTC, ETH, SOL, XRP...)")
+secreto  = input.string("cambia-esto", "Secreto del webhook")
+alCierre = input.bool(true, "Enviar solo al cierre de la vela (recomendado)")
+
+// ── Mi condición: sustituye estas dos líneas por la lógica de tu indicador ──────
+miSube = ta.crossover(ta.ema(close, 9), ta.ema(close, 21))
+miBaja = ta.crossunder(ta.ema(close, 9), ta.ema(close, 21))
+// ─────────────────────────────────────────────────────────────────────────────
+
+bool upCruce = ta.crossover(srcA, srcB)
+bool dnCruce = ta.crossunder(srcA, srcB)
+bool upValor = srcA > 0 and not (nz(srcA[1]) > 0)
+bool dnValor = srcA < 0 and not (nz(srcA[1]) < 0)
+bool upPlot  = not na(srcA) and srcA != 0
+bool dnPlot  = not na(srcB) and srcB != 0
+
+bool up = modo == "Cruce de dos líneas" ? upCruce : modo == "Valor positivo/negativo" ? upValor : modo == "Plots de compra/venta" ? upPlot : miSube
+bool dn = modo == "Cruce de dos líneas" ? dnCruce : modo == "Valor positivo/negativo" ? dnValor : modo == "Plots de compra/venta" ? dnPlot : miBaja
+bool sube = (invertir ? dn : up) and not (invertir ? up : dn)
+bool baja = (invertir ? up : dn) and not (invertir ? dn : up)
+
+// ── Gráfico: 1 = SUBE, -1 = BAJA, 0 = nada (esta columna sale en la exportación) ──
+float senal = sube ? 1.0 : baja ? -1.0 : 0.0
+plot(senal, "Señal Kalshi", color = senal > 0 ? color.teal : senal < 0 ? color.red : color.gray, style = plot.style_columns)
+plotshape(sube, "Sube", shape.triangleup, location.bottom, color.teal, size = size.tiny)
+plotshape(baja, "Baja", shape.triangledown, location.top, color.red, size = size.tiny)
+bgcolor(minute(time) % 15 == 0 ? color.new(color.blue, 88) : na, title = "Inicio de ventana de 15 min")
+
+// ── Alertas ─────────────────────────────────────────────────────────────────
+string nombre = activo != "" ? activo : syminfo.basecurrency
+string dir = sube ? "up" : "down"
+string msg = '{"secret":"' + secreto + '","asset":"' + nombre + '","signal":"' + dir + '","price":' + str.tostring(close) + ',"time":' + str.tostring(time_close) + '}'
+if (sube or baja) and (barstate.isconfirmed or not alCierre)
+    alert(msg, alCierre ? alert.freq_once_per_bar_close : alert.freq_once_per_bar)
+
+alertcondition(sube, "Kalshi SUBE", '{"secret":"cambia-esto","asset":"{{ticker}}","signal":"up"}')
+alertcondition(baja, "Kalshi BAJA", '{"secret":"cambia-esto","asset":"{{ticker}}","signal":"down"}')

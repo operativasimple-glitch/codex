@@ -101,6 +101,28 @@ Sirve como proxy, pero en el ~3–4 % de las ventanas que terminan muy pegadas a
 resultado al revés. Cualquier estrategia de "último minuto" tendría que replicar el índice
 exacto.
 
+## 4b. Indicadores populares de TradingView, apostando con sus señales
+
+Simulación con `backtest-tv`, exactamente como se haría con tu indicador:
+- señales de un gráfico de 1 min de BTC durante 30 días (30-oct a 28-nov-2026);
+- cada señal "sube" compra YES y cada "baja" compra NO en el mercado de 15 min abierto;
+- precio real de Kalshi con 5 s de retraso, comisión incluida;
+- una apuesta por ventana.
+
+Salidas completas en `resultados/tv_*.txt`.
+
+| indicador (señal) | apuestas | acierto | precio medio pagado | ventaja | PnL/contrato | t | PnL con 10 contratos |
+|---|---|---|---|---|---|---|---|
+| Cruce EMA 9/21 | 1 267 | **74,5 %** | 0,737 $ | +0,008 | −0,004 $ | −0,4 | −54 $ |
+| Cruce MACD 12/26/9 | 2 021 | 65,5 % | 0,647 $ | +0,008 | −0,005 $ | −0,5 | −97 $ |
+| RSI 14 sale de 30/70 (reversión) | 630 | 21,4 % | 0,214 $ | +0,001 | −0,010 $ | −0,7 | −61 $ |
+
+**La lección clave: el acierto engaña.** El cruce de EMAs acierta 3 de cada 4 apuestas, pero
+cuando da la señal el precio ya se ha movido y Kalshi cobra ese lado a 0,74 $ de media. El
+acierto casi iguala al precio pagado (ventaja ≈ +1 ¢) y la comisión se lo come todo. En casi el 80 %
+de sus apuestas el precio ya superaba 0,60 $. Ningún subgrupo (dirección, minuto de
+la ventana, rango de precio) llega a t ≥ 2 de forma consistente en las dos mitades del periodo.
+
 ## 5. ¿Hay algún camino que pudiera funcionar?
 
 No con indicadores sobre velas de 1 minuto. Las vías que usan los profesionales, y que este

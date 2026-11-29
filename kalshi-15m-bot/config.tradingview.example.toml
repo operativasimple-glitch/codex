@@ -1,0 +1,58 @@
+# Configuración para apostar en Kalshi con las alertas de TU indicador de TradingView.
+# Copia este archivo a config.toml. Cada alerta "sube" compra YES y cada "baja" compra NO
+# en el mercado de 15 min que esté abierto en ese momento (como mucho una apuesta por alerta).
+
+[general]
+mode = "paper"            # empieza SIEMPRE en papel; "live" + --live para dinero real
+environment = "demo"      # "demo" para probar órdenes reales con dinero ficticio; luego "prod"
+poll_seconds = 5
+
+[signal]
+source = "tradingview"    # las decisiones salen de tus alertas
+webhook_host = "0.0.0.0"
+webhook_port = 8080
+tradingview_max_age_seconds = 120   # una alerta caduca a los 2 min (y solo vale en su ventana de 15 min)
+# El secreto va en la variable de entorno TV_WEBHOOK_SECRET (el mismo que pongas en la alerta).
+
+[model]
+drift_weight = 0.0
+
+[strategy]
+type = "indicator"        # la dirección la decide tu indicador
+indicator_threshold = 0.5 # con señales sube/baja (±1) cualquier alerta pasa
+indicator_max_price = 0.60  # no pagar más de 0,60 $ por contrato (si ya está caro, no entra)
+min_seconds_elapsed = 0   # permite apostar desde el inicio de la ventana
+min_seconds_remaining = 60  # no apostar en el último minuto
+max_spread = 0.05
+min_price = 0.05
+max_price = 0.95
+
+[risk]
+sizing = "fixed"
+max_contracts_per_trade = 5
+max_cost_per_trade = 3.0
+max_cost_per_market = 3.0
+max_trades_per_market = 1
+max_open_cost = 15.0
+daily_loss_limit = 15.0
+kill_switch_file = "STOP"
+
+[[assets]]
+name = "BTC"
+series = "KXBTC15M"
+enabled = true
+
+[[assets]]
+name = "ETH"
+series = "KXETH15M"
+enabled = true
+
+[[assets]]
+name = "SOL"
+series = "KXSOL15M"
+enabled = true
+
+[[assets]]
+name = "XRP"
+series = "KXXRP15M"
+enabled = true

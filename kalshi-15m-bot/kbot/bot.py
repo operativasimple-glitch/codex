@@ -51,6 +51,7 @@ class Evaluation:
     p_yes: float
     quote: Quote
     decision: Decision
+    signal_id: int = 0          # id de la alerta de TradingView usada (0 = ninguna)
 
 
 class Bot:
@@ -81,6 +82,8 @@ class Bot:
         self.tv_store = SignalStore()
         self._balance = (0.0, 0.0)  # (valor, momento)
         self._last_settle_check: dict[str, float] = {}
+        self._used_signals: set[int] = set()   # alertas de TradingView que ya generaron apuesta
+        self._reported_signals: set[int] = set()
 
     # ------------------------------------------------------------ utilidades
     def fee_multiplier(self, series: str) -> float:
@@ -128,16 +131,20 @@ class Bot:
             st.candles_at = now
         return st.candles
 
-    def pick_score(self, asset: Asset, local: float) -> tuple[float | None, str]:
+    def pick_score(self, asset: Asset, local: float, window_open: float) -> tuple[float | None, str, int]:
         src = self.cfg.signal["source"]
         if src == "local":
-            return local, "local"
+            return local, "local", 0
         tv = self.tv_store.get(asset.name, self.cfg.signal["tradingview_max_age_seconds"])
+        if tv is not None and tv.received < window_open:
+            tv = None                     # cada alerta solo vale para la ventana en la que llega
         if src == "tradingview":
-            return (tv.score, "tradingview") if tv else (None, "tradingview (sin alerta reciente)")
+            if tv is None:
+                return None, "tradingview (sin alerta en esta ventana)", 0
+            return tv.score, f"tradingview #{tv.id}", tv.id
         if tv is None:
-            return local, "local (sin TradingView)"
-        return (local + tv.score) / 2.0, "local+tradingview"
+            return local, "local (sin TradingView)", 0
+        return (local + tv.score) / 2.0, "local+tradingview", 0
 
     # -------------------------------------------------------------- evaluar
     def evaluate_asset(self, asset: Asset, now: float | None = None) -> Evaluation | None:
@@ -168,7 +175,7 @@ class Bot:
                         asset.name, spot, strike, dist * 100)
             return None
 
-        score, source = self.pick_score(asset, snap.score)
+        score, source, signal_id = self.pick_score(asset, snap.score, open_ts)
         mcfg = self.cfg.model
         sigma = max(snap.sigma * mcfg["vol_multiplier"], mcfg["vol_floor"])
         drift = mcfg["drift_weight"] * (score or 0.0) * sigma
@@ -186,8 +193,10 @@ class Bot:
                             self.cfg.fees["taker_rate"], mult)
         if score is None:
             decision = Decision("none", p_yes=p, reasons=[f"sin señal: {source}"])
+        elif signal_id and signal_id in self._used_signals:
+            decision = Decision("none", p_yes=p, reasons=[f"alerta #{signal_id} ya usada"])
         return Evaluation(asset.name, m["ticker"], sec_elapsed, sec_remaining, spot, strike, snap,
-                          score or 0.0, source, p, quote, decision)
+                          score or 0.0, source, p, quote, decision, signal_id)
 
     # -------------------------------------------------------------- ejecutar
     def execute(self, asset: Asset, ev: Evaluation) -> Fill | None:
@@ -226,6 +235,8 @@ class Bot:
             fill = Fill(ev.ticker, asset.name, d.side, filled, price, fee, time.time(), close_ts, "live",
                         ev.p_yes, d.edge, ev.score, order_id=resp.get("order_id", ""))
         self.ledger.add(fill)
+        if ev.signal_id:
+            self._used_signals.add(ev.signal_id)
         log.info("[%s] %s %s x%g a %.2f (p_yes=%.3f, ventaja=%+.3f, comisión=%.2f) [%s]",
                  asset.name, "COMPRA YES (sube)" if d.side == "yes" else "COMPRA NO (baja)", ev.ticker,
                  fill.count, fill.price, ev.p_yes, d.edge, fill.fee, self.mode)
@@ -289,7 +300,13 @@ class Bot:
                 continue
             st = self.state[asset.name]
             act = ev.decision.action != "none"
-            if act or time.time() - st.last_log >= self.cfg.general["signal_log_seconds"]:
+            new_alert = bool(ev.signal_id) and ev.signal_id not in self._reported_signals
+            if new_alert:
+                self._reported_signals.add(ev.signal_id)
+                if not act:
+                    log.info("[%s] Alerta #%d recibida pero NO se apuesta: %s", asset.name, ev.signal_id,
+                             "; ".join(ev.decision.reasons) or "sin precio operable")
+            if act or new_alert or time.time() - st.last_log >= self.cfg.general["signal_log_seconds"]:
                 st.last_log = time.time()
                 log.info(self.describe(ev))
                 self.log_signal(ev)
@@ -298,6 +315,8 @@ class Bot:
                     log.warning("Bot detenido: %s", halted)
                 else:
                     self.execute(asset, ev)
+                if ev.signal_id:
+                    self._used_signals.add(ev.signal_id)   # un solo intento por alerta
 
     def run(self) -> None:
         if self.cfg.signal["source"] in ("tradingview", "both"):
@@ -317,4 +336,8 @@ class Bot:
                 raise
             except Exception as exc:  # noqa: BLE001
                 log.exception("Error en el bucle: %s", exc)
-            time.sleep(max(0.5, self.cfg.general["poll_seconds"] - (time.time() - t0)))
+            wait = max(0.5, self.cfg.general["poll_seconds"] - (time.time() - t0))
+            if self.cfg.signal["source"] in ("tradingview", "both"):
+                self.tv_store.wait(wait)        # se despierta en cuanto llega una alerta
+            else:
+                time.sleep(wait)

@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from kbot.bot import Bot
+from kbot.bot import Bot, parse_ts
 from kbot.config import load_config
 
 from conftest import FakeFeed, random_walk_candles
@@ -92,3 +92,57 @@ def test_rejects_mismatched_symbol(tmp_path):
     bot, fk, now = make_bot(tmp_path)
     fk.market["floor_strike"] = 3.5            # p. ej. strike de XRP con precio de BTC
     assert bot.evaluate_asset(bot.cfg.enabled_assets()[0], now=now) is None
+
+
+def test_tradingview_alert_bets_once_and_only_in_its_window(tmp_path):
+    import json as _json
+    from kbot.tradingview import parse_alert
+
+    bot, fk, now = make_bot(tmp_path, bid="0.45", ask="0.47")
+    bot.cfg.signal["source"] = "tradingview"
+    bot.cfg.strategy.update(type="indicator", indicator_threshold=0.5, indicator_max_price=0.6,
+                            min_seconds_elapsed=0)
+    asset = bot.cfg.enabled_assets()[0]
+    # Sin alerta: no hace nada
+    assert bot.evaluate_asset(asset, now=now).decision.action == "none"
+    sig = parse_alert(_json.dumps({"secret": "k", "asset": "BTC", "signal": "down"}).encode(), "k")
+    sig.received = now - 10
+    bot.tv_store.put(sig)
+    bot.tv_store._data["BTC"].received = now - 10
+    import kbot.tradingview as tvmod
+    orig = tvmod.time.time
+    tvmod.time.time = lambda: now
+    try:
+        ev = bot.evaluate_asset(asset, now=now)
+        assert ev.decision.action == "buy_no" and ev.signal_id == sig.id
+        assert bot.execute(asset, ev) is not None
+        ev2 = bot.evaluate_asset(asset, now=now)
+        assert ev2.decision.action == "none" and "ya usada" in ev2.decision.reasons[0]
+        # Una alerta llegada antes de abrir la ventana actual no cuenta
+        old = parse_alert(_json.dumps({"secret": "k", "asset": "BTC", "signal": "up"}).encode(), "k")
+        bot.tv_store.put(old)
+        open_ts = parse_ts(fk.market["open_time"])
+        bot.tv_store._data["BTC"].received = open_ts - 5
+        ev3 = bot.evaluate_asset(asset, now=now)
+        assert ev3.decision.action == "none" and "sin alerta" in ev3.score_source
+    finally:
+        tvmod.time.time = orig
+
+
+def test_blocked_alert_is_attempted_only_once(tmp_path, monkeypatch):
+    import json as _json
+    from kbot.tradingview import parse_alert
+
+    bot, fk, now = make_bot(tmp_path, bid="0.45", ask="0.47")
+    bot.cfg.signal["source"] = "tradingview"
+    bot.cfg.strategy.update(type="indicator", indicator_threshold=0.5, indicator_max_price=0.6,
+                            min_seconds_elapsed=0)
+    bot.cfg.risk["max_trades_per_market"] = 0          # el riesgo bloquea cualquier apuesta
+    monkeypatch.setattr("kbot.bot.time.time", lambda: now)
+    monkeypatch.setattr("kbot.tradingview.time.time", lambda: now)
+    calls = []
+    monkeypatch.setattr(bot, "execute", lambda asset, ev: calls.append(ev.signal_id))
+    bot.tv_store.put(parse_alert(_json.dumps({"secret": "k", "asset": "BTC", "signal": "up"}).encode(), "k"))
+    bot.step()
+    bot.step()
+    assert calls == [1]

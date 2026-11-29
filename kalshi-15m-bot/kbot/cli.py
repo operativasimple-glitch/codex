@@ -114,6 +114,15 @@ def cmd_backtest_kalshi(cfg: Config, args) -> None:
         run_kalshi_backtest(cfg, k, feed, asset, args.days, args.max_markets, cfg.data_dir)
 
 
+def cmd_backtest_tv(cfg: Config, args) -> None:
+    from .backtest_tv import run_tv_backtest
+    from .kalshi import KalshiClient
+
+    k = KalshiClient("prod", base_url=cfg.kalshi["base_url"])
+    run_tv_backtest(cfg, k, Path(args.csv), args.asset, args.column, args.buy_column, args.sell_column,
+                    args.threshold, args.mode, args.tz, args.delay, args.min_price, args.max_price, args.contracts)
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="kbot", description="Bot de scalping para los mercados de 15 min de Kalshi")
     ap.add_argument("-c", "--config", default="config.toml", help="ruta del archivo de configuración")
@@ -140,6 +149,21 @@ def main(argv: list[str] | None = None) -> None:
         else:
             p.add_argument("--max-markets", type=int, default=3000)
 
+    p = sub.add_parser("backtest-tv", help="backtest de TU indicador de TradingView (CSV exportado) en Kalshi")
+    p.add_argument("csv", help="CSV exportado de TradingView (datos del gráfico o lista de operaciones)")
+    p.add_argument("--asset", help="BTC, ETH, SOL, XRP... (si no, se deduce del nombre del archivo)")
+    p.add_argument("--column", help="columna con la señal (1/-1, buy/sell, long/short, sube/baja...)")
+    p.add_argument("--buy-column", help="columna que marca las señales de compra/sube")
+    p.add_argument("--sell-column", help="columna que marca las señales de venta/baja")
+    p.add_argument("--threshold", type=float, default=0.0, help="si la señal es numérica: |valor| mínimo")
+    p.add_argument("--mode", choices=["change", "state"], default="change",
+                   help="change = apuesta cuando la señal cambia; state = en cada ventana mientras dure")
+    p.add_argument("--tz", help="zona horaria si las fechas no la llevan (p. ej. America/New_York)")
+    p.add_argument("--delay", type=float, default=5.0, help="segundos entre la señal y la orden")
+    p.add_argument("--min-price", type=float, default=0.02)
+    p.add_argument("--max-price", type=float, default=0.98)
+    p.add_argument("--contracts", type=int, default=10)
+
     args = ap.parse_args(argv)
     cfg_path = Path(args.config)
     cfg = load_config(cfg_path if cfg_path.exists() else None)
@@ -155,6 +179,7 @@ def main(argv: list[str] | None = None) -> None:
         "status": cmd_status,
         "backtest": cmd_backtest,
         "backtest-kalshi": cmd_backtest_kalshi,
+        "backtest-tv": cmd_backtest_tv,
     }[args.cmd](cfg, args)
 
 

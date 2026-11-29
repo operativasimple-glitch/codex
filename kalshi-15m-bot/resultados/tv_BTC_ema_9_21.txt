@@ -1,0 +1,27 @@
+
+=== Backtest de tu indicador de TradingView en Kalshi · BTC (KXBTC15M) ===
+Archivo: COINBASE_BTCUSD, 1 - EMA cross.csv · 43201 filas · tiempo en 'time' · señal en 'Señal Kalshi' · datos del gráfico, vela de 60 s
+Señales: 2176 (1088 sube / 1088 baja) entre 2026-10-30 00:57 UTC y 2026-11-28 23:40 UTC
+Mercados de Kalshi en ese periodo: 2845 · apuestas simuladas: 1267 (retraso de ejecución 5s)
+   descartadas:   661 · ya había apuesta en esa ventana
+   descartadas:   130 · precio fuera de [0.02, 0.98]
+   descartadas:    96 · sin precio en el libro
+   descartadas:    22 · sin mercado de Kalshi en esa hora
+
+                                ops  acierto   precio  ventaja PnL/contr      t    PnL x10
+   TOTAL                       1267    74.5%    0.737   +0.008   -0.0042   -0.4     -53.64
+   señales SUBE (compra YES)    626    73.5%    0.734   +0.000   -0.0115   -0.7     -72.04
+   señales BAJA (compra NO)     641    75.5%    0.740   +0.015   +0.0029   +0.2     +18.40
+   minuto 1-5 de la ventana     672    68.6%    0.668   +0.018   +0.0039   +0.2     +26.30
+   minuto 6-10 de la ventana    432    79.6%    0.811   -0.014   -0.0240   -1.3    -103.70
+   minuto 11-15 de la ventana   163    85.3%    0.830   +0.023   +0.0146   +0.6     +23.76
+   precio < 0,40                 56    32.1%    0.312   +0.010   -0.0057   -0.1      -3.19
+   precio 0,40-0,60             214    57.0%    0.516   +0.054   +0.0360   +1.1     +77.06
+   precio > 0,60                997    80.6%    0.809   -0.002   -0.0128   -1.1    -127.51
+   1ª mitad del periodo         633    74.6%    0.732   +0.014   +0.0018   +0.1     +11.27
+   2ª mitad del periodo         634    74.4%    0.743   +0.002   -0.0102   -0.6     -64.91
+
+   'acierto' solo no basta: si aciertas el 70 % pagando 0,72 $ pierdes. Lo que cuenta es
+   'ventaja' = acierto − precio medio pagado, y que supere la comisión (~1-2 ¢).
+
+   VEREDICTO: Con este indicador habrías perdido dinero frente a los precios reales de Kalshi.

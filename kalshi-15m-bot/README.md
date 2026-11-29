@@ -102,6 +102,9 @@ python -m kbot backtest BTC --days 14
 # 4. Backtest con los precios REALES de Kalshi (bid/ask minuto a minuto) de los últimos 7 días
 python -m kbot backtest-kalshi BTC --days 7
 
+# 4b. Backtest de TU indicador de TradingView (CSV exportado) contra los precios reales de Kalshi
+python -m kbot backtest-tv "COINBASE_BTCUSD, 1.csv"
+
 # 5. Bot en modo papel (sin dinero): opera de forma simulada y liquida con el resultado real
 python -m kbot run
 
@@ -147,27 +150,86 @@ bot (`touch STOP`). Deja de abrir operaciones al instante. Bórralo para reanuda
 
 ---
 
-## Usar un indicador de TradingView
+## Apostar en Kalshi con TU indicador de TradingView
 
-TradingView no permite leer indicadores por API, así que la integración funciona con **alertas
-webhook**:
+TradingView no deja leer indicadores por API, así que se conecta así:
 
-1. Abre `tradingview/kalshi_15m_signal.pine` en el editor Pine de TradingView y añádelo a un
-   gráfico de **1 minuto** (p. ej. `COINBASE:BTCUSD`). Calcula el mismo score que el bot.
-   Puedes modificarlo o sustituirlo por tu propio indicador, siempre que envíe un `score` entre
-   -1 y 1.
-2. En los ajustes del indicador pon el **Activo** (`BTC`) y un **Secreto**.
-3. Crea una alerta con la condición **"K15 Score → Cualquier llamada a la función alert()"** y,
-   en Notificaciones, la **URL del webhook** `https://TU-SERVIDOR/webhook`.
-4. El bot debe ser accesible desde Internet: en un VPS, o en tu PC con un túnel como
-   `cloudflared tunnel --url http://localhost:8080` o `ngrok http 8080`. Los webhooks
-   requieren un plan de pago de TradingView.
-5. En `config.toml`: `signal.source = "tradingview"` (solo TradingView) o `"both"` (media del
-   score local y el de TradingView). Exporta `TV_WEBHOOK_SECRET` con el mismo secreto.
-6. Repite la alerta para cada activo (un gráfico por activo).
+```
+Tu indicador en TradingView ──alerta webhook──► kbot ──orden──► Kalshi (mercado de 15 min abierto)
+       "sube"  → compra YES          "baja" → compra NO          una apuesta por alerta
+```
 
-Formato que acepta el bot:
-`{"secret":"...","asset":"BTC","score":0.42,"price":91234.5,"time":1764370800000}`.
+### Paso 1: comprueba primero si tu indicador habría ganado (backtest)
+
+1. En TradingView abre un gráfico de **1 minuto** del activo (p. ej. `COINBASE:BTCUSD`) con tu
+   indicador. Desplázate hacia atrás para cargar varias semanas de historial.
+2. Añade el puente `tradingview/puente_tu_indicador_kalshi.pine` (en el editor Pine: pegar,
+   guardar y "Añadir al gráfico"). En sus ajustes elige cómo leer tu indicador:
+   * **Cruce de dos líneas**: elige en *Fuente A* y *Fuente B* las dos líneas de tu indicador.
+   * **Valor positivo/negativo**: para un histograma o un plot que valga 1 / -1.
+   * **Plots de compra/venta**: para indicadores que dibujan flechas en la vela de la señal.
+   * **Mi condición**: edita las dos líneas marcadas en el código.
+3. Exporta los datos del gráfico: menú del gráfico → *Exportar datos del gráfico*. El CSV
+   incluye la columna `Señal Kalshi`.
+4. Ejecuta:
+
+```bash
+python -m kbot backtest-tv "COINBASE_BTCUSD, 1.csv"
+```
+
+El bot busca, para cada señal, el mercado de Kalshi que estaba abierto en ese minuto. Simula la
+compra al **precio real de Kalshi** de ese momento (con 5 s de retraso y comisión) y te da:
+número de apuestas, % de aciertos, precio medio pagado, **ventaja (acierto − precio)**, PnL,
+estadístico t y un veredicto. También lo desglosa por minuto de la ventana, por rango de precio
+y por mitades del periodo.
+
+Otros formatos que acepta:
+* La **lista de operaciones** de una estrategia (Probador de estrategias → exportar).
+* Cualquier CSV con columnas de fecha y señal: `--column MiSeñal`, o
+  `--buy-column Compra --sell-column Venta`.
+* Si las fechas no llevan zona horaria, añade `--tz America/New_York`.
+
+> Mira la **ventaja**, no solo el acierto. Un cruce de EMAs acierta el 74 % en BTC, pero cuando
+> da la señal Kalshi ya cotiza ese lado a 0,74 $ y pierdes la comisión. Ver
+> [RESULTADOS_BACKTEST.md](RESULTADOS_BACKTEST.md).
+
+### Paso 2: conectar las alertas (modo papel primero)
+
+1. `cp config.tradingview.example.toml config.toml`. Este archivo trae `signal.source =
+   "tradingview"`, `strategy.type = "indicator"`, un máximo de 0,60 $ por contrato y una
+   apuesta por ventana.
+2. Elige un secreto largo y expórtalo: `export TV_WEBHOOK_SECRET="..."`.
+3. Arranca el bot: `python -m kbot run`. Escucha en el puerto 8080.
+4. Haz el bot accesible desde Internet: en un VPS, o en tu PC con un túnel
+   (`cloudflared tunnel --url http://localhost:8080` o `ngrok http 8080`). TradingView solo
+   envía webhooks a los puertos 80/443; los túneles ya dan una URL `https://`. Los webhooks
+   necesitan un plan de pago de TradingView con la verificación en dos pasos activada.
+5. En TradingView crea la alerta con la URL del webhook `https://TU-URL/webhook`:
+   * **Con el puente**: condición *"Puente → Kalshi" → "Cualquier llamada a la función alert()"*.
+     El mensaje lo genera el script; solo tienes que poner el mismo secreto en sus ajustes.
+   * **Con tu propio indicador**, si ya tiene `alertcondition`: crea una alerta para la condición
+     de compra y otra para la de venta, con estos mensajes:
+     `{"secret":"TU_SECRETO","asset":"{{ticker}}","signal":"up"}` y
+     `{"secret":"TU_SECRETO","asset":"{{ticker}}","signal":"down"}`.
+   * **Con una estrategia**: un solo mensaje,
+     `{"secret":"TU_SECRETO","ticker":"{{ticker}}","signal":"{{strategy.market_position}}"}`.
+     `long` → sube, `short` → baja, `flat` (cierre) → no hace nada.
+6. Repite para cada activo (BTC, ETH, SOL, XRP): una alerta por gráfico.
+
+El bot acepta como señal `up/down`, `buy/sell`, `long/short`, `sube/baja`, `1/-1` o un `score`
+entre -1 y 1. El activo se deduce de `BTC`, `BTCUSD`, `COINBASE:BTCUSD`, `BTCUSDT.P`, etc. Cada
+alerta genera **como mucho una apuesta**, solo en la ventana de 15 min en la que llega, y
+caduca a los 2 min. El bot reacciona en cuanto la recibe.
+
+### Paso 3: dinero real (solo si el backtest y el modo papel lo justifican)
+
+`mode = "live"` y `environment = "demo"` → `python -m kbot run --live` para comprobar las
+órdenes con dinero ficticio. Después, con límites pequeños, `environment = "prod"`.
+
+### Indicador incluido
+
+`tradingview/kalshi_15m_signal.pine` es el score compuesto del bot (EMA, MACD, RSI, VWAP y
+momentum). Envía `{"secret":"...","asset":"BTC","score":0.42}` en cada vela.
 
 ---
 
