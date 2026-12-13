@@ -1,0 +1,17 @@
+{
+  "name": "Clipbot",
+  "short_name": "Clipbot",
+  "description": "Campañas de clipping que pagan bien y clips listos para publicar.",
+  "lang": "es",
+  "start_url": "/#campanas",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EEF0F7",
+  "theme_color": "#EEF0F7",
+  "icons": [
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
