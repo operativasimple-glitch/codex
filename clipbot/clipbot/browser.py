@@ -17,12 +17,18 @@ _FIND_CARDS_JS = r"""
 () => {
   const rate = () => /\$\s?[\d.,]+\s*(\/|per)\s*1\s?(k|m|,?000)|cpm/gi;
   const count = (t) => ((t || "").match(rate()) || []).length;
+  const hidden = "script,style,noscript,template";
   const leaves = [...document.querySelectorAll("body *")].filter(el =>
-    count(el.textContent) > 0 && ![...el.children].some(ch => count(ch.textContent) > 0));
+    !el.closest(hidden) && count(el.textContent) > 0 && ![...el.children].some(ch => count(ch.textContent) > 0));
   const cards = new Set();
   for (let el of leaves) {
+    // A link is a natural card boundary: start from it, so a title that itself
+    // mentions a rate ("$5 per 1,000 views") doesn't split the card in two.
+    const a = el.closest("a");
+    if (a && count(a.innerText) <= 3 && (a.innerText || "").length < 2000) el = a;
+    const own = Math.max(count(el.innerText), 1);
     while (el.parentElement && el.parentElement !== document.body &&
-           count(el.parentElement.innerText) <= 1 &&
+           count(el.parentElement.innerText) <= own &&
            (el.parentElement.innerText || "").length < 2000) {
       el = el.parentElement;
     }
@@ -36,7 +42,8 @@ _FIND_CARDS_JS = r"""
   const ordered = [...cards].filter(el => keep.includes(el));
   return ordered.map(el => {
     const a = el.closest("a") || el.querySelector("a");
-    return {text: el.innerText, url: a ? a.href : null};
+    const label = a ? (a.getAttribute("aria-label") || a.getAttribute("title")) : null;
+    return {text: el.innerText, url: a ? a.href : null, label};
   });
 }
 """
@@ -51,6 +58,7 @@ _HAS_RATE_JS = r"""
 class RawCard:
     text: str
     url: str | None
+    label: str | None = None  # the card link's accessible name, often the campaign title
 
 
 def fetch_cards(url: str, scrolls: int = 6, save_html: Path | None = None) -> list[RawCard]:
@@ -89,5 +97,5 @@ def fetch_cards(url: str, scrolls: int = 6, save_html: Path | None = None) -> li
         text = (item.get("text") or "").strip()
         if text and text not in seen:
             seen.add(text)
-            cards.append(RawCard(text, item.get("url")))
+            cards.append(RawCard(text, item.get("url"), item.get("label")))
     return cards

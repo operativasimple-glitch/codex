@@ -11,9 +11,18 @@ FIXTURES = Path(__file__).parent / "fixtures"
 @pytest.mark.browser
 def test_fetch_cards_from_js_page():
     cards = fetch_cards((FIXTURES / "listing.html").as_uri(), scrolls=1)
-    assert len(cards) == 2
+    assert len(cards) == 3
     assert cards[0].url.endswith("/c/1") and "$0.9 / 1K" in cards[0].text
     assert cards[1].url.endswith("/c/2") and "Gym Brand" in cards[1].text
+    assert cards[0].label == "Preview Dracula Nights"
+
+
+@pytest.mark.browser
+def test_card_whose_title_mentions_a_rate_stays_whole():
+    cards = fetch_cards((FIXTURES / "listing.html").as_uri(), scrolls=0)
+    keytom = [c for c in cards if c.url.endswith("/c/3")]
+    assert len(keytom) == 1
+    assert "Keytom" in keytom[0].text and "$1K of $2K paid out" in keytom[0].text
 
 
 @pytest.mark.browser

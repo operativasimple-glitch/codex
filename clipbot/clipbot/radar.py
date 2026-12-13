@@ -25,7 +25,11 @@ def run_once(
     send=notify,
     save_html_dir: Path | None = None,
 ) -> list[Campaign]:
-    """Check every source once and alert on new (or better-paying) campaigns, best first."""
+    """Check every source once; return the new (or better-paying) campaigns, best first.
+
+    Only the best `config.max_alerts` of them are sent as alerts, so the first run
+    doesn't flood Telegram; all of them are remembered.
+    """
     fetch = fetch or fetch_cards
     found: dict[str, Campaign] = {}
     for source in config.sources:
@@ -39,14 +43,13 @@ def run_once(
                 print(f"Error leyendo {url}: {e}")
                 continue
             for card in cards:
-                c = parse_card(card.text, card.url, source.name)
+                c = parse_card(card.text, card.url, source.name, card.label)
                 if c is not None and passes(c, config.filters):
                     found.setdefault(c.id, c)
 
-    alerted = []
-    for c in sorted(found.values(), key=score, reverse=True):
-        if store.is_new_or_better(c):
+    new = [c for c in sorted(found.values(), key=score, reverse=True) if store.is_new_or_better(c)]
+    for i, c in enumerate(new):
+        if i < config.max_alerts:
             send(format_alert(c))
-            store.mark_seen(c)
-            alerted.append(c)
-    return alerted
+        store.mark_seen(c)
+    return new

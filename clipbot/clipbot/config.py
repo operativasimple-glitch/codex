@@ -7,7 +7,8 @@ from pathlib import Path
 import yaml
 
 ALL_PLATFORMS = ["tiktok", "instagram", "youtube", "x"]
-WHOP_DIRECTORY = "https://3s0thv4vzh9w03q6l83w.apps.whop.com/discover/content-rewards/p/{pagina}/"
+# Public directory of Whop Content Rewards clipping campaigns (about 6 pages in Dec 2026).
+CONTENT_REWARDS_DIRECTORY = "https://contentrewards.com/c/discover/clipping?page={pagina}"
 
 
 @dataclass
@@ -36,10 +37,11 @@ class Config:
     filters: Filters = field(default_factory=Filters)
     interval_minutes: int = 15
     fee: float = 0.10
+    max_alerts: int = 10  # alerts per pass; the rest are remembered without a message
 
 
 def default_sources() -> list[Source]:
-    return [Source("Whop Content Rewards", WHOP_DIRECTORY, 5)]
+    return [Source("Content Rewards (Whop)", CONTENT_REWARDS_DIRECTORY, 8)]
 
 
 def load_config(path: str | Path | None) -> Config:
@@ -63,4 +65,5 @@ def load_config(path: str | Path | None) -> Config:
         filters=filters,
         interval_minutes=int(data.get("intervalo_minutos", 15)),
         fee=float(data.get("comision", 0.10)),
+        max_alerts=int(data.get("max_avisos", 10)),
     )

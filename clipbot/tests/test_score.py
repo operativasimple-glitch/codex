@@ -31,12 +31,14 @@ def test_passes_filters():
 
 def test_load_config_defaults_and_yaml(tmp_path):
     d = load_config(tmp_path / "missing.yaml")
-    assert d.sources[0].name == "Whop Content Rewards" and len(d.sources[0].urls()) == 5
+    assert d.sources[0].name == "Content Rewards (Whop)" and len(d.sources[0].urls()) == 8
+    assert d.sources[0].urls()[1] == "https://contentrewards.com/c/discover/clipping?page=2"
     p = tmp_path / "c.yaml"
     p.write_text(
         "fuentes:\n  - nombre: Vyro\n    url: https://v/campaigns\n"
-        "filtros:\n  pago_minimo: 2\n  redes: [tiktok]\nintervalo_minutos: 5\ncomision: 0\n"
+        "filtros:\n  pago_minimo: 2\n  redes: [tiktok]\nintervalo_minutos: 5\ncomision: 0\nmax_avisos: 4\n"
     )
     c = load_config(p)
     assert c.sources[0].urls() == ["https://v/campaigns"]
     assert (c.filters.min_rate, c.filters.platforms, c.interval_minutes, c.fee) == (2, ["tiktok"], 5, 0)
+    assert c.max_alerts == 4 and d.max_alerts == 10

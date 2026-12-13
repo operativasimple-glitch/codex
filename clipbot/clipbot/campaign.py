@@ -5,15 +5,18 @@ import re
 from dataclasses import dataclass, field
 
 _MONEY = r"\$\s?(\d[\d,]*(?:\.\d+)?)"
+_AMOUNT = r"\$\s?(\d[\d,]*(?:\.\d+)?\s?[KkMm]?)\b"  # money that may be written as $3.4K
 _RATE_RE = re.compile(
     _MONEY + r"\s*(?:/|per)\s*(1\s?k|1,?000,?000|1,?000|1\s?m|million|thousand)\b",
     re.IGNORECASE,
 )
 _CPM_RE = re.compile(r"CPM:?\s*" + _MONEY + r"|" + _MONEY + r"\s*CPM\b", re.IGNORECASE)
-_PAID_OF_RE = re.compile(_MONEY + r"\s+of\s+" + _MONEY + r"\s+paid", re.IGNORECASE)
+_PAID_OF_RE = re.compile(_AMOUNT + r"\s+of\s+" + _AMOUNT + r"\s+paid", re.IGNORECASE)
+_PAID_SLASH_RE = re.compile(_AMOUNT + r"\s*/\s*" + _AMOUNT)  # "$3.4K /$15K" (paid / budget)
 _BUDGET_RE = re.compile(
-    r"budget:?\s*" + _MONEY + r"|" + _MONEY + r"\s+(?:total\s+)?budget\b", re.IGNORECASE
+    r"budget:?\s*" + _AMOUNT + r"|" + _AMOUNT + r"\s+(?:total\s+)?budget\b", re.IGNORECASE
 )
+_LABEL_PREFIX_RE = re.compile(r"^(preview|view|open|ver)\s+", re.IGNORECASE)
 
 PLATFORMS = ("tiktok", "instagram", "youtube", "x")
 _PLATFORM_RES = {
@@ -44,7 +47,9 @@ class Campaign:
 
 
 def _num(s: str) -> float:
-    return float(s.replace(",", ""))
+    s = s.replace(",", "").replace(" ", "")
+    mult = {"k": 1_000, "m": 1_000_000}.get(s[-1:].lower(), 1)
+    return float(s.rstrip("KkMm")) * mult
 
 
 def _parse_rate(text: str) -> float | None:
@@ -60,7 +65,7 @@ def _parse_rate(text: str) -> float | None:
 
 
 def _parse_budget(text: str) -> tuple[float | None, float | None]:
-    m = _PAID_OF_RE.search(text)
+    m = _PAID_OF_RE.search(text) or _PAID_SLASH_RE.search(text)
     if m:
         return _num(m.group(2)), _num(m.group(1))
     m = _BUDGET_RE.search(text)
@@ -80,13 +85,17 @@ def _is_platform_line(line: str) -> bool:
     return bool(_platforms_in(line)) and not re.sub(r"[\s,·|/]", "", rest)
 
 
-def parse_card(text: str, url: str | None, source: str = "") -> Campaign | None:
-    """Turn the visible text of a campaign card into a Campaign, or None if it has no rate."""
+def parse_card(text: str, url: str | None, source: str = "", label: str | None = None) -> Campaign | None:
+    """Turn the visible text of a campaign card into a Campaign, or None if it has no rate.
+
+    `label` is the card link's accessible name (e.g. "Preview <campaign name>"), the
+    most reliable title when the site provides one.
+    """
     rate = _parse_rate(text)
     if rate is None:
         return None
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-    title = next(
+    title = _LABEL_PREFIX_RE.sub("", (label or "").strip()) or next(
         (
             ln
             for ln in lines
@@ -96,13 +105,17 @@ def parse_card(text: str, url: str | None, source: str = "") -> Campaign | None:
     )
     platforms: list[str] = []
     for ln in lines:
-        if ln == title:
-            continue
+        if not _is_platform_line(ln):
+            continue  # only lines that list platforms, so "X" or "Instagram" in a title doesn't count
         for p in _platforms_in(ln):
             if p not in platforms:
                 platforms.append(p)
     platforms.sort(key=PLATFORMS.index)
-    budget, paid = _parse_budget(text)
+    # Titles often advertise money ("$5 per 1K views", "$50K Budget"); the card's own
+    # figures are what counts, so read rate and budget without the title line.
+    body = "\n".join(ln for ln in lines if ln != title)
+    rate = _parse_rate(body) or rate
+    budget, paid = _parse_budget(body)
     return Campaign(
         id=url or f"title:{title.lower()}",
         title=title,

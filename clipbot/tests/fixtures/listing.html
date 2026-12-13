@@ -3,19 +3,21 @@
 <head><meta charset="utf-8"><title>Campaigns</title></head>
 <body>
 <header><nav><a href="/">Home</a> <span>Earn $1 per 1K views with clipping!</span></nav></header>
-<main id="grid"></main>
+<main id="grid"><script type="application/ld+json">{"name":"Clipping campaigns","description":"Earn $1 per 1K views"}</script></main>
 <aside class="promo"><div>Sign up today</div><div>$50 bonus</div></aside>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
   const cards = [
     {href: "/c/1", lines: ["Dracula Nights", "Clipping", "$0.9 / 1K", "$718.56 of $962.78 paid out", "75%"], icons: ["TikTok", "Instagram", "YouTube"]},
     {href: "/c/2", lines: ["Gym Brand", "UGC", "$1.75 / 1K", "$120 of $6,000 paid out", "2%"], icons: ["TikTok", "X"]},
+    {href: "/c/3", lines: ["Keytom – $5 per 1,000 views", "Clipping", "$5 / 1K", "$1K of $2K paid out", "50%"], icons: ["YouTube"]},
   ];
   const grid = document.getElementById("grid");
   for (const c of cards) {
     const a = document.createElement("a");
     a.href = c.href;
     a.className = "card";
+    a.setAttribute("aria-label", "Preview " + c.lines[0]);
     for (const t of c.lines) {
       const d = document.createElement("div");
       const s = document.createElement("span");

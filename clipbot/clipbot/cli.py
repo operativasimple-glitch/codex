@@ -17,8 +17,11 @@ def _cmd_radar(args) -> int:
     config = load_config(args.config)
     store = Store(args.db)
     while True:
-        alerted = radar.run_once(config, store, save_html_dir=args.guardar_html)
-        print(f"[{datetime.now():%H:%M}] {len(alerted)} campañas nuevas")
+        new = radar.run_once(config, store, save_html_dir=args.guardar_html)
+        line = f"[{datetime.now():%H:%M}] {len(new)} campañas nuevas"
+        if len(new) > config.max_alerts:
+            line += f" (te he avisado de las {config.max_alerts} mejores)"
+        print(line)
         if args.una_vez:
             return 0
         time.sleep(config.interval_minutes * 60)

@@ -34,3 +34,36 @@ def test_rate_only_card():
 
 def test_no_rate_returns_none():
     assert parse_card("Sign up today\n$50 bonus", None) is None
+
+
+CR_CARD = "ClippedIn\n·\n1w\nSamsung Galaxy Foldable Phone Clipping Campaign\n$3.4K\n/$15K\n69\n$2/1K"
+
+
+def test_contentrewards_card():
+    c = parse_card(CR_CARD, "https://contentrewards.com/c/campaigns/491167cf",
+                   label="Preview Samsung Galaxy Foldable Phone Clipping Campaign")
+    assert c.title == "Samsung Galaxy Foldable Phone Clipping Campaign"
+    assert (c.rate, c.paid, c.budget) == (2.0, 3400.0, 15000.0)
+    assert c.platforms == []
+
+
+def test_amounts_with_k_suffix():
+    c = parse_card("Show\n$0.5 / 1K\n$1.2K of $5K paid out", None)
+    assert (c.paid, c.budget) == (1200.0, 5000.0)
+
+
+def test_platform_word_in_title_is_not_a_platform():
+    assert parse_card("Theinsidedeal X Ryan Serhant Clipping\n$2/1K", None).platforms == []
+    c = parse_card("Gym X Brand\nInstagram giveaway ends soon\n$2/1K\nPlatforms: TikTok", None)
+    assert c.platforms == ["tiktok"]
+
+
+def test_money_in_title_does_not_override_card_figures():
+    c = parse_card("Agency\n·\n1w\nPromo $9 per 1K views | $50K Budget\n$1K\n/$8K\n12\n$2/1K", None,
+                   label="Preview Promo $9 per 1K views | $50K Budget")
+    assert (c.rate, c.paid, c.budget) == (2.0, 1000.0, 8000.0)
+
+
+def test_rate_only_in_title_is_still_used():
+    c = parse_card("Agency\nKeytom – $5 per 1,000 views", None, label="Keytom – $5 per 1,000 views")
+    assert c.rate == 5.0

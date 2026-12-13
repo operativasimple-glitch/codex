@@ -41,3 +41,20 @@ def test_cli_radar_once(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
     assert main(["radar", "--una-vez", "--config", str(tmp_path / "none.yaml"), "--db", str(tmp_path / "db")]) == 0
     assert "💰 A" in capsys.readouterr().out
+
+
+def test_run_once_uses_card_label_as_title(tmp_path):
+    cfg = Config(sources=[Source("S", "https://s")], filters=Filters(min_remaining=0))
+    card = RawCard("Agency\n·\n1w\nShort\n$1K\n/$9K\n$2/1K", "https://s/1", "Preview Short")
+    out = run_once(cfg, Store(tmp_path / "db"), fetch=lambda url, **k: [card], send=lambda t: None)
+    assert out[0].title == "Short" and out[0].budget == 9000.0
+
+
+def test_run_once_alerts_only_the_best_but_remembers_all(tmp_path):
+    cfg = Config(sources=[Source("S", "https://s")], filters=Filters(min_remaining=0), max_alerts=3)
+    cards = [RawCard(f"C{i}\n${i}/1K", f"https://s/{i}") for i in range(1, 16)]
+    sent = []
+    out = run_once(cfg, Store(tmp_path / "db"), fetch=lambda url, **k: cards, send=sent.append)
+    assert len(out) == 15
+    assert [t.splitlines()[0] for t in sent] == ["💰 C15", "💰 C14", "💰 C13"]
+    assert run_once(cfg, Store(tmp_path / "db"), fetch=lambda url, **k: cards, send=sent.append) == []

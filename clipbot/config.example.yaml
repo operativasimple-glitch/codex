@@ -3,9 +3,9 @@
 # Páginas de campañas que vigila el radar.
 # Si la URL lleva {pagina}, el radar recorre las páginas 1..paginas.
 fuentes:
-  - nombre: Whop Content Rewards
-    url: https://3s0thv4vzh9w03q6l83w.apps.whop.com/discover/content-rewards/p/{pagina}/
-    paginas: 5
+  - nombre: Content Rewards (Whop)
+    url: https://contentrewards.com/c/discover/clipping?page={pagina}
+    paginas: 8
   # Otras webs: pon la página donde se ven sus campañas. Por ejemplo:
   # - nombre: Vyro
   #   url: https://www.vyro.com/campaigns
@@ -16,12 +16,17 @@ filtros:
   # Presupuesto que le tiene que quedar a la campaña, en dólares.
   presupuesto_restante_minimo: 300
   # Redes en las que publicas: tiktok, instagram, youtube, x
+  # (Content Rewards muestra las redes como iconos; ahí este filtro no descarta nada.)
   redes: [tiktok, instagram, youtube, x]
   # Palabras que no quieres en el título (por ejemplo: casino, apuestas).
   excluir: []
 
 # Cada cuántos minutos mira el radar.
 intervalo_minutos: 15
+
+# Máximo de avisos por pasada (las mejores). El resto las recuerda sin avisar,
+# para que la primera vez no te lleguen cientos de mensajes.
+max_avisos: 10
 
 # Comisión que se queda la plataforma de lo que cobras (0.10 = 10 %).
 comision: 0.10

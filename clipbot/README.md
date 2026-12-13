@@ -23,7 +23,7 @@ riesgo. Tampoco infla visitas: es fraude y las campañas dejan de pagar.
 
 | Plataforma | Pago típico por 1.000 visitas | Notas |
 |---|---|---|
-| Whop Content Rewards | 0,05 a 6 $ (mediana 1 $) | La más grande, con cientos de campañas. 10 % de comisión. Viene configurada. |
+| Whop Content Rewards | 0,05 a 6 $ (mediana 1 $), alguna hasta 21 $ | La más grande: unas 500 campañas en [contentrewards.com](https://contentrewards.com/c/discover/clipping). 10 % de comisión. Viene configurada. |
 | Vyro (MrBeast) | 0,70 a 2 $ | Pocas campañas. Pide unas 5.000 visitas por publicación. |
 | Clipping.io | 1 a 3 $ | Más pequeña. |
 | Promote.fun | 0,20 a 2,25 $ | Presupuestos de 1.000 a 8.000 $. |
@@ -71,15 +71,17 @@ clipbot radar --una-vez --guardar-html debug/
 clipbot radar
 ```
 
-Cada aviso trae el pago por 1.000 visitas, cuánto presupuesto queda, las
-redes que acepta y el enlace para apuntarte. Solo te avisa una vez de cada
-campaña, salvo que suba el pago.
+Cada aviso trae el pago por 1.000 visitas, cuánto presupuesto queda y el
+enlace para apuntarte. Solo te avisa una vez de cada campaña, salvo que suba
+el pago. En cada pasada te avisa como mucho de las 10 mejores (`max_avisos`);
+el resto las recuerda sin mandarte nada.
 
 En `config.yaml` eliges:
 
 - el pago mínimo;
 - el presupuesto restante mínimo;
-- las redes en las que publicas;
+- las redes en las que publicas (en Content Rewards las redes salen como
+  iconos, así que ahí este filtro no descarta nada);
 - palabras que no quieres en el título.
 
 **Si la primera pasada no encuentra campañas**, la web puede haber cambiado
