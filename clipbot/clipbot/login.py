@@ -24,9 +24,11 @@ class LoginError(RuntimeError):
 
 
 class LoginRelay:
-    def __init__(self, session_file: Path, login_url: str = LOGIN_URL, wait_seconds: float = 20):
+    def __init__(self, session_file: Path, login_url: str = LOGIN_URL, wait_seconds: float = 20,
+                 debug_dir: Path | None = None):
         self.session_file = Path(session_file)
         self.login_url = login_url
+        self.debug_dir = Path(debug_dir) if debug_dir else self.session_file.parent / "debug"
         self.wait_ms = int(wait_seconds * 1000)
         self._cmds: queue.Queue = queue.Queue()
         self._thread: threading.Thread | None = None
@@ -96,13 +98,33 @@ class LoginRelay:
                 browser.close()
 
     def _send(self, page, email: str) -> None:
-        page.goto(self.login_url, wait_until="domcontentloaded", timeout=60_000)
-        page.fill("input[type=email]", email, timeout=self.wait_ms)
-        page.get_by_role("button", name="Send code").first.click(timeout=self.wait_ms)
+        step = "abrir la página de entrada"
         try:
+            page.goto(self.login_url, wait_until="domcontentloaded", timeout=60_000)
+            step = "escribir el email"
+            page.fill("input[type=email]", email, timeout=self.wait_ms)
+            step = "pulsar el botón «Send code»"
+            page.get_by_role("button", name="Send code").first.click(timeout=self.wait_ms)
+            step = "esperar la casilla del código"
             page.wait_for_selector(_CODE_INPUT, state="visible", timeout=self.wait_ms)
         except Exception as e:
-            raise LoginError("No ha aparecido la casilla del código. Revisa el email e inténtalo otra vez.") from e
+            raise LoginError(f"No he podido pedir el código al {step}. {self._describe(page)}") from e
+
+    def _describe(self, page) -> str:
+        """What the page shows, for the error message; also saves login.png and login.html in debug_dir."""
+        try:
+            self.debug_dir.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=str(self.debug_dir / "login.png"), full_page=True, timeout=10_000)
+            (self.debug_dir / "login.html").write_text(page.content(), encoding="utf-8")
+            seen = page.evaluate(_DESCRIBE_JS)
+        except Exception as e:  # never hide the original error behind this one
+            return f"(No he podido leer la página: {str(e)[:120]})"
+        parts = [f"Página: {page.url} («{seen['title']}»).",
+                 "Botones: " + (", ".join(f"«{b}»" for b in seen["buttons"]) or "ninguno") + ".",
+                 "Casillas: " + (", ".join(seen["inputs"]) or "ninguna") + "."]
+        if seen["frames"]:
+            parts.append("Marcos: " + ", ".join(seen["frames"]) + ".")
+        return " ".join(parts)
 
     def _verify(self, page, code: str) -> bool:
         box = page.locator(_CODE_INPUT).first
@@ -125,6 +147,18 @@ class LoginRelay:
                     break
         return False
 
+
+_DESCRIBE_JS = """() => {
+  const shown = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const text = v => (v || "").replace(/\\s+/g, " ").trim().slice(0, 40);
+  const buttons = [...document.querySelectorAll("button, [role=button], input[type=submit], input[type=button]")]
+    .filter(shown).map(e => text(e.innerText || e.value || e.getAttribute("aria-label"))).filter(Boolean);
+  const inputs = [...document.querySelectorAll("input, textarea")].filter(shown)
+    .map(e => [e.type, e.name, e.placeholder].filter(Boolean).join("/"));
+  const frames = [...document.querySelectorAll("iframe")].map(e => { try { return new URL(e.src).host; } catch { return "?"; } });
+  return { title: text(document.title), buttons: [...new Set(buttons)].slice(0, 12), inputs: inputs.slice(0, 8),
+           frames: [...new Set(frames)].slice(0, 5) };
+}"""
 
 _CODE_INPUT = (
     "input:visible:not([type=email]):not([type=hidden]):not([type=checkbox]):not([type=submit])"

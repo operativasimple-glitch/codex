@@ -124,7 +124,7 @@ def _cmd_servidor(args) -> int:
     scheduler = Scheduler(settings, config, store, notify=push)
     try:
         from .login import LoginRelay
-        relay = LoginRelay(settings.session_file)
+        relay = LoginRelay(settings.session_file, debug_dir=settings.debug_dir)
     except ImportError:
         relay = None
     app = create_app(settings, store, config, scheduler=scheduler, relay=relay, push_sender=push)

@@ -162,3 +162,42 @@ def test_login_locks_after_too_many_wrong_passwords(env):
     assert "intentos" in r.json()["detail"]
     other = {"x-forwarded-for": "203.0.113.9"}
     assert client.post("/api/login", json={"password": "secreto"}, headers=other).status_code == 200
+
+
+def test_login_screenshot_is_behind_the_password(env):
+    client, *_, settings = env
+    assert client.get("/api/debug/login.png").status_code == 401
+    login(client)
+    assert client.get("/api/debug/login.png").status_code == 404
+    settings.debug_dir.mkdir(parents=True, exist_ok=True)
+    (settings.debug_dir / "login.png").write_bytes(b"\x89PNG fake")
+    r = client.get("/api/debug/login.png")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+
+
+def test_send_code_does_not_freeze_the_app(tmp_path):
+    import asyncio
+    import threading
+
+    import httpx
+
+    release = threading.Event()
+
+    class SlowRelay(FakeRelay):
+        def send_code(self, email):
+            release.wait(5)
+
+    settings = Settings(data_dir=tmp_path, app_password="secreto")
+    app = create_app(settings, Store(settings.db_file), Config(sources=[], filters=Filters()), relay=SlowRelay())
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+            await c.post("/api/login", json={"password": "secreto"})
+            slow = asyncio.create_task(c.post("/api/cr/send-code", json={"email": "me@x.com"}))
+            await asyncio.sleep(0.2)
+            health = await c.get("/api/health")
+            still_waiting = not slow.done()
+            release.set()
+            return health.status_code, still_waiting, (await slow).status_code
+
+    assert asyncio.run(run()) == (200, True, 200)

@@ -10,6 +10,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -248,7 +249,7 @@ def create_app(settings: Settings, store: Store, config: Config, scheduler=None,
         if "@" not in email or relay is None:
             raise HTTPException(400, "Escribe tu email")
         try:
-            relay.send_code(email)
+            await run_in_threadpool(relay.send_code, email)
         except Exception as e:
             raise HTTPException(400, str(e))
         return {"ok": True}
@@ -257,13 +258,20 @@ def create_app(settings: Settings, store: Store, config: Config, scheduler=None,
     async def cr_verify(request: Request):
         code = str((await request.json()).get("code", "")).strip()
         try:
-            ok = bool(relay and relay.verify(code))
+            ok = bool(relay and await run_in_threadpool(relay.verify, code))
         except Exception as e:
             raise HTTPException(400, str(e))
         if ok and scheduler:
             for row in store.list_campaigns(["needs_session"], include_dismissed=True):
                 scheduler.enqueue(row["id"])
         return {"ok": ok}
+
+    @app.get("/api/debug/login.png")
+    def debug_login_png():
+        shot = settings.debug_dir / "login.png"
+        if not shot.exists():
+            raise HTTPException(404, "Todavía no hay captura de la página de Content Rewards")
+        return FileResponse(shot, media_type="image/png", headers={"Cache-Control": "no-store"})
 
     @app.get("/api/push/key")
     def push_key():
