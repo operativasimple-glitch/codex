@@ -70,6 +70,9 @@ function seconds(s) {
   const t = Math.round(s);
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 }
+function safeUrl(u) {
+  return /^https?:\/\//i.test(String(u || "")) ? u : "#";
+}
 function shortUrl(u) {
   try {
     const url = new URL(u);
@@ -280,7 +283,7 @@ function campaignCard(row) {
   }
   if (chips.length) card.append(h("div", { class: "chips" }, chips));
   card.append(h("div", { class: "row" },
-    h("a", { class: "btn line", href: row.url, target: "_blank", rel: "noopener" }, "Abrir y apuntarme"),
+    h("a", { class: "btn line", href: safeUrl(row.url), target: "_blank", rel: "noopener" }, "Abrir y apuntarme"),
     h("button", {
       class: "btn", type: "button",
       onclick: (e) => busy(e.currentTarget, "Guardando…",
@@ -350,7 +353,7 @@ function clipGroup(g) {
 
   const actions = [];
   if (g.status === "needs_join") {
-    actions.push(h("a", { class: "btn line", href: g.url, target: "_blank", rel: "noopener" }, "Abrir campaña"));
+    actions.push(h("a", { class: "btn line", href: safeUrl(g.url), target: "_blank", rel: "noopener" }, "Abrir campaña"));
     actions.push(h("button", {
       class: "btn", type: "button",
       onclick: (e) => busy(e.currentTarget, "Guardando…", () => api(`/api/campaigns/${g.key}/joined`, { method: "POST" }))
@@ -401,10 +404,6 @@ function sheet(title, ...body) {
 function openClip(g, c) {
   let file = null;
   const name = `${g.title.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "clip"}-${c.id}.mp4`;
-  fetch(c.url, { credentials: "same-origin" })
-    .then((r) => (r.ok ? r.blob() : null))
-    .then((blob) => { if (blob) file = new File([blob], name, { type: "video/mp4" }); })
-    .catch(() => {});
 
   const download = h("a", { class: "btn line", href: c.url, download: name }, "Descargar");
   const share = h("button", {
@@ -418,14 +417,23 @@ function openClip(g, c) {
         } catch (err) {
           if (err.name !== "AbortError") toast("No se ha podido compartir. Usa Descargar.");
         }
-      } else if (!file && navigator.canShare) {
-        toast("Preparando el vídeo… toca Compartir otra vez en un momento.");
       } else {
         download.click();
         if (await copied) toast("Descargando. Texto copiado: pégalo al publicar.");
       }
     },
   }, "Compartir");
+  // iPhone only lets a page share right after a tap, so the video is fetched first
+  // and the button turns on once it is ready.
+  if (navigator.canShare) {
+    share.disabled = true;
+    share.textContent = "Preparando…";
+    fetch(c.url, { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((blob) => { if (blob) file = new File([blob], name, { type: "video/mp4" }); })
+      .catch(() => {})
+      .finally(() => { share.disabled = false; share.textContent = "Compartir"; });
+  }
 
   const form = h("form", { hidden: true },
     h("label", { class: "field" }, "Enlace del post",
@@ -451,7 +459,7 @@ function openClip(g, c) {
       onclick: (e) => { e.currentTarget.hidden = true; form.hidden = false; form.elements.url.focus(); },
     }, "He publicado");
   const postedNote = c.post_url
-    ? h("p", { class: "posted-ok" }, "Publicado en ", h("a", { href: c.post_url, target: "_blank", rel: "noopener" }, shortUrl(c.post_url)))
+    ? h("p", { class: "posted-ok" }, "Publicado en ", h("a", { href: safeUrl(c.post_url), target: "_blank", rel: "noopener" }, shortUrl(c.post_url)))
     : null;
 
   const dlg = sheet(`Clip de ${g.title}`,
@@ -553,7 +561,7 @@ async function renderEarnings() {
         .catch(failed);
     });
     list.append(h("li", {},
-      h("a", { href: p.url, target: "_blank", rel: "noopener" }, shortUrl(p.url)),
+      h("a", { href: safeUrl(p.url), target: "_blank", rel: "noopener" }, shortUrl(p.url)),
       h("label", {}, "Visitas", input),
       h("span", { class: "meta" }, `${p.campaign}, ${rate(p.rate)} por 1.000`)));
   }

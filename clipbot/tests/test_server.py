@@ -151,3 +151,14 @@ def test_status_and_filters(env):
     assert client.post("/api/filters", json={"min_rate": 2.5, "min_remaining": 100, "exclude": ["casino"]}).status_code == 200
     assert client.get("/api/status").json()["filters"]["min_rate"] == 2.5
     assert store.kv_get("filters")["exclude"] == ["casino"]
+
+
+def test_login_locks_after_too_many_wrong_passwords(env):
+    client, *_ = env
+    for _ in range(8):
+        assert client.post("/api/login", json={"password": "nope"}).status_code == 401
+    r = client.post("/api/login", json={"password": "secreto"})
+    assert r.status_code == 429
+    assert "intentos" in r.json()["detail"]
+    other = {"x-forwarded-for": "203.0.113.9"}
+    assert client.post("/api/login", json={"password": "secreto"}, headers=other).status_code == 200

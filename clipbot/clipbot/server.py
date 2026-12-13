@@ -22,6 +22,8 @@ WEB_DIR = Path(__file__).parent / "web"
 COOKIE = "cb"
 _COOKIE_DAYS = 180
 _OPEN_PATHS = {"/api/login", "/api/health"}
+_LOGIN_MAX_FAILS = 8
+_LOGIN_WINDOW = 15 * 60
 _CLIP_STATUSES = ["joined", "processing", "ready", "needs_join", "needs_session", "no_material", "error"]
 
 
@@ -50,6 +52,14 @@ def _valid(secret: bytes, cookie: str | None) -> bool:
         return False
 
 
+def _client_ip(request: Request) -> str:
+    # Railway's edge appends the real address last; earlier entries can be forged by the client.
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded.strip():
+        return forwarded.split(",")[-1].strip()
+    return request.client.host if request.client else "?"
+
+
 def apply_filters(config: Config, data: dict) -> None:
     f = config.filters
     config.filters = Filters(
@@ -64,6 +74,7 @@ def create_app(settings: Settings, store: Store, config: Config, scheduler=None,
                push_sender=None) -> FastAPI:
     app = FastAPI(title="Clipbot", docs_url=None, redoc_url=None)
     secret = _secret(settings)
+    login_fails: dict[str, list[float]] = {}
     saved = store.kv_get("filters")
     if saved:
         apply_filters(config, saved)
@@ -97,8 +108,14 @@ def create_app(settings: Settings, store: Store, config: Config, scheduler=None,
     @app.post("/api/login")
     async def login(request: Request, response: Response):
         body = await request.json()
+        ip, now = _client_ip(request), time.time()
+        fails = [t for t in login_fails.get(ip, []) if now - t < _LOGIN_WINDOW]
+        if len(fails) >= _LOGIN_MAX_FAILS:
+            raise HTTPException(429, "Demasiados intentos. Espera 15 minutos y vuelve a probar.")
         if not hmac.compare_digest(str(body.get("password", "")).encode(), settings.app_password.encode()):
+            login_fails[ip] = fails + [now]
             raise HTTPException(401, "Contraseña incorrecta")
+        login_fails.pop(ip, None)
         ts = str(int(time.time()))
         secure = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
         response.set_cookie(COOKIE, f"{ts}.{_sign(secret, ts)}", max_age=_COOKIE_DAYS * 86400,

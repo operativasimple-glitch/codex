@@ -69,18 +69,28 @@ def live(tmp_path):
     deadline = time.time() + 10
     while not server.started and time.time() < deadline:
         time.sleep(0.05)
-    yield f"http://127.0.0.1:{port}", store, sched
+    yield f"http://127.0.0.1:{port}", store, sched, settings
     server.should_exit = True
     thread.join(5)
 
 
 @pytest.mark.browser
 def test_app_login_campaigns_clips_and_earnings(live):
-    base, store, sched = live
+    base, store, sched, settings = live
     shot = os.environ.get("CLIPBOT_SCREENSHOTS")
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=1)
+        context = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=1,
+                                      permissions=["clipboard-read", "clipboard-write"])
+        # Stand-in for the iPhone share sheet: records what the page tries to share.
+        context.add_init_script("""
+            window.__shared = null;
+            navigator.canShare = (d) => !!(d && d.files && d.files.length);
+            navigator.share = async (d) => {
+                window.__shared = {n: d.files.length, type: d.files[0].type, size: d.files[0].size};
+            };
+        """)
+        page = context.new_page()
         page.goto(base + "/")
         if shot:
             page.get_by_label("Contraseña").wait_for()
@@ -119,7 +129,14 @@ def test_app_login_campaigns_clips_and_earnings(live):
         sheet = page.get_by_role("dialog")
         expect(sheet).to_contain_text("#fundingpips")
         expect(sheet.get_by_role("button", name="Copiar texto")).to_be_visible()
-        expect(sheet.get_by_role("button", name="Compartir")).to_be_visible()
+        share = sheet.get_by_role("button", name="Compartir")
+        expect(share).to_be_enabled()
+        share.click()
+        page.wait_for_function("window.__shared !== null")
+        shared = page.evaluate("window.__shared")
+        clip_size = (settings.clips_dir / "fp" / "clip_01.mp4").stat().st_size
+        assert shared == {"n": 1, "type": "video/mp4", "size": clip_size}
+        assert page.evaluate("navigator.clipboard.readText()") == "Así pasé el reto en una semana. #fundingpips"
         if shot:
             page.wait_for_timeout(500)
             page.screenshot(path=f"{shot}/sheet.png")
