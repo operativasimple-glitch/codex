@@ -55,3 +55,12 @@ def test_cli_clips_makes_files(sample_video, tmp_path, monkeypatch, capsys):
 def test_cli_clips_missing_file(tmp_path, capsys):
     assert main(["clips", str(tmp_path / "nope.mp4")]) == 1
     assert "No encuentro" in capsys.readouterr().out
+
+
+def test_make_clip_set_returns_moments(sample_video, tmp_path):
+    from clipbot.clips.pipeline import make_clip_set
+
+    pairs = make_clip_set(sample_video, tmp_path, fake_transcriber, n=1, min_len=10, max_len=15)
+    assert len(pairs) == 1
+    path, moment = pairs[0]
+    assert path.exists() and moment.text.startswith("w") and 10 <= moment.end - moment.start <= 15
