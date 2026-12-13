@@ -32,7 +32,9 @@ CREATE TABLE IF NOT EXISTS campaigns (
     detail_json TEXT,
     status TEXT NOT NULL DEFAULT 'new',
     status_msg TEXT NOT NULL DEFAULT '',
-    dismissed INTEGER NOT NULL DEFAULT 0
+    dismissed INTEGER NOT NULL DEFAULT 0,
+    subtitles INTEGER NOT NULL DEFAULT 1,
+    redo_upto INTEGER
 );
 CREATE TABLE IF NOT EXISTS clips (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -70,6 +72,15 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self._lock = threading.RLock()
         self.db.executescript(_SCHEMA)
+        self._add_missing_columns()
+
+    def _add_missing_columns(self) -> None:
+        """Databases made before a column existed (Railway's volume) get it with its default."""
+        have = {r["name"] for r in self.db.execute("PRAGMA table_info(campaigns)")}
+        for name, decl in (("subtitles", "INTEGER NOT NULL DEFAULT 1"), ("redo_upto", "INTEGER")):
+            if name not in have:
+                self.db.execute(f"ALTER TABLE campaigns ADD COLUMN {name} {decl}")
+        self.db.commit()
 
     def is_new_or_better(self, c: Campaign) -> bool:
         with self._lock:
@@ -144,6 +155,7 @@ class Store:
         d["remaining"] = c.remaining
         d["score"] = score(c)
         d["dismissed"] = bool(d["dismissed"])
+        d["subtitles"] = bool(d["subtitles"])
         return d
 
     def get_campaign(self, cid: str) -> dict | None:
@@ -172,6 +184,24 @@ class Store:
 
     def reset_processing(self) -> None:
         self._exec("UPDATE campaigns SET status = 'joined', status_msg = '' WHERE status = 'processing'")
+
+    def set_redo(self, cid: str, subtitles: bool) -> None:
+        """Remake this campaign's clips: remember the choice and which clips the new ones replace."""
+        self._exec(
+            "UPDATE campaigns SET subtitles = ?, "
+            "redo_upto = (SELECT COALESCE(MAX(id), 0) FROM clips WHERE campaign_id = ?) WHERE id = ?",
+            (int(subtitles), cid, cid),
+        )
+
+    def clips_to_replace(self, cid: str) -> list[dict]:
+        """Unposted clips made before the pending redo; [] when no redo is pending."""
+        return [dict(r) for r in self._rows(
+            "SELECT clips.* FROM clips JOIN campaigns ON campaigns.id = clips.campaign_id "
+            "WHERE clips.campaign_id = ? AND clips.post_id IS NULL AND clips.id <= campaigns.redo_upto "
+            "ORDER BY clips.id", (cid,))]
+
+    def clear_redo(self, cid: str) -> None:
+        self._exec("UPDATE campaigns SET redo_upto = NULL WHERE id = ?", (cid,))
 
     def add_clip(self, cid: str, file: str, start: float, end: float, text: str, caption: str) -> int:
         cur = self._exec(
