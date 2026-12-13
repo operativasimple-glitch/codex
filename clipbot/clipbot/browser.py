@@ -1,0 +1,81 @@
+"""Open a campaign listing in headless Chromium and pull out every campaign card."""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/130.0 Safari/537.36"
+)
+
+# Finds the smallest blocks that each hold exactly one "pay per 1K" figure.
+# Blocks that don't repeat on the page (a header banner, a promo) are dropped
+# when there are repeated ones, because listing cards always come in a series.
+_FIND_CARDS_JS = r"""
+() => {
+  const rate = () => /\$\s?[\d.,]+\s*(\/|per)\s*1\s?(k|m|,?000)|cpm/gi;
+  const count = (t) => ((t || "").match(rate()) || []).length;
+  const leaves = [...document.querySelectorAll("body *")].filter(el =>
+    count(el.textContent) > 0 && ![...el.children].some(ch => count(ch.textContent) > 0));
+  const cards = new Set();
+  for (let el of leaves) {
+    while (el.parentElement && el.parentElement !== document.body &&
+           count(el.parentElement.innerText) <= 1 &&
+           (el.parentElement.innerText || "").length < 2000) {
+      el = el.parentElement;
+    }
+    cards.add(el);
+  }
+  const sig = (el) => el.tagName + "." + (typeof el.className === "string" ? el.className : "");
+  const groups = {};
+  for (const el of cards) (groups[sig(el)] = groups[sig(el)] || []).push(el);
+  const repeated = Object.values(groups).filter(g => g.length > 1).flat();
+  const keep = repeated.length ? repeated : [...cards];
+  const ordered = [...cards].filter(el => keep.includes(el));
+  return ordered.map(el => {
+    const a = el.closest("a") || el.querySelector("a");
+    return {text: el.innerText, url: a ? a.href : null};
+  });
+}
+"""
+
+
+@dataclass
+class RawCard:
+    text: str
+    url: str | None
+
+
+def fetch_cards(url: str, scrolls: int = 6, save_html: Path | None = None) -> list[RawCard]:
+    """Render the page, scroll to load more, and return one RawCard per campaign card."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError as e:  # pragma: no cover - depends on the install
+        raise RuntimeError(
+            "Falta Playwright. Instálalo con: pip install 'clipbot[radar]' && playwright install chromium"
+        ) from e
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, executable_path=os.environ.get("CLIPBOT_CHROMIUM") or None)
+        try:
+            page = browser.new_context(user_agent=_USER_AGENT, viewport={"width": 1366, "height": 900}).new_page()
+            page.goto(url, wait_until="networkidle", timeout=60_000)
+            for _ in range(scrolls):
+                page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+                page.wait_for_timeout(800)
+            if save_html is not None:
+                Path(save_html).parent.mkdir(parents=True, exist_ok=True)
+                Path(save_html).write_text(page.content(), encoding="utf-8")
+            found = page.evaluate(_FIND_CARDS_JS)
+        finally:
+            browser.close()
+
+    cards, seen = [], set()
+    for item in found:
+        text = (item.get("text") or "").strip()
+        if text and text not in seen:
+            seen.add(text)
+            cards.append(RawCard(text, item.get("url")))
+    return cards
