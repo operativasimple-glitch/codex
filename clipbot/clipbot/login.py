@@ -101,11 +101,25 @@ class LoginRelay:
         step = "abrir la página de entrada"
         try:
             page.goto(self.login_url, wait_until="domcontentloaded", timeout=60_000)
-            step = "escribir el email"
-            page.fill("input[type=email]", email, timeout=self.wait_ms)
-            step = "pulsar el botón «Send code»"
-            page.get_by_role("button", name="Send code").first.click(timeout=self.wait_ms)
-            step = "esperar la casilla del código"
+            try:
+                page.wait_for_load_state("load", timeout=self.wait_ms)
+            except Exception:
+                pass  # slow extras; the retries below cover a page that is still starting
+            box = page.locator("input[type=email]").first
+            for _ in range(_SEND_TRIES):
+                step = "escribir el email"
+                box.fill(email, timeout=self.wait_ms)
+                step = "pulsar el botón «Send code»"
+                page.get_by_role("button", name="Send code").first.click(timeout=self.wait_ms)
+                step = "esperar la casilla del código"
+                try:
+                    page.wait_for_selector(_CODE_INPUT, state="visible", timeout=min(_TRY_MS, self.wait_ms))
+                    return
+                except Exception:
+                    # The site clears the field while it starts up, and then the click sends nothing.
+                    # Type again only then: if the field still has the email, the code may be on its way.
+                    if _holds(box, email):
+                        break
             page.wait_for_selector(_CODE_INPUT, state="visible", timeout=self.wait_ms)
         except Exception as e:
             raise LoginError(f"No he podido pedir el código al {step}. {self._describe(page)}") from e
@@ -145,6 +159,18 @@ class LoginRelay:
                     return True
                 except Exception:
                     break
+        self._describe(page)  # keeps login.png of the code step, for /api/debug/login.png
+        return False
+
+
+_SEND_TRIES = 3
+_TRY_MS = 4000
+
+
+def _holds(box, email: str) -> bool:
+    try:
+        return box.is_visible() and box.input_value(timeout=2000) == email
+    except Exception:
         return False
 
 
