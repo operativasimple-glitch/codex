@@ -360,6 +360,13 @@ function clipGroup(g) {
         .then(() => renderClips()).catch(failed),
     }, "Ya me he apuntado"));
   }
+  if (g.status === "error") {
+    actions.push(h("button", {
+      class: "btn", type: "button",
+      onclick: (e) => busy(e.currentTarget, "Reintentando…", () => api(`/api/campaigns/${g.key}/joined`, { method: "POST" }))
+        .then(() => renderClips()).catch(failed),
+    }, "Reintentar"));
+  }
   if (g.status === "needs_session") {
     actions.push(h("button", { class: "btn", type: "button", onclick: () => { location.hash = "#ajustes"; } }, "Conectar cuenta"));
   }

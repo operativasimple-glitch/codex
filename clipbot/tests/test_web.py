@@ -21,6 +21,7 @@ from clipbot.worker import Settings  # noqa: E402
 NEW = "https://contentrewards.com/c/campaigns/samsung"
 READY = "https://contentrewards.com/c/campaigns/fundingpips"
 BUSY = "https://contentrewards.com/c/campaigns/omeo"
+FAILED = "https://contentrewards.com/c/campaigns/exotic"
 
 
 class FakeScheduler:
@@ -49,6 +50,8 @@ def live(tmp_path):
     store.set_status(READY, "ready")
     store.upsert_campaign(Campaign(BUSY, "omeo.chat", BUSY, 21.0, 2000.0, 100.0, [], "CR"))
     store.set_status(BUSY, "processing", "Transcribiendo vídeo 1 de 2")
+    store.upsert_campaign(Campaign(FAILED, "THE EXOTIC.XYZ PUBLIC LAUNCH", FAILED, 3.0, 2000.0, 100.0, [], "CR"))
+    store.set_status(FAILED, "error", "Error: algo ha fallado")
     clip = settings.clips_dir / "fp" / "clip_01.mp4"
     clip.parent.mkdir(parents=True)
     subprocess.run(
@@ -160,4 +163,22 @@ def test_app_login_campaigns_clips_and_earnings(live):
         expect(page.get_by_role("button", name="Enviar código")).to_be_visible()
         if shot:
             page.screenshot(path=f"{shot}/ajustes.png")
+        browser.close()
+
+
+@pytest.mark.browser
+def test_failed_campaign_can_be_retried(live):
+    base, store, sched, settings = live
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 390, "height": 844})
+        page.goto(base + "/")
+        page.get_by_label("Contraseña").fill("secreto")
+        page.get_by_role("button", name="Entrar").click()
+        page.get_by_role("link", name="Clips").click()
+        group = page.locator("section", has_text="THE EXOTIC.XYZ")
+        expect(group).to_contain_text("Ha fallado")
+        with page.expect_response(lambda r: r.url.endswith("/joined")):
+            group.get_by_role("button", name="Reintentar").click()
+        assert sched.calls == [(FAILED, None)]
         browser.close()

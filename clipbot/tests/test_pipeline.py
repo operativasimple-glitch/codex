@@ -64,3 +64,48 @@ def test_make_clip_set_returns_moments(sample_video, tmp_path):
     assert len(pairs) == 1
     path, moment = pairs[0]
     assert path.exists() and moment.text.startswith("w") and 10 <= moment.end - moment.start <= 15
+
+
+def test_load_audio_is_mono_16k_samples(sample_video):
+    from clipbot.clips.transcribe import load_audio
+
+    audio = load_audio(sample_video)
+    assert audio.dtype.name == "float32" and abs(len(audio) / 16000 - 30) < 0.1
+    assert 0.1 < abs(audio).max() <= 1.0
+
+
+def test_video_without_sound_has_no_words(tmp_path):
+    import subprocess
+
+    from clipbot.clips.transcribe import load_audio, transcribe
+
+    silent = tmp_path / "mudo.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:duration=2",
+                    "-c:v", "libx264", "-preset", "ultrafast", str(silent)], check=True)
+    assert len(load_audio(silent)) == 0
+    assert transcribe(silent) == []  # without loading the speech model
+
+
+def test_transcribe_hands_whisper_the_samples_not_the_file(sample_video, monkeypatch):
+    # faster-whisper's own file reader breaks with new PyAV releases (open() got 'metadata_errors').
+    import sys
+
+    import numpy as np
+
+    from clipbot.clips.transcribe import transcribe
+
+    got = {}
+
+    class FakeWhisper:
+        def __init__(self, name, **kw):
+            got["model"] = name
+
+        def transcribe(self, audio, **kw):
+            got["audio"], got["kw"] = audio, kw
+            seg = SimpleNamespace(words=[SimpleNamespace(word=" Hola", start=0.0, end=0.4)])
+            return iter([seg]), None
+
+    monkeypatch.setitem(sys.modules, "faster_whisper", SimpleNamespace(WhisperModel=FakeWhisper))
+    assert transcribe(sample_video, model="base", language="es") == [Word("Hola", 0.0, 0.4)]
+    assert got["model"] == "base" and isinstance(got["audio"], np.ndarray) and len(got["audio"]) > 16000 * 29
+    assert got["kw"]["language"] == "es" and got["kw"]["word_timestamps"] and got["kw"]["vad_filter"]
