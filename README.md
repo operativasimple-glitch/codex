@@ -1,5 +1,7 @@
 # Savings Goals
 
+> This repo also holds **[clipbot](clipbot/README.md)**, a clipping-campaign radar, clip maker and earnings tracker (in Spanish).
+
 A simple, Apple-styled web app for creating savings goals, adding money to each one, and tracking progress. Built to feel at home on an iPhone — system colors, SF fonts, grouped lists, and native-style sheets.
 
 ## Features

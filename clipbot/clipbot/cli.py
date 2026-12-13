@@ -53,6 +53,36 @@ def _cmd_clips(args) -> int:
     return 0
 
 
+def _cmd_registro(args) -> int:
+    store = Store(args.db)
+    if args.accion == "nuevo":
+        post_id = store.add_post(args.campana, args.enlace, args.pago)
+        print(f"Apuntado con id {post_id}. Actualiza sus visitas con: clipbot registro visitas {post_id} <número>")
+        return 0
+    if args.accion == "visitas":
+        try:
+            store.set_views(args.id, args.numero)
+        except KeyError:
+            print(f"No hay ningún post con id {args.id}")
+            return 1
+        print(f"Post {args.id}: {args.numero:,} visitas")
+        return 0
+    fee = load_config(args.config).fee
+    rows = store.report(fee)
+    if not rows:
+        print("Todavía no has apuntado ningún post. Usa: clipbot registro nuevo <campaña> <enlace> --pago <$ por 1.000>")
+        return 0
+    print(f"{'Campaña':<30} {'Posts':>5} {'Visitas':>12} {'Bruto $':>10} {'Neto $':>10}")
+    for r in rows:
+        print(f"{r.campaign[:30]:<30} {r.posts:>5} {r.views:>12,} {r.gross:>10.2f} {r.net:>10.2f}")
+    print(
+        f"{'TOTAL':<30} {sum(r.posts for r in rows):>5} {sum(r.views for r in rows):>12,} "
+        f"{sum(r.gross for r in rows):>10.2f} {sum(r.net for r in rows):>10.2f}"
+    )
+    print(f"(Neto = bruto menos la comisión del {fee:.0%})")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="clipbot", description="Radar de campañas de clipping, clips y registro.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -73,6 +103,21 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--modelo", default="small", help="modelo de Whisper: tiny, base, small, medium (por defecto small)")
     c.add_argument("--idioma", default=None, help="idioma del vídeo, p. ej. es o en (por defecto lo detecta)")
     c.set_defaults(func=_cmd_clips)
+
+    reg = sub.add_parser("registro", help="apunta tus posts y calcula lo que vas a cobrar")
+    acciones = reg.add_subparsers(dest="accion", required=True)
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--db", default="clipbot.db", help="base de datos (por defecto clipbot.db)")
+    common.add_argument("--config", default="config.yaml", help="configuración, para la comisión")
+    n = acciones.add_parser("nuevo", parents=[common], help="apunta un post subido a una campaña")
+    n.add_argument("campana", metavar="CAMPAÑA")
+    n.add_argument("enlace", metavar="ENLACE")
+    n.add_argument("--pago", type=float, required=True, help="dólares por cada 1.000 visitas")
+    v = acciones.add_parser("visitas", parents=[common], help="actualiza las visitas de un post")
+    v.add_argument("id", type=int)
+    v.add_argument("numero", type=int, metavar="NÚMERO")
+    acciones.add_parser("informe", parents=[common], help="visitas y cobro estimado por campaña")
+    reg.set_defaults(func=_cmd_registro)
     return p
 
 
