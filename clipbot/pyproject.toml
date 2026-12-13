@@ -12,13 +12,17 @@ dependencies = ["requests", "pyyaml", "numpy"]
 [project.optional-dependencies]
 radar = ["playwright==1.63.0"]
 clips = ["faster-whisper", "yt-dlp"]
-dev = ["pytest"]
+server = ["fastapi", "uvicorn[standard]", "python-multipart", "pywebpush", "gdown"]
+dev = ["pytest", "httpx"]
 
 [project.scripts]
 clipbot = "clipbot.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["clipbot*"]
+
+[tool.setuptools.package-data]
+clipbot = ["web/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
