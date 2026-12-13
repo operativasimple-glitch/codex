@@ -1,0 +1,27 @@
+# Copia este archivo como config.yaml y ajústalo a tu gusto.
+
+# Páginas de campañas que vigila el radar.
+# Si la URL lleva {pagina}, el radar recorre las páginas 1..paginas.
+fuentes:
+  - nombre: Whop Content Rewards
+    url: https://3s0thv4vzh9w03q6l83w.apps.whop.com/discover/content-rewards/p/{pagina}/
+    paginas: 5
+  # Otras webs: pon la página donde se ven sus campañas. Por ejemplo:
+  # - nombre: Vyro
+  #   url: https://www.vyro.com/campaigns
+
+filtros:
+  # Pago mínimo en dólares por cada 1.000 visitas.
+  pago_minimo: 1.0
+  # Presupuesto que le tiene que quedar a la campaña, en dólares.
+  presupuesto_restante_minimo: 300
+  # Redes en las que publicas: tiktok, instagram, youtube, x
+  redes: [tiktok, instagram, youtube, x]
+  # Palabras que no quieres en el título (por ejemplo: casino, apuestas).
+  excluir: []
+
+# Cada cuántos minutos mira el radar.
+intervalo_minutos: 15
+
+# Comisión que se queda la plataforma de lo que cobras (0.10 = 10 %).
+comision: 0.10

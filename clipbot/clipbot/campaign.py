@@ -113,3 +113,23 @@ def parse_card(text: str, url: str | None, source: str = "") -> Campaign | None:
         platforms=platforms,
         source=source,
     )
+
+
+def score(c: Campaign) -> float:
+    """Higher is better: pay per 1K, weighted by how much budget is left."""
+    remaining = c.remaining
+    factor = 0.5 if remaining is None else max(remaining, 0.0) / (max(remaining, 0.0) + 1000)
+    burned = bool(c.budget and c.paid and c.paid / c.budget > 0.8)
+    return c.rate * factor * (0.5 if burned else 1.0)
+
+
+def passes(c: Campaign, f) -> bool:
+    """Whether a campaign meets the user's filters (a clipbot.config.Filters)."""
+    if c.rate < f.min_rate:
+        return False
+    if c.remaining is not None and c.remaining < f.min_remaining:
+        return False
+    if c.platforms and not set(c.platforms) & set(f.platforms):
+        return False
+    title = c.title.lower()
+    return not any(w.lower() in title for w in f.exclude)
