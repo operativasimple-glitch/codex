@@ -52,11 +52,13 @@ un enlace o subir el vídeo desde el móvil («Añadir vídeo»).
 2. **New Project → Deploy from GitHub repo** y elige este repositorio.
 3. En el servicio, **Settings → Root Directory**: `clipbot`. Railway encuentra el
    `Dockerfile` y construye la imagen. La primera vez tarda unos 10 minutos.
+   En **Settings → Config-as-code** añade la ruta `/clipbot/railway.json`, para
+   que Railway use el healthcheck (no busca ese archivo dentro de Root Directory).
 4. Añade un **volumen** al servicio con ruta de montaje `/data`. Ahí se guardan
    las campañas, los clips y tu sesión de Content Rewards.
 5. En **Variables**, crea `APP_PASSWORD` con una contraseña larga que no uses en
-   otro sitio. Es la que te pedirá la app.
-6. En **Settings → Networking**, pulsa **Generate Domain**. Esa es la dirección
+   otro sitio. Es la que te pedirá la app. Crea también `PORT` con `8000`.
+6. En **Settings → Networking**, pulsa **Generate Domain** (puerto `8000`). Esa es la dirección
    de tu app, algo como `clipbot-production.up.railway.app`.
 
 ### En el iPhone

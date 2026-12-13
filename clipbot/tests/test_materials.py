@@ -76,3 +76,27 @@ def test_other_links_go_to_yt_dlp(tmp_path, monkeypatch):
     monkeypatch.setattr(materials, "yt_download", fake_download)
     files = download_material("https://youtu.be/xyz", tmp_path / "out")
     assert [f.name for f in files] == ["fuente.mp4"]
+
+
+def test_drive_folder_keeps_the_videos_that_did_download(tmp_path, monkeypatch):
+    # gdown downloads file by file and raises at the end if any one failed (seen: a "B-rolls" item).
+    def fake_folder(url, output, quiet, use_cookies=False):
+        sub = tmp_path / "out" / "Hooks"
+        sub.mkdir(parents=True)
+        (tmp_path / "out" / "a.mp4").write_bytes(b"x")
+        (sub / "b.MOV").write_bytes(b"x")
+        (tmp_path / "out" / "notes.pdf").write_bytes(b"x")
+        raise RuntimeError("Failed to download the following files:\n- out/B-rolls")
+
+    monkeypatch.setattr(materials, "_gdown_folder", fake_folder)
+    files = download_material("https://drive.google.com/drive/folders/123", tmp_path / "out")
+    assert sorted(f.name for f in files) == ["a.mp4", "b.MOV"]
+
+
+def test_drive_folder_with_nothing_downloaded_still_fails(tmp_path, monkeypatch):
+    def fake_folder(url, output, quiet, use_cookies=False):
+        raise RuntimeError("Failed to download the following files:\n- out/B-rolls")
+
+    monkeypatch.setattr(materials, "_gdown_folder", fake_folder)
+    with pytest.raises(RuntimeError, match="B-rolls"):
+        download_material("https://drive.google.com/drive/folders/123", tmp_path / "out")

@@ -43,38 +43,59 @@ Límites acordados:
   - diseño en `docs/superpowers/specs/2026-12-13-clipbot-servidor-design.md`;
   - plan en `docs/superpowers/plans/2026-12-13-clipbot-servidor.md`.
 
+## Desplegado en Railway (13 de diciembre de 2026, segunda conversación)
+
+- Proyecto `athletic-success`, servicio `clipbot`, en la cuenta de Railway de Oscar
+  (plan Hobby; tenía un aviso de pago atrasado que tiene que resolver él).
+- Dirección: `https://clipbot-production-137d7741.up.railway.app`.
+- Configuración del servicio:
+  - Root Directory `clipbot`;
+  - rama `claude/relaxed-mayer-4oewu1`;
+  - Config-as-code `/clipbot/railway.json` (Railway no lo busca dentro de Root
+    Directory);
+  - volumen en `/data`;
+  - variables `APP_PASSWORD` (la eligió Oscar) y `PORT=8000`.
+- Cada push a la rama vuelve a desplegar (unos 10 minutos).
+- La app funciona, los avisos están activados y Content Rewards está conectado.
+
+Arreglos de esta conversación:
+
+1. **Faltaba todo `clipbot/clipbot/clips/` en GitHub.** La regla `clips/` del
+   `.gitignore` también ignoraba el código, y el servidor se caía al arrancar.
+   - Las reglas ahora van ancladas (`/clips/`).
+   - El paquete se reescribió a partir del plan y de las pruebas.
+   - El `Dockerfile` importa todos los módulos al construir la imagen.
+2. **No llegaba el email de Content Rewards.** La página vacía la casilla del
+   email al terminar de cargar. Ahora se vuelve a escribir si se borra, sin pedir
+   el código dos veces.
+   - Si algo falla, el error explica en qué paso y qué se ve en la página.
+   - Se guarda una captura, que se ve en `/api/debug/login.png` (con la
+     contraseña de la app).
+3. **Los clips fallaban con `open() got an unexpected keyword argument
+   'metadata_errors'`.** faster-whisper 1.2.1 no funciona con PyAV 19. Ahora el
+   audio se lee con ffmpeg y se pasa a Whisper ya convertido.
+4. **Carpetas de Google Drive.** gdown da error si falla un solo elemento (pasó
+   con «B-rolls» en Fundingpips). Ahora se usan los vídeos que sí se bajaron.
+5. **La app se quedaba congelada** mientras pedía el código. Además, las
+   campañas que fallan tienen un botón «Reintentar».
+
 ## Qué falta, en orden
 
-1. **Desplegar en Railway.** Se hace desde el navegador del ordenador de Oscar.
-   - Solo Oscar puede crear la cuenta (entrando con GitHub), elegir el plan Hobby
-     con su tarjeta e inventar la contraseña de la app.
-   - Con eso hecho, el resto es:
-     1. New Project → Deploy from GitHub repo → `codex`.
-     2. En Settings: Root Directory `clipbot`, Branch
-        `claude/relaxed-mayer-4oewu1`, o `main` si antes se fusiona la rama.
-     3. Añadir un volumen montado en `/data`.
-     4. Crear la variable `APP_PASSWORD`.
-     5. En Settings → Networking → Generate Domain.
-   - La primera construcción tarda unos 10 minutos, porque descarga el modelo de
-     voz de Whisper.
-   - El healthcheck es `/api/health`.
+1. **Ver salir el primer clip real.** La transcripción con el modelo de Whisper
+   no se ha podido probar fuera de Railway.
+   - Las campañas con error se relanzan con «Reintentar» en la pestaña Clips.
+   - Si una campaña no encuentra material, guarda su página en
+     `/data/debug/<clave>.html`. Se ajusta `find_material_links` en
+     `clipbot/clipbot/materials.py`.
 2. **Instalar la app en el iPhone.**
-   1. Abrir el dominio en Safari, tocar Compartir y luego «Añadir a pantalla de
+   1. Abrir la dirección en Safari, tocar Compartir y luego «Añadir a pantalla de
       inicio».
-   2. Abrir la app desde ese icono.
-   3. En Ajustes, activar avisos.
-   4. En Ajustes, conectar Content Rewards con el email y el código.
-3. **Probar con una campaña real a la que Oscar se apunte.** Esto todavía no se
-   ha podido probar, porque necesita su sesión.
-   - Si el servidor no encuentra el material, guarda la página de la campaña en
-     `/data/debug/<clave>.html`.
-   - Con ese HTML se ajusta `clipbot/clipbot/materials.py`
-     (`find_material_links`) o `process_campaign` en `clipbot/clipbot/worker.py`.
-   - Para leer ese archivo hace falta entrar al volumen, por ejemplo con
-     `railway ssh`. Otra opción es añadir a la app un endpoint protegido que lo
-     descargue.
-4. **Comprobar en el iPhone** que llegan los avisos, que «Compartir» abre la hoja
-   de compartir con el vídeo y que la transcripción y los subtítulos salen bien.
+   2. En Ajustes, activar avisos.
+3. **Comprobar en el iPhone** que llegan los avisos, que «Compartir» abre la hoja
+   de compartir con el vídeo y que los subtítulos salen bien.
+4. **Si Railway tarda demasiado en cada despliegue:** reordenar el `Dockerfile`
+   para que las dependencias y el modelo de Whisper se instalen antes de copiar el
+   código, y así queden en caché.
 
 ## Decisiones que tomó Claude (se pueden cambiar)
 

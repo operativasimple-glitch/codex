@@ -88,7 +88,13 @@ def download_material(url: str, dest: Path) -> list[Path]:
     host = _host(url)
     if host == "drive.google.com":
         if "/folders/" in url:
-            got = _gdown_folder(url, output=str(dest), quiet=True) or []
+            try:
+                got = _gdown_folder(url, output=str(dest), quiet=True) or []
+            except Exception:
+                # gdown raises at the end when any one item failed, after downloading the rest: keep those.
+                got = sorted(p for p in dest.rglob("*") if p.is_file() and p.suffix.lower() in VIDEO_EXT)
+                if not got:
+                    raise
         else:
             got = [_gdown_file(url, output=str(dest) + "/", quiet=True)]
         files = [Path(p) for p in got if p]
