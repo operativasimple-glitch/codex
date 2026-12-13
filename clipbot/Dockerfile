@@ -19,6 +19,8 @@ WORKDIR /app
 COPY pyproject.toml ./
 COPY clipbot ./clipbot
 RUN pip install ".[radar,clips,server]"
+# Fail the build, not the start, if any module is missing from the image.
+RUN python3 -c "import clipbot.cli, clipbot.server, clipbot.worker, clipbot.materials, clipbot.clips.pipeline"
 
 # Bake the speech model into the image so the first clip job doesn't wait for a download.
 ARG WHISPER_MODEL=small
