@@ -99,3 +99,49 @@ def fetch_cards(url: str, scrolls: int = 6, save_html: Path | None = None) -> li
             seen.add(text)
             cards.append(RawCard(text, item.get("url"), item.get("label")))
     return cards
+
+
+@dataclass
+class Page:
+    text: str
+    links: list[str]
+    html: str
+    final_url: str
+
+
+def fetch_page(
+    url: str,
+    storage_state: str | Path | None = None,
+    save_html: Path | None = None,
+    wait_ms: int = 5000,
+) -> Page:
+    """Open one page (optionally with a saved login session) and return its text, links and HTML."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError as e:  # pragma: no cover - depends on the install
+        raise RuntimeError(
+            "Falta Playwright. Instálalo con: pip install 'clipbot[radar]' && playwright install chromium"
+        ) from e
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, executable_path=os.environ.get("CLIPBOT_CHROMIUM") or None)
+        try:
+            context = browser.new_context(
+                user_agent=_USER_AGENT,
+                viewport={"width": 1366, "height": 900},
+                storage_state=str(storage_state) if storage_state else None,
+            )
+            page = context.new_page()
+            page.goto(url, wait_until="domcontentloaded", timeout=60_000)
+            if wait_ms:
+                page.wait_for_timeout(wait_ms)
+            html = page.content()
+            if save_html is not None:
+                Path(save_html).parent.mkdir(parents=True, exist_ok=True)
+                Path(save_html).write_text(html, encoding="utf-8")
+            text = page.evaluate("document.body ? document.body.innerText : ''")
+            links = page.evaluate("[...document.querySelectorAll('a[href]')].map(a => a.href)")
+            final_url = page.url
+        finally:
+            browser.close()
+    return Page(text=text, links=list(dict.fromkeys(links)), html=html, final_url=final_url)

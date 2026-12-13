@@ -73,3 +73,46 @@ def test_fetch_cards_does_not_hang_on_open_connections():
         assert time.monotonic() - t0 < 30
     finally:
         server.shutdown()
+
+
+@pytest.mark.browser
+def test_fetch_page_text_links_and_saved_html(tmp_path):
+    from clipbot.browser import fetch_page
+
+    dest = tmp_path / "p.html"
+    page = fetch_page((FIXTURES / "listing.html").as_uri(), save_html=dest, wait_ms=0)
+    assert "Dracula Nights" in page.text
+    assert any(link.endswith("/c/1") for link in page.links)
+    assert "Gym Brand" in dest.read_text(encoding="utf-8")
+
+
+@pytest.mark.browser
+def test_fetch_page_sends_saved_session_cookie(tmp_path):
+    import json
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    from clipbot.browser import fetch_page
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = ("<html><body>cookie=" + (self.headers.get("Cookie") or "none") + "</body></html>").encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({"cookies": [{"name": "sid", "value": "abc", "domain": "127.0.0.1", "path": "/",
+                                              "expires": -1, "httpOnly": True, "secure": False, "sameSite": "Lax"}],
+                                 "origins": []}))
+    try:
+        page = fetch_page(f"http://127.0.0.1:{server.server_port}/", storage_state=state, wait_ms=0)
+        assert "cookie=sid=abc" in page.text
+    finally:
+        server.shutdown()
