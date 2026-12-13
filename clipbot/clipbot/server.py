@@ -97,6 +97,7 @@ def create_app(settings: Settings, store: Store, config: Config, scheduler=None,
     def campaign_json(row: dict) -> dict:
         out = {k: row[k] for k in ("title", "url", "rate", "budget", "paid", "remaining", "status", "status_msg")}
         out["key"] = short_id(row["id"])
+        out["subtitles"] = row["subtitles"]
         out["detail"] = row["detail"]
         return out
 
@@ -132,6 +133,14 @@ def create_app(settings: Settings, store: Store, config: Config, scheduler=None,
     @app.post("/api/campaigns/{key}/joined")
     def joined(key: str):
         row = by_key(key)
+        if scheduler:
+            scheduler.enqueue(row["id"])
+        return {"ok": True}
+
+    @app.post("/api/campaigns/{key}/redo")
+    async def redo(key: str, request: Request):
+        row = by_key(key)
+        store.set_redo(row["id"], bool((await request.json()).get("subtitles", True)))
         if scheduler:
             scheduler.enqueue(row["id"])
         return {"ok": True}

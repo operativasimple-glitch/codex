@@ -370,6 +370,14 @@ function clipGroup(g) {
   if (g.status === "needs_session") {
     actions.push(h("button", { class: "btn", type: "button", onclick: () => { location.hash = "#ajustes"; } }, "Conectar cuenta"));
   }
+  if (g.clips.length && !["joined", "processing"].includes(g.status)) {
+    actions.push(h("button", {
+      class: "btn line", type: "button",
+      onclick: (e) => busy(e.currentTarget, "Guardando…",
+        () => api(`/api/campaigns/${g.key}/redo`, { json: { subtitles: !g.subtitles } }))
+        .then(() => renderClips()).catch(failed),
+    }, g.subtitles ? "Rehacer sin subtítulos" : "Rehacer con subtítulos"));
+  }
   if (["no_material", "needs_join", "error", "ready"].includes(g.status)) {
     actions.push(h("button", { class: "btn line", type: "button", onclick: () => openMaterial(g) },
       g.status === "ready" ? "Más clips con otro vídeo" : "Añadir vídeo"));

@@ -201,3 +201,14 @@ def test_send_code_does_not_freeze_the_app(tmp_path):
             return health.status_code, still_waiting, (await slow).status_code
 
     assert asyncio.run(run()) == (200, True, 200)
+
+
+def test_redo_sets_subtitles_and_queues(env):
+    client, store, sched, *_ = env
+    login(client)
+    group = client.get("/api/clips").json()[0]
+    assert group["subtitles"] is True
+    assert client.post(f"/api/campaigns/{group['key']}/redo", json={"subtitles": False}).json() == {"ok": True}
+    assert store.get_campaign(CID)["subtitles"] is False and sched.calls == [(CID, None)]
+    assert client.get("/api/clips").json()[0]["subtitles"] is False
+    assert client.post("/api/campaigns/nope/redo", json={"subtitles": False}).status_code == 404

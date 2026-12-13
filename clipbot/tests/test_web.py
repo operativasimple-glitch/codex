@@ -182,3 +182,21 @@ def test_failed_campaign_can_be_retried(live):
             group.get_by_role("button", name="Reintentar").click()
         assert sched.calls == [(FAILED, None)]
         browser.close()
+
+
+@pytest.mark.browser
+def test_redo_button_flips_subtitles(live):
+    base, store, sched, settings = live
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 390, "height": 844})
+        page.goto(base + "/")
+        page.get_by_label("Contraseña").fill("secreto")
+        page.get_by_role("button", name="Entrar").click()
+        page.get_by_role("link", name="Clips").click()
+        group = page.locator("section", has_text="Fundingpips")
+        with page.expect_response(lambda r: r.url.endswith("/redo")):
+            group.get_by_role("button", name="Rehacer sin subtítulos").click()
+        assert sched.calls == [(READY, None)] and store.get_campaign(READY)["subtitles"] is False
+        expect(group.get_by_role("button", name="Rehacer con subtítulos")).to_be_visible()
+        browser.close()
