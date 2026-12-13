@@ -109,3 +109,12 @@ def test_transcribe_hands_whisper_the_samples_not_the_file(sample_video, monkeyp
     assert transcribe(sample_video, model="base", language="es") == [Word("Hola", 0.0, 0.4)]
     assert got["model"] == "base" and isinstance(got["audio"], np.ndarray) and len(got["audio"]) > 16000 * 29
     assert got["kw"]["language"] == "es" and got["kw"]["word_timestamps"] and got["kw"]["vad_filter"]
+
+
+def test_make_clip_set_without_subtitles_renders_no_words(sample_video, tmp_path, monkeypatch):
+    from clipbot.clips.pipeline import make_clip_set
+
+    seen = []
+    monkeypatch.setattr("clipbot.clips.pipeline.render_clip", lambda s, m, w, o: seen.append(w) or o)
+    make_clip_set(sample_video, tmp_path, fake_transcriber, n=1, min_len=10, max_len=15, subtitles=False)
+    assert seen == [[]]

@@ -196,3 +196,95 @@ def test_cleanup_hides_campaigns_left_without_clips(tmp_path):
     store._exec("UPDATE clips SET created = '2026-11-01T00:00:00+00:00' WHERE id = ?", (cid,))
     cleanup_clips(store, s, now="2026-12-13T00:00:00+00:00")
     assert store.get_campaign("c1")["status"] == "done"
+
+
+OTHER = "https://cr/c/other"
+
+
+def _store_with_old_clips(tmp_path):
+    """The campaign has clip A (published) and clip B (not), both with files on disk."""
+    store = joined_store(tmp_path)
+    for name in ("a", "b"):
+        f = tmp_path / "clips" / "old" / f"{name}.mp4"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(b"x")
+    a = store.add_clip(OTHER, "old/a.mp4", 0, 20, "a", "a")
+    store.link_clip_post(a, store.add_post("Other", "https://tt/1", 2.0))
+    b = store.add_clip(OTHER, "old/b.mp4", 0, 20, "b", "b")
+    return store, a, b
+
+
+def _copy_download(sample_video):
+    def download(url, dest):
+        dest.mkdir(parents=True, exist_ok=True)
+        return [Path(shutil.copy(sample_video, dest / "ep.mp4"))]
+    return download
+
+
+def _spy_subtitles(monkeypatch):
+    import clipbot.worker as worker
+
+    seen = []
+    real = worker.make_clip_set
+
+    def spy(*a, **k):
+        seen.append(k.get("subtitles"))
+        return real(*a, **k)
+
+    monkeypatch.setattr(worker, "make_clip_set", spy)
+    return seen
+
+
+def test_redo_without_subtitles_replaces_unposted_clips(tmp_path, sample_video, monkeypatch):
+    store, a, b = _store_with_old_clips(tmp_path)
+    seen = _spy_subtitles(monkeypatch)
+    store.set_redo(OTHER, False)
+    status = process_campaign(OTHER, store, settings(tmp_path),
+                              fetch_page=lambda url, **k: Page(JOINED, ["https://youtu.be/x"], "", url),
+                              download=_copy_download(sample_video), transcriber=fake_words, notify=lambda *x: None)
+    assert status == "ready" and seen == [False]
+    ids = [c["id"] for c in store.list_clips(OTHER)]
+    assert a in ids and b not in ids and len(ids) == 2
+    assert (tmp_path / "clips" / "old" / "a.mp4").exists()
+    assert not (tmp_path / "clips" / "old" / "b.mp4").exists()
+    assert store.get_campaign(OTHER)["redo_upto"] is None
+
+
+def test_replaced_clips_leave_no_empty_folder(tmp_path, sample_video):
+    store = joined_store(tmp_path)
+    f = tmp_path / "clips" / "old" / "b.mp4"
+    f.parent.mkdir(parents=True)
+    f.write_bytes(b"x")
+    store.add_clip(OTHER, "old/b.mp4", 0, 20, "b", "b")
+    store.set_redo(OTHER, True)
+    process_campaign(OTHER, store, settings(tmp_path),
+                     fetch_page=lambda url, **k: Page(JOINED, ["https://youtu.be/x"], "", url),
+                     download=_copy_download(sample_video), transcriber=fake_words, notify=lambda *x: None)
+    assert not (tmp_path / "clips" / "old").exists()
+
+
+def test_failed_redo_keeps_old_clips(tmp_path):
+    store, a, b = _store_with_old_clips(tmp_path)
+    store.set_redo(OTHER, False)
+
+    def bad_download(url, dest):
+        raise RuntimeError("Private video")
+
+    status = process_campaign(OTHER, store, settings(tmp_path),
+                              fetch_page=lambda url, **k: Page(JOINED, ["https://youtu.be/x"], "", url),
+                              download=bad_download)
+    assert status == "no_material"
+    assert [c["id"] for c in store.list_clips(OTHER)] == [a, b]
+    assert (tmp_path / "clips" / "old" / "b.mp4").exists()
+    assert store.get_campaign(OTHER)["redo_upto"] is not None
+
+
+def test_manual_video_respects_subtitles_off(tmp_path, sample_video, monkeypatch):
+    store = joined_store(tmp_path)
+    seen = _spy_subtitles(monkeypatch)
+    store.set_redo(OTHER, False)
+    upload = tmp_path / "up.mp4"
+    shutil.copy(sample_video, upload)
+    status = process_manual(OTHER, upload, store, settings(tmp_path), transcriber=fake_words,
+                            notify=lambda *x: None)
+    assert status == "ready" and seen == [False]

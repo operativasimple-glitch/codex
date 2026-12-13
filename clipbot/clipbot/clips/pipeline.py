@@ -10,15 +10,19 @@ from .transcribe import transcribe  # noqa: F401  (looked up as pipeline.transcr
 
 
 def make_clip_set(src: Path, out_dir: Path, transcriber, n: int = 8, min_len: float = 20,
-                  max_len: float = 60) -> list[tuple[Path, Moment]]:
-    """Render clip_01.mp4… into out_dir and return (file, moment) pairs; [] and no folder when no moments."""
+                  max_len: float = 60, subtitles: bool = True) -> list[tuple[Path, Moment]]:
+    """Render clip_01.mp4… into out_dir and return (file, moment) pairs; [] and no folder when no moments.
+
+    subtitles=False leaves the words out of the render, for videos that already carry their own text.
+    """
     src, out_dir = Path(src), Path(out_dir)
     words = transcriber(src)
     moments = pick_moments(words, loudness_per_second(src), n=n, min_len=min_len, max_len=max_len)
     if not moments:
         return []
     out_dir.mkdir(parents=True, exist_ok=True)
-    return [(render_clip(src, m, words, out_dir / f"clip_{i:02d}.mp4"), m) for i, m in enumerate(moments, 1)]
+    shown = words if subtitles else []
+    return [(render_clip(src, m, shown, out_dir / f"clip_{i:02d}.mp4"), m) for i, m in enumerate(moments, 1)]
 
 
 def _mmss(seconds: float) -> str:

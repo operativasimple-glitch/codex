@@ -137,14 +137,18 @@ def _default_transcriber(settings: Settings):
 def _clips_from_videos(cid, videos, store, settings, transcriber, tags) -> int:
     made = 0
     base = settings.clips_dir / short_id(cid)
+    subtitles = store.get_campaign(cid)["subtitles"]
     for k, video in enumerate(videos):
         out_dir = base / f"{int(time.time())}_{k}"
         pairs = make_clip_set(video, out_dir, transcriber, n=settings.clips_per_video,
-                              min_len=settings.clip_min, max_len=settings.clip_max)
+                              min_len=settings.clip_min, max_len=settings.clip_max, subtitles=subtitles)
         for path, m in pairs:
             rel = path.relative_to(settings.clips_dir).as_posix()
             store.add_clip(cid, rel, m.start, m.end, m.text, _caption(m.text, tags))
             made += 1
+    if made:  # a pending «Rehacer» replaces the unpublished clips only once new ones exist
+        _delete_clips(store, settings, store.clips_to_replace(cid))
+        store.clear_redo(cid)
     return made
 
 
@@ -250,14 +254,10 @@ def process_manual(cid, source, store: Store, settings: Settings, download=None,
             Path(source).unlink(missing_ok=True)  # uploads are kept only until clipped
 
 
-def cleanup_clips(store: Store, settings: Settings, now: str | None = None) -> int:
-    """Delete clips older than settings.keep_days so the disk doesn't fill up; returns how many."""
-    ref = datetime.fromisoformat(now) if now else datetime.now(timezone.utc)
-    cutoff = (ref - timedelta(days=settings.keep_days)).isoformat(timespec="seconds")
+def _delete_clips(store: Store, settings: Settings, clips: list[dict]) -> None:
+    """Remove the clips' rows and files, and any folders left empty under clips/."""
     base = settings.clips_dir.resolve()
-    touched = set()
-    old = store.clips_created_before(cutoff)
-    for clip in old:
+    for clip in clips:
         f = (base / clip["file"]).resolve()
         if base in f.parents:
             f.unlink(missing_ok=True)
@@ -266,7 +266,15 @@ def cleanup_clips(store: Store, settings: Settings, now: str | None = None) -> i
                 d.rmdir()
                 d = d.parent
         store.delete_clip(clip["id"])
-        touched.add(clip["campaign_id"])
+
+
+def cleanup_clips(store: Store, settings: Settings, now: str | None = None) -> int:
+    """Delete clips older than settings.keep_days so the disk doesn't fill up; returns how many."""
+    ref = datetime.fromisoformat(now) if now else datetime.now(timezone.utc)
+    cutoff = (ref - timedelta(days=settings.keep_days)).isoformat(timespec="seconds")
+    old = store.clips_created_before(cutoff)
+    _delete_clips(store, settings, old)
+    touched = {clip["campaign_id"] for clip in old}
     for cid in touched:
         row = store.get_campaign(cid)
         if row and row["status"] == "ready" and not store.list_clips(cid):
