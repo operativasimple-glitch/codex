@@ -42,6 +42,11 @@ _FIND_CARDS_JS = r"""
 """
 
 
+_HAS_RATE_JS = r"""
+() => /\$\s?[\d.,]+\s*(\/|per)\s*1\s?(k|m|,?000)|cpm/i.test(document.body ? document.body.innerText : "")
+"""
+
+
 @dataclass
 class RawCard:
     text: str
@@ -51,6 +56,7 @@ class RawCard:
 def fetch_cards(url: str, scrolls: int = 6, save_html: Path | None = None) -> list[RawCard]:
     """Render the page, scroll to load more, and return one RawCard per campaign card."""
     try:
+        from playwright.sync_api import TimeoutError as PlaywrightTimeout
         from playwright.sync_api import sync_playwright
     except ImportError as e:  # pragma: no cover - depends on the install
         raise RuntimeError(
@@ -61,7 +67,13 @@ def fetch_cards(url: str, scrolls: int = 6, save_html: Path | None = None) -> li
         browser = p.chromium.launch(headless=True, executable_path=os.environ.get("CLIPBOT_CHROMIUM") or None)
         try:
             page = browser.new_context(user_agent=_USER_AGENT, viewport={"width": 1366, "height": 900}).new_page()
-            page.goto(url, wait_until="networkidle", timeout=60_000)
+            # Listing sites keep connections open (live updates), so "network idle" may
+            # never come. Load the page, then wait until a pay-per-1K figure shows up.
+            page.goto(url, wait_until="domcontentloaded", timeout=60_000)
+            try:
+                page.wait_for_function(_HAS_RATE_JS, timeout=20_000)
+            except PlaywrightTimeout:
+                pass  # no campaigns on this page; the caller gets an empty list
             for _ in range(scrolls):
                 page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
                 page.wait_for_timeout(800)
