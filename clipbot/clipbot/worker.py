@@ -10,7 +10,7 @@ import threading
 import time
 import traceback
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import browser
@@ -35,6 +35,7 @@ class Settings:
     detail_limit: int = 30
     clip_min: float = 20
     clip_max: float = 60
+    keep_days: int = 10
 
     def __post_init__(self):
         self.data_dir = Path(self.data_dir)
@@ -249,6 +250,30 @@ def process_manual(cid, source, store: Store, settings: Settings, download=None,
             Path(source).unlink(missing_ok=True)  # uploads are kept only until clipped
 
 
+def cleanup_clips(store: Store, settings: Settings, now: str | None = None) -> int:
+    """Delete clips older than settings.keep_days so the disk doesn't fill up; returns how many."""
+    ref = datetime.fromisoformat(now) if now else datetime.now(timezone.utc)
+    cutoff = (ref - timedelta(days=settings.keep_days)).isoformat(timespec="seconds")
+    base = settings.clips_dir.resolve()
+    touched = set()
+    old = store.clips_created_before(cutoff)
+    for clip in old:
+        f = (base / clip["file"]).resolve()
+        if base in f.parents:
+            f.unlink(missing_ok=True)
+            d = f.parent
+            while d != base and base in d.parents and d.is_dir() and not any(d.iterdir()):
+                d.rmdir()
+                d = d.parent
+        store.delete_clip(clip["id"])
+        touched.add(clip["campaign_id"])
+    for cid in touched:
+        row = store.get_campaign(cid)
+        if row and row["status"] == "ready" and not store.list_clips(cid):
+            store.set_status(cid, "done", "")
+    return len(old)
+
+
 class Scheduler:
     """Runs the radar every few minutes and one clip job at a time, in background threads."""
 
@@ -283,6 +308,10 @@ class Scheduler:
                 self._cycle(self.config, self.store, self.settings, notify=self.notify)
                 for row in self.store.list_campaigns(["needs_join"], include_dismissed=True):
                     self.enqueue(row["id"])  # maybe joined since
+            except Exception:
+                traceback.print_exc()
+            try:
+                cleanup_clips(self.store, self.settings)
             except Exception:
                 traceback.print_exc()
             time.sleep(self.settings.interval_minutes * 60)

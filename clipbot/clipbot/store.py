@@ -189,6 +189,12 @@ class Store:
         rows = self._rows("SELECT * FROM clips WHERE id = ?", (clip_id,))
         return dict(rows[0]) if rows else None
 
+    def clips_created_before(self, iso: str) -> list[dict]:
+        return [dict(r) for r in self._rows("SELECT * FROM clips WHERE created < ? ORDER BY id", (iso,))]
+
+    def delete_clip(self, clip_id: int) -> None:
+        self._exec("DELETE FROM clips WHERE id = ?", (clip_id,))
+
     def link_clip_post(self, clip_id: int, post_id: int) -> None:
         self._exec("UPDATE clips SET post_id = ? WHERE id = ?", (post_id, clip_id))
 

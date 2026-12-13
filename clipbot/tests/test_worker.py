@@ -159,3 +159,40 @@ def test_scheduler_runs_queued_jobs_once(tmp_path):
             break
         _t.sleep(0.05)
     assert done == [("c", "https://cr/c/other"), ("m", "https://cr/c/other", "https://youtu.be/x")]
+
+
+def test_cleanup_deletes_old_clip_files_and_rows(tmp_path):
+    from clipbot.worker import cleanup_clips
+
+    s = settings(tmp_path, keep_days=10)
+    store = Store(s.db_file)
+    old_file = s.clips_dir / "aa" / "old.mp4"
+    new_file = s.clips_dir / "bb" / "new.mp4"
+    for f in (old_file, new_file):
+        f.parent.mkdir(parents=True)
+        f.write_bytes(b"x")
+    old = store.add_clip("c1", "aa/old.mp4", 0, 20, "t", "t")
+    store.add_clip("c1", "bb/new.mp4", 0, 20, "t", "t")
+    post = store.add_post("Acme", "https://tiktok.com/v/1", 2.0)
+    store.link_clip_post(old, post)
+    store._exec("UPDATE clips SET created = '2026-11-01T00:00:00+00:00' WHERE id = ?", (old,))
+
+    assert cleanup_clips(store, s, now="2026-12-13T00:00:00+00:00") == 1
+    assert not old_file.exists() and not old_file.parent.exists()
+    assert new_file.exists()
+    assert [c["file"] for c in store.list_clips()] == ["bb/new.mp4"]
+    assert store.posts_list()[0]["url"] == "https://tiktok.com/v/1"  # earnings keep the post
+
+
+def test_cleanup_hides_campaigns_left_without_clips(tmp_path):
+    from clipbot.campaign import Campaign
+    from clipbot.worker import cleanup_clips
+
+    s = settings(tmp_path, keep_days=10)
+    store = Store(s.db_file)
+    store.upsert_campaign(Campaign("c1", "Acme", "c1", 2.0, 1000.0, 0.0, [], "CR"))
+    store.set_status("c1", "ready", "1 clips listos")
+    cid = store.add_clip("c1", "aa/old.mp4", 0, 20, "t", "t")  # file already gone: still cleaned
+    store._exec("UPDATE clips SET created = '2026-11-01T00:00:00+00:00' WHERE id = ?", (cid,))
+    cleanup_clips(store, s, now="2026-12-13T00:00:00+00:00")
+    assert store.get_campaign("c1")["status"] == "done"

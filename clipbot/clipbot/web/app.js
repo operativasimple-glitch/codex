@@ -36,7 +36,11 @@ function money(n) {
   const abs = Math.abs(n);
   if (abs >= 1e6) return "$" + trim(n / 1e6) + "M";
   if (abs >= 1e3) return "$" + trim(n / 1e3) + "K";
-  return "$" + trim(n);
+  return "$" + Math.round(n);
+}
+const PLATFORMS = { tiktok: "TikTok", instagram: "Instagram", youtube: "YouTube", x: "X", twitter: "X" };
+function platform(p) {
+  return PLATFORMS[String(p).toLowerCase()] || p;
 }
 function trim(n) {
   return (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, "");
@@ -247,7 +251,7 @@ function campaignCard(row) {
   const chips = [];
   if (d.category) chips.push(h("span", { class: "chip" }, d.category));
   if (d.max_payout) chips.push(h("span", { class: "chip" }, `Hasta ${money(d.max_payout)} por clip`));
-  for (const p of d.platforms || []) chips.push(h("span", { class: "chip" }, p));
+  for (const p of d.platforms || []) chips.push(h("span", { class: "chip" }, platform(p)));
   if (total && left !== null && left !== undefined && left / total < 0.2) {
     chips.push(h("span", { class: "chip warn" }, "Se acaba pronto"));
   }

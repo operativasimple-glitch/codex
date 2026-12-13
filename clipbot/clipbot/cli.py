@@ -1,7 +1,8 @@
-"""Command line: clipbot radar | clips | registro."""
+"""Command line: clipbot radar | clips | registro | servidor."""
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import time
 from datetime import datetime
@@ -86,6 +87,55 @@ def _cmd_registro(args) -> int:
     return 0
 
 
+def _cmd_servidor(args) -> int:
+    password = os.environ.get("APP_PASSWORD", "").strip()
+    if not password:
+        print("Falta la contraseña de la app: define la variable APP_PASSWORD.", file=sys.stderr)
+        return 1
+    try:
+        import uvicorn
+
+        from .push import send_push
+        from .server import create_app
+        from .worker import Scheduler, Settings
+    except ImportError as e:
+        print(f"Falta una pieza del servidor ({e.name}). Instala: pip install '.[server,radar,clips]'", file=sys.stderr)
+        return 1
+
+    data_dir = Path(args.datos or os.environ.get("DATA_DIR") or "/data")
+    data_dir.mkdir(parents=True, exist_ok=True)
+    settings = Settings(
+        data_dir=data_dir,
+        app_password=password,
+        interval_minutes=int(os.environ.get("INTERVALO_MINUTOS") or 30),
+        whisper_model=os.environ.get("WHISPER_MODEL") or "small",
+        keep_days=int(os.environ.get("DIAS_CLIPS") or 10),
+    )
+    store = Store(settings.db_file)
+    config = load_config(data_dir / "config.yaml")
+
+    def push(title: str, body: str, url: str = "/") -> int:
+        try:
+            return send_push(store, data_dir, title, body, url)
+        except Exception as e:  # a failed notification must never stop the work
+            print(f"No he podido enviar el aviso: {e}", file=sys.stderr)
+            return 0
+
+    scheduler = Scheduler(settings, config, store, notify=push)
+    try:
+        from .login import LoginRelay
+        relay = LoginRelay(settings.session_file)
+    except ImportError:
+        relay = None
+    app = create_app(settings, store, config, scheduler=scheduler, relay=relay, push_sender=push)
+    if os.environ.get("CLIPBOT_NO_SCHEDULER") != "1":
+        scheduler.start()
+    port = args.port or int(os.environ.get("PORT") or 8000)
+    print(f"Clipbot escuchando en el puerto {port} (datos en {data_dir})", flush=True)
+    uvicorn.run(app, host=args.host, port=port, proxy_headers=True, forwarded_allow_ips="*", log_level="warning")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="clipbot", description="Radar de campañas de clipping, clips y registro.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -121,6 +171,12 @@ def build_parser() -> argparse.ArgumentParser:
     v.add_argument("numero", type=int, metavar="NÚMERO")
     acciones.add_parser("informe", parents=[common], help="visitas y cobro estimado por campaña")
     reg.set_defaults(func=_cmd_registro)
+
+    s = sub.add_parser("servidor", help="la app y el trabajo automático, para Railway o cualquier servidor")
+    s.add_argument("--datos", default=None, help="carpeta de datos (por defecto $DATA_DIR o /data)")
+    s.add_argument("--host", default="0.0.0.0", help="dirección donde escuchar (por defecto 0.0.0.0)")
+    s.add_argument("--port", type=int, default=None, help="puerto (por defecto $PORT o 8000)")
+    s.set_defaults(func=_cmd_servidor)
     return p
 
 

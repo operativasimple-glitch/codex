@@ -15,9 +15,94 @@ Hace tres cosas:
 3. **Registro** (`clipbot registro`): apunta qué clip subiste a qué campaña y
    cuántas visitas lleva, y calcula cuánto vas a cobrar.
 
+También puede funcionar **solo en un servidor, con una app para el móvil**
+donde te llegan los clips listos para publicar: mira
+[En un servidor](#en-un-servidor-con-la-app-del-móvil-railway).
+
 **Lo que no hace:** no se apunta a campañas, no publica clips y no envía
 enlaces para cobrar. Eso lo haces tú con un clic, para que tu cuenta no corra
 riesgo. Tampoco infla visitas: es fraude y las campañas dejan de pagar.
+
+## En un servidor, con la app del móvil (Railway)
+
+Así funciona solo, sin tener el Mac encendido. Un servidor busca campañas cada
+30 minutos, prepara los clips de las campañas a las que te apuntas y te los deja
+en una app en tu móvil. Tú solo te apuntas y publicas.
+
+El día a día:
+
+1. Te llega un aviso: «3 campañas nuevas».
+2. En la pestaña Campañas, toca «Abrir y apuntarme», apúntate en Content Rewards
+   y vuelve para tocar «Ya me he apuntado».
+3. El servidor lee el material de la campaña, hace los clips y te avisa:
+   «Clips listos».
+4. En la pestaña Clips, toca un clip y luego «Compartir» para mandarlo a TikTok,
+   Instagram o YouTube. El texto con los hashtags se copia solo: pégalo al
+   publicar.
+5. Toca «He publicado» y pega el enlace del post. En Ganancias apuntas sus
+   visitas y ves lo que llevas.
+
+Si una campaña no trae vídeos que el servidor pueda bajar, la app te deja pegar
+un enlace o subir el vídeo desde el móvil («Añadir vídeo»).
+
+### Ponerlo en marcha (una vez, unos 15 minutos)
+
+1. Crea una cuenta en [railway.com](https://railway.com) con tu GitHub y elige
+   el plan Hobby (5 $ al mes, con 5 $ de uso incluidos).
+2. **New Project → Deploy from GitHub repo** y elige este repositorio.
+3. En el servicio, **Settings → Root Directory**: `clipbot`. Railway encuentra el
+   `Dockerfile` y construye la imagen. La primera vez tarda unos 10 minutos.
+4. Añade un **volumen** al servicio con ruta de montaje `/data`. Ahí se guardan
+   las campañas, los clips y tu sesión de Content Rewards.
+5. En **Variables**, crea `APP_PASSWORD` con una contraseña larga que no uses en
+   otro sitio. Es la que te pedirá la app.
+6. En **Settings → Networking**, pulsa **Generate Domain**. Esa es la dirección
+   de tu app, algo como `clipbot-production.up.railway.app`.
+
+### En el iPhone
+
+1. Abre esa dirección en Safari y entra con tu contraseña.
+2. Toca Compartir y luego «Añadir a pantalla de inicio». Desde ahora abre
+   Clipbot desde ese icono.
+3. En Ajustes, toca «Activar avisos». En iPhone solo funciona desde el icono de
+   la pantalla de inicio (iOS 16.4 o posterior).
+4. En Ajustes, en «Cuenta de Content Rewards», escribe tu email, toca «Enviar
+   código» y escribe el código que te llega. Content Rewards solo enseña el
+   material de una campaña a quien está apuntado, así que sin esto el servidor no
+   puede hacer los clips. Tu sesión se queda en el servidor y la app nunca la
+   enseña.
+
+Los filtros (pago mínimo, presupuesto restante, palabras a evitar) se cambian en
+Ajustes.
+
+### Variables opcionales
+
+| Variable | Para qué | Por defecto |
+|---|---|---|
+| `INTERVALO_MINUTOS` | cada cuántos minutos busca campañas | `30` |
+| `WHISPER_MODEL` | modelo de transcripción: `base` gasta menos, `medium` acierta más | `small` |
+| `DIAS_CLIPS` | días que se guardan los clips antes de borrarlos | `10` |
+
+### Cuánto cuesta
+
+Railway cobra por uso: unos 10 $ al mes por cada GB de memoria, 20 $ al mes por
+cada CPU y 0,15 $ al mes por cada GB de disco. Clipbot pasa casi todo el tiempo
+parado; gasta al buscar campañas y, sobre todo, al hacer clips. Cuenta con unos
+5 a 15 $ al mes en total. Para gastar menos, usa `INTERVALO_MINUTOS=60` y
+`WHISPER_MODEL=base`.
+
+Cada clip ocupa unos 15 a 30 MB, así que Clipbot borra solo los que tienen más
+de `DIAS_CLIPS` días. Los posts que apuntaste se quedan en Ganancias.
+
+### Probarlo en tu ordenador
+
+```bash
+pip install -e '.[radar,clips,server]'
+playwright install chromium
+APP_PASSWORD=una-contraseña clipbot servidor --datos ./datos --port 8000
+```
+
+Y abre http://localhost:8000.
 
 ## Qué webs pagan más (diciembre de 2026)
 
@@ -126,6 +211,7 @@ TOTAL                              2      120,000     180.00     162.00
 ## Pruebas
 
 ```bash
-pip install -e '.[dev,radar]'
+pip install -e '.[dev,radar,server]'
+playwright install chromium
 pytest
 ```

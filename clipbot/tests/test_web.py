@@ -44,7 +44,7 @@ def live(tmp_path):
     store.upsert_campaign(Campaign(NEW, "Samsung Galaxy Foldable Phone Clipping Campaign", NEW,
                                    2.0, 15000.0, 3400.0, [], "CR"))
     store.set_detail(NEW, Detail(rate=2.0, max_payout=100.0, category="Tech",
-                                 platforms=["TikTok", "Instagram"]))
+                                 platforms=["tiktok", "instagram"]))
     store.upsert_campaign(Campaign(READY, "Fundingpips", READY, 5.0, 5000.0, 500.0, [], "CR"))
     store.set_status(READY, "ready")
     store.upsert_campaign(Campaign(BUSY, "omeo.chat", BUSY, 21.0, 2000.0, 100.0, [], "CR"))
@@ -96,6 +96,8 @@ def test_app_login_campaigns_clips_and_earnings(live):
         expect(card).to_be_visible()
         expect(card).to_contain_text("$2")
         expect(card).to_contain_text("quedan $11.6K de $15K")
+        expect(card).to_contain_text("Hasta $100 por clip")
+        expect(card).to_contain_text("TikTok")
         if shot:
             page.screenshot(path=f"{shot}/campanas.png")
 
