@@ -78,22 +78,51 @@ Arreglos de esta conversación:
    con «B-rolls» en Fundingpips). Ahora se usan los vídeos que sí se bajaron.
 5. **La app se quedaba congelada** mientras pedía el código. Además, las
    campañas que fallan tienen un botón «Reintentar».
+6. **Subtítulos dobles.** El primer clip real (THE EXOTIC) salió con los
+   subtítulos del anuncio y los de Clipbot encima. Cada campaña recuerda ahora si
+   lleva subtítulos, y en Clips hay un botón «Rehacer sin subtítulos» / «Rehacer
+   con subtítulos» que vuelve a hacer los clips desde el material y borra los no
+   publicados. Diseño en
+   `docs/superpowers/specs/2026-12-13-clipbot-subtitulos-por-campana-design.md`.
+
+## Reglas de cada campaña (15 de diciembre de 2026)
+
+Oscar quería saber si una campaña deja pagar a TikTok para promocionar un clip.
+Las reglas («Content requirements») solo se ven en Content Rewards estando
+apuntado, y Claude no llega a Content Rewards desde su sesión.
+
+- Clipbot guarda las reglas cada vez que abre la campaña con la sesión
+  (`parse_detail` → `Detail.rules`).
+- En Clips, cada campaña tiene «Reglas de la campaña». Si alguna regla habla de
+  pagar promoción, anuncios o visitas, sale un aviso en rojo y la regla marcada
+  (`talks_about_paying` en `clipbot/clipbot/detail.py`).
+- Para las campañas que aún no tienen reglas, el botón «Leer reglas» las lee sin
+  rehacer clips (`POST /api/campaigns/{key}/rules`, `worker.read_rules`).
+- Solo se conocía la página pública. Si en una campaña real sale «No he encontrado
+  las reglas en la página», hay que ajustar `_rules` en `detail.py` con una captura
+  de Oscar.
+- Diseño en `docs/superpowers/specs/2026-12-15-clipbot-reglas-de-campana-design.md`.
 
 ## Qué falta, en orden
 
-1. **Ver salir el primer clip real.** La transcripción con el modelo de Whisper
-   no se ha podido probar fuera de Railway.
-   - Las campañas con error se relanzan con «Reintentar» en la pestaña Clips.
+1. **«Rehacer sin subtítulos» no le funcionó a Oscar en THE EXOTIC.** No ha dicho
+   qué ve en la tarjeta. Aquí, un corte real sin subtítulos sale bien. Preguntar
+   si se queda en cola, falla, sale «Sin vídeo» o termina con subtítulos (los que
+   ya trae el anuncio no se pueden quitar).
    - Si una campaña no encuentra material, guarda su página en
      `/data/debug/<clave>.html`. Se ajusta `find_material_links` en
      `clipbot/clipbot/materials.py`.
-2. **Instalar la app en el iPhone.**
+2. **Comprobar las reglas en una campaña real** con «Leer reglas».
+3. **Un vídeo de Oscar se quedó en 0 visitas en TikTok.** Lo más probable es que
+   TikTok lo vea como contenido no original (el anuncio con poca edición). Se le
+   dijo que mire las estadísticas del vídeo y el estado de la cuenta.
+4. **Instalar la app en el iPhone.**
    1. Abrir la dirección en Safari, tocar Compartir y luego «Añadir a pantalla de
       inicio».
    2. En Ajustes, activar avisos.
-3. **Comprobar en el iPhone** que llegan los avisos, que «Compartir» abre la hoja
+5. **Comprobar en el iPhone** que llegan los avisos, que «Compartir» abre la hoja
    de compartir con el vídeo y que los subtítulos salen bien.
-4. **Si Railway tarda demasiado en cada despliegue:** reordenar el `Dockerfile`
+6. **Si Railway tarda demasiado en cada despliegue:** reordenar el `Dockerfile`
    para que las dependencias y el modelo de Whisper se instalen antes de copiar el
    código, y así queden en caché.
 

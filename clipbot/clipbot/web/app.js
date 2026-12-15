@@ -336,6 +336,10 @@ function clipGroup(g) {
   const section = h("section", { class: "group" },
     h("div", { class: "group-head" }, h("h2", {}, g.title), pill));
   if (st && g.status_msg) section.append(h("p", { class: "msg" }, g.status_msg));
+  if (g.rules && g.rules.some((r) => r.paid)) {
+    section.append(h("p", { class: "warn" },
+      "Ojo: alguna regla habla de pagar promoción, anuncios o visitas. Léelas antes de pagar a TikTok."));
+  }
 
   if (g.clips.length) {
     const grid = h("div", { class: "grid" });
@@ -350,6 +354,8 @@ function clipGroup(g) {
     });
     section.append(grid);
   }
+
+  section.append(rulesBlock(g));
 
   const actions = [];
   if (g.status === "needs_join") {
@@ -384,6 +390,29 @@ function clipGroup(g) {
   }
   if (actions.length) section.append(h("div", { class: "row" }, actions));
   return section;
+}
+
+function rulesBlock(g) {
+  const read = (label) => h("button", {
+    class: "btn line", type: "button",
+    onclick: (e) => busy(e.currentTarget, "Leyendo…", () => api(`/api/campaigns/${g.key}/rules`, { method: "POST" }))
+      .then(() => renderClips()).catch(failed),
+  }, label);
+  if (!g.rules) {
+    return h("div", { class: "rules" }, h("p", { class: "msg" }, "Aún no he leído las reglas."),
+      h("div", { class: "row" }, read("Leer reglas")));
+  }
+  if (!g.rules.length) {
+    return h("div", { class: "rules" }, h("p", { class: "msg" }, "No he encontrado las reglas en la página."),
+      h("div", { class: "row" },
+        h("a", { class: "btn line", href: safeUrl(g.url), target: "_blank", rel: "noopener" }, "Abrir campaña"),
+        read("Leer otra vez")));
+  }
+  const paid = g.rules.some((r) => r.paid);
+  return h("details", { class: "rules" },
+    h("summary", {}, `Reglas de la campaña (${g.rules.length})`),
+    paid ? null : h("p", { class: "msg" }, "Ninguna regla habla de promoción pagada. Si vas a pagar, pregunta antes a la campaña."),
+    h("ol", {}, g.rules.map((r) => h("li", { class: r.paid ? "paid" : null }, r.text))));
 }
 
 function updateBadge(groups) {

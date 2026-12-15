@@ -11,6 +11,7 @@ pytest.importorskip("playwright")
 uvicorn = pytest.importorskip("uvicorn")
 from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
+from clipbot.browser import Page  # noqa: E402
 from clipbot.campaign import Campaign  # noqa: E402
 from clipbot.config import Config, Filters, Source  # noqa: E402
 from clipbot.detail import Detail  # noqa: E402
@@ -22,6 +23,7 @@ NEW = "https://contentrewards.com/c/campaigns/samsung"
 READY = "https://contentrewards.com/c/campaigns/fundingpips"
 BUSY = "https://contentrewards.com/c/campaigns/omeo"
 FAILED = "https://contentrewards.com/c/campaigns/exotic"
+RULES_PAGE = "Content requirements\n2 rules\nTag @exotic.\nNo paid promotion.\nReference materials"
 
 
 class FakeScheduler:
@@ -64,7 +66,8 @@ def live(tmp_path):
                    "Así pasé el reto en una semana. #fundingpips")
     sched = FakeScheduler()
     config = Config(sources=[Source("CR", "https://cr")], filters=Filters())
-    app = create_app(settings, store, config, scheduler=sched)
+    app = create_app(settings, store, config, scheduler=sched,
+                     fetch_page=lambda url, **k: Page(RULES_PAGE, [], "", url))
     port = _free_port()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
@@ -199,4 +202,70 @@ def test_redo_button_flips_subtitles(live):
             group.get_by_role("button", name="Rehacer sin subtítulos").click()
         assert sched.calls == [(READY, None)] and store.get_campaign(READY)["subtitles"] is False
         expect(group.get_by_role("button", name="Rehacer con subtítulos")).to_be_visible()
+        browser.close()
+
+
+def _clips_tab(p, base):
+    browser = p.chromium.launch()
+    page = browser.new_page(viewport={"width": 390, "height": 844})
+    page.goto(base + "/")
+    page.get_by_label("Contraseña").fill("secreto")
+    page.get_by_role("button", name="Entrar").click()
+    page.get_by_role("link", name="Clips").click()
+    return browser, page
+
+
+WARN = "Ojo: alguna regla habla de pagar promoción, anuncios o visitas. Léelas antes de pagar a TikTok."
+QUIET = "Ninguna regla habla de promoción pagada. Si vas a pagar, pregunta antes a la campaña."
+
+
+@pytest.mark.browser
+def test_rules_warn_about_paid_promotion(live):
+    base, store, sched, settings = live
+    store.set_detail(READY, Detail(rules=["Tag @fp.", "No paid promotion or <b>boost</b>."]))
+    with sync_playwright() as p:
+        browser, page = _clips_tab(p, base)
+        group = page.locator("section", has_text="Fundingpips")
+        expect(group).to_contain_text(WARN)
+        group.get_by_text("Reglas de la campaña (2)").click()
+        rules = group.locator("li")
+        expect(rules).to_have_count(2)
+        expect(rules.nth(1)).to_have_class("paid")
+        expect(rules.nth(1)).to_have_text("No paid promotion or <b>boost</b>.")
+        expect(rules.nth(0)).not_to_have_class("paid")
+        browser.close()
+
+
+@pytest.mark.browser
+def test_rules_quiet_note_when_nothing_about_paying(live):
+    base, store, sched, settings = live
+    store.set_detail(READY, Detail(rules=["Tag @fp."]))
+    with sync_playwright() as p:
+        browser, page = _clips_tab(p, base)
+        group = page.locator("section", has_text="Fundingpips")
+        expect(group.get_by_text("Reglas de la campaña (1)")).to_be_visible()
+        expect(group).not_to_contain_text(WARN)
+        group.get_by_text("Reglas de la campaña (1)").click()
+        expect(group.get_by_text(QUIET)).to_be_visible()
+        browser.close()
+
+
+@pytest.mark.browser
+def test_read_rules_button(live):
+    base, store, sched, settings = live
+    store.set_detail(READY, Detail(rules=[]))
+    settings.session_file.write_text("{}")
+    with sync_playwright() as p:
+        browser, page = _clips_tab(p, base)
+        empty = page.locator("section", has_text="Fundingpips")
+        expect(empty).to_contain_text("No he encontrado las reglas en la página.")
+        expect(empty.get_by_role("link", name="Abrir campaña")).to_have_attribute("href", READY)
+        expect(empty.get_by_role("button", name="Leer otra vez")).to_be_visible()
+        group = page.locator("section", has_text="THE EXOTIC.XYZ")
+        expect(group).to_contain_text("Aún no he leído las reglas.")
+        with page.expect_response(lambda r: r.url.endswith("/rules")):
+            group.get_by_role("button", name="Leer reglas").click()
+        expect(group.get_by_text("Reglas de la campaña (2)")).to_be_visible()
+        expect(group).to_contain_text(WARN)
+        assert store.get_campaign(FAILED)["detail"]["rules"] == ["Tag @exotic.", "No paid promotion."]
         browser.close()
