@@ -16,7 +16,17 @@ _LAUNCHED = re.compile(r"^Launched .+ ago$", re.IGNORECASE)
 _PRIVATE = re.compile(r"private campaign|only pages \d+\s?k", re.IGNORECASE)
 _LOCKED = re.compile(r"visible once you join", re.IGNORECASE)
 _TAG = re.compile(r"(?<![\w/])([#@][A-Za-z0-9_][\w.]*)")
-_SECTION_END = re.compile(r"^(—|views|reference materials|brief|content requirements|top clippers)$", re.IGNORECASE)
+_SECTION_END = re.compile(r"^(—|views|reference materials|brief|content requirements|creator requirements|top clippers)$",
+                          re.IGNORECASE)
+_RULE_COUNT = re.compile(r"^\d+\s+rules?$", re.IGNORECASE)
+_MAX_RULES, _MAX_RULE_LEN = 30, 500
+# A rule "talks about paying" when it mentions paid promotion, ads or bought/fake views.
+# A bare "ad" is left out so rules that ask for #ad are not flagged.
+_PAYING = re.compile(
+    r"\b(paid|promot\w*|boost\w*|ads|advertis\w*|spark|buy\w*|bought|purchas\w*|bots?|botting|botted|fake|"
+    r"artificial\w*|inflat\w*)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -32,6 +42,26 @@ class Detail:
     locked: bool = False
     requirements: str = ""
     tags: list[str] = field(default_factory=list)
+    rules: list[str] | None = None  # None when the page hides them (not joined)
+
+
+def talks_about_paying(rule: str) -> bool:
+    return bool(_PAYING.search(rule))
+
+
+def _rules(nonempty: list[str]) -> list[str]:
+    for i, ln in enumerate(nonempty):
+        if ln.lower() == "content requirements":
+            rest = nonempty[i + 1 :]
+            if rest and _RULE_COUNT.match(rest[0]):
+                rest = rest[1:]
+            out = []
+            for nxt in rest:
+                if _SECTION_END.match(nxt) or _LOCKED.search(nxt) or len(out) == _MAX_RULES:
+                    break
+                out.append(nxt[:_MAX_RULE_LEN])
+            return out
+    return []
 
 
 def _num(s: str) -> float:
@@ -76,6 +106,7 @@ def parse_detail(text: str) -> Detail:
 
     d.private = bool(_PRIVATE.search(text))
     d.locked = bool(_LOCKED.search(text))
+    d.rules = None if d.locked else _rules(nonempty)
     tags: list[str] = []
     for t in _TAG.findall(text):
         t = t.rstrip(".")
