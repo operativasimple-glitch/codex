@@ -4,8 +4,11 @@ from pathlib import Path
 from clipbot.browser import Page, RawCard
 from clipbot.clips.moments import Word
 from clipbot.config import Config, Filters, Source
+from clipbot.detail import parse_detail
 from clipbot.store import Store
-from clipbot.worker import Settings, process_campaign, process_manual, run_cycle
+import pytest
+
+from clipbot.worker import RulesError, Settings, process_campaign, process_manual, read_rules, run_cycle
 
 FIX = Path(__file__).parent / "fixtures"
 UNO = (FIX / "detail_uno.txt").read_text(encoding="utf-8")
@@ -288,3 +291,43 @@ def test_manual_video_respects_subtitles_off(tmp_path, sample_video, monkeypatch
     status = process_manual(OTHER, upload, store, settings(tmp_path), transcriber=fake_words,
                             notify=lambda *x: None)
     assert status == "ready" and seen == [False]
+
+
+OTHER = "https://cr/c/other"
+
+
+def test_read_rules_saves_detail_with_rules(tmp_path):
+    store, s, seen = joined_store(tmp_path), settings(tmp_path), []
+
+    def fetch_page(url, **k):
+        seen.append(k)
+        return Page(JOINED, [], "", url)
+
+    assert read_rules(OTHER, store, s, fetch_page=fetch_page) == ["Tag @acme and use #acme in the caption."]
+    assert store.get_campaign(OTHER)["detail"]["rules"] == ["Tag @acme and use #acme in the caption."]
+    assert seen[0]["storage_state"] == s.session_file
+
+
+def test_read_rules_needs_session(tmp_path):
+    store = joined_store(tmp_path)
+    (tmp_path / "cr_session.json").unlink()
+    with pytest.raises(RulesError, match="Conecta tu cuenta de Content Rewards en Ajustes."):
+        read_rules(OTHER, store, settings(tmp_path), fetch_page=lambda url, **k: Page(JOINED, [], "", url))
+
+
+def test_read_rules_expired_session_keeps_old_detail(tmp_path):
+    store = joined_store(tmp_path)
+    before = store.get_campaign(OTHER)["detail"]
+    with pytest.raises(RulesError, match="caducado"):
+        read_rules(OTHER, store, settings(tmp_path),
+                   fetch_page=lambda url, **k: Page("Discover\nSign in\nCreate Account\n" + JOINED, [], "", url))
+    assert store.get_campaign(OTHER)["detail"] == before
+
+
+def test_read_rules_locked_page_keeps_old_detail(tmp_path):
+    store = joined_store(tmp_path)
+    store.set_detail(OTHER, parse_detail(JOINED))
+    before = store.get_campaign(OTHER)["detail"]
+    with pytest.raises(RulesError, match="apuntado"):
+        read_rules(OTHER, store, settings(tmp_path), fetch_page=lambda url, **k: Page(FP, [], "", url))
+    assert store.get_campaign(OTHER)["detail"] == before

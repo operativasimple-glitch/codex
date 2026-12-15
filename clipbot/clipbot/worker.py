@@ -170,6 +170,36 @@ def _finish(cid, store, made, errors, notify, title) -> str:
     return "no_material"
 
 
+_NO_SESSION = "Conecta tu cuenta de Content Rewards en Ajustes."
+_EXPIRED = "Tu sesión de Content Rewards ha caducado. Vuelve a conectarla en Ajustes."
+
+
+class RulesError(Exception):
+    """Why a campaign's rules could not be read, in words for the app."""
+
+
+def _signed_out(text: str) -> bool:
+    head = "\n".join(text.splitlines()[:12])
+    return bool(re.search(r"^\s*sign in\s*$", head, re.IGNORECASE | re.MULTILINE))
+
+
+def read_rules(cid: str, store: Store, settings: Settings, fetch_page=None) -> list[str]:
+    """Open a joined campaign's page with the saved session and keep its rules; makes no clips."""
+    fetch_page = fetch_page or browser.fetch_page
+    if not settings.session_file.exists():
+        raise RulesError(_NO_SESSION)
+    c = store.get_campaign(cid)
+    page = fetch_page(c["url"], storage_state=settings.session_file,
+                      save_html=settings.debug_dir / f"{short_id(cid)}.html")
+    if _signed_out(page.text):
+        raise RulesError(_EXPIRED)
+    detail = parse_detail(page.text)
+    if detail.locked:
+        raise RulesError("Content Rewards dice que no estás apuntado a esta campaña.")
+    store.set_detail(cid, detail)
+    return detail.rules
+
+
 def process_campaign(cid, store: Store, settings: Settings, fetch_page=None, download=None,
                      transcriber=None, notify=None) -> str:
     """Read a joined campaign with the user's session, download its videos and make clips."""
@@ -178,16 +208,15 @@ def process_campaign(cid, store: Store, settings: Settings, fetch_page=None, dow
     transcriber = transcriber or _default_transcriber(settings)
     c = store.get_campaign(cid)
     if not settings.session_file.exists():
-        store.set_status(cid, "needs_session", "Conecta tu cuenta de Content Rewards en Ajustes.")
+        store.set_status(cid, "needs_session", _NO_SESSION)
         return "needs_session"
     store.set_status(cid, "processing", "Buscando el material…")
     work = settings.work_dir / short_id(cid)
     try:
         page = fetch_page(c["url"], storage_state=settings.session_file,
                           save_html=settings.debug_dir / f"{short_id(cid)}.html")
-        head = "\n".join(page.text.splitlines()[:12])
-        if re.search(r"^\s*sign in\s*$", head, re.IGNORECASE | re.MULTILINE):
-            store.set_status(cid, "needs_session", "Tu sesión de Content Rewards ha caducado. Vuelve a conectarla en Ajustes.")
+        if _signed_out(page.text):
+            store.set_status(cid, "needs_session", _EXPIRED)
             return "needs_session"
         detail = parse_detail(page.text)
         store.set_detail(cid, detail)
