@@ -15,9 +15,10 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import Config, Filters
+from .detail import talks_about_paying
 from .push import load_vapid
 from .store import Store
-from .worker import Settings, short_id
+from .worker import RulesError, Settings, read_rules, short_id
 
 WEB_DIR = Path(__file__).parent / "web"
 COOKIE = "cb"
@@ -71,8 +72,15 @@ def apply_filters(config: Config, data: dict) -> None:
     )
 
 
+def _marked(rules: list[str] | None) -> list[dict] | None:
+    """Each rule with a flag for whether it talks about paid promotion; None if not read yet."""
+    if rules is None:
+        return None
+    return [{"text": r, "paid": talks_about_paying(r)} for r in rules]
+
+
 def create_app(settings: Settings, store: Store, config: Config, scheduler=None, relay=None,
-               push_sender=None) -> FastAPI:
+               push_sender=None, fetch_page=None) -> FastAPI:
     app = FastAPI(title="Clipbot", docs_url=None, redoc_url=None)
     secret = _secret(settings)
     login_fails: dict[str, list[float]] = {}
@@ -99,6 +107,7 @@ def create_app(settings: Settings, store: Store, config: Config, scheduler=None,
         out["key"] = short_id(row["id"])
         out["subtitles"] = row["subtitles"]
         out["detail"] = row["detail"]
+        out["rules"] = _marked((row["detail"] or {}).get("rules"))
         return out
 
     # --- session ---------------------------------------------------------------
@@ -144,6 +153,15 @@ def create_app(settings: Settings, store: Store, config: Config, scheduler=None,
         if scheduler:
             scheduler.enqueue(row["id"])
         return {"ok": True}
+
+    @app.post("/api/campaigns/{key}/rules")
+    async def rules(key: str):
+        row = by_key(key)
+        try:
+            found = await run_in_threadpool(read_rules, row["id"], store, settings, fetch_page)
+        except RulesError as e:
+            raise HTTPException(400, str(e))
+        return {"rules": _marked(found)}
 
     @app.post("/api/campaigns/{key}/dismiss")
     def dismiss(key: str):

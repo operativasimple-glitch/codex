@@ -212,3 +212,32 @@ def test_redo_sets_subtitles_and_queues(env):
     assert store.get_campaign(CID)["subtitles"] is False and sched.calls == [(CID, None)]
     assert client.get("/api/clips").json()[0]["subtitles"] is False
     assert client.post("/api/campaigns/nope/redo", json={"subtitles": False}).status_code == 404
+
+
+def test_rules_route_reads_and_marks(tmp_path):
+    from clipbot.browser import Page
+
+    settings = Settings(data_dir=tmp_path, app_password="secreto")
+    store = Store(settings.db_file)
+    store.upsert_campaign(Campaign(CID, "Acme", CID, 2.0, 5000.0, 1000.0, [], "CR"))
+    store.set_status(CID, "ready")
+    settings.session_file.write_text("{}")
+    page = "Content requirements\n2 rules\nTag @acme.\nNo paid promotion.\nReference materials"
+    app = create_app(settings, store, Config(sources=[], filters=Filters()),
+                     fetch_page=lambda url, **k: Page(page, [], "", url))
+    client = TestClient(app)
+    login(client)
+    key = client.get("/api/clips").json()[0]["key"]
+    assert client.get("/api/clips").json()[0]["rules"] is None
+    r = client.post(f"/api/campaigns/{key}/rules")
+    assert r.json() == {"rules": [{"text": "Tag @acme.", "paid": False}, {"text": "No paid promotion.", "paid": True}]}
+    assert client.get("/api/clips").json()[0]["rules"][1]["paid"] is True
+
+
+def test_rules_route_reports_missing_session(env):
+    client, *_ = env
+    login(client)
+    key = client.get("/api/clips").json()[0]["key"]
+    r = client.post(f"/api/campaigns/{key}/rules")
+    assert r.status_code == 400 and r.json()["detail"] == "Conecta tu cuenta de Content Rewards en Ajustes."
+    assert client.post("/api/campaigns/nope/rules").status_code == 404
