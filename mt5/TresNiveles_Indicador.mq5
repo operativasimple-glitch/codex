@@ -469,6 +469,8 @@ void AplicarTema()
   {
    ChartSetInteger(0,CHART_MODE,CHART_CANDLES);
    ChartSetInteger(0,CHART_SHOW_GRID,false);
+   ChartSetInteger(0,CHART_SHOW_VOLUMES,CHART_VOLUME_HIDE);
+   ChartSetInteger(0,CHART_COLOR_CHART_LINE,clrWhite);
    ChartSetInteger(0,CHART_COLOR_BACKGROUND,(color)0x1E1E1E);
    ChartSetInteger(0,CHART_COLOR_FOREGROUND,clrGray);
    ChartSetInteger(0,CHART_COLOR_CHART_UP,clrWhite);
