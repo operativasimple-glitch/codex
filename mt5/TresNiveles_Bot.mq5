@@ -633,6 +633,18 @@ bool BuscarPosicion(const bool soloMia,ulong &ticket)
    return(false);
   }
 
+//--- Segundos hasta el fin de la última sesión de hoy. -1 = el bróker no lo informa
+long HastaCierre()
+  {
+   datetime ahora=TimeCurrent(),ini,fin;
+   MqlDateTime f;
+   TimeToStruct(ahora,f);
+   long ultimo=0;
+   for(uint s=0; s<10 && SymbolInfoSessionTrade(_Symbol,(ENUM_DAY_OF_WEEK)f.day_of_week,s,ini,fin); s++)
+      ultimo=(long)MathMax((double)ultimo,(double)(long)fin);
+   return(ultimo>0 ? ultimo-(long)ahora%86400 : -1);
+  }
+
 bool HoraDeCerrar(const datetime apertura)
   {
    datetime ahora=TimeCurrent();
@@ -641,14 +653,8 @@ bool HoraDeCerrar(const datetime apertura)
    long seg=(long)ahora%86400;
    if(seg>=InpHoraCierre*3600+InpMinutoCierre*60)
       return(true);
-   //--- 10 minutos antes del fin de sesión si el símbolo cierra antes
-   MqlDateTime f;
-   TimeToStruct(ahora,f);
-   datetime ini,fin;
-   long ultimo=0;
-   for(uint s=0; s<10 && SymbolInfoSessionTrade(_Symbol,(ENUM_DAY_OF_WEEK)f.day_of_week,s,ini,fin); s++)
-      ultimo=(long)MathMax((double)ultimo,(double)(long)fin);
-   return(ultimo>0 && seg>=ultimo-600);
+   long queda=HastaCierre();
+   return(queda!=-1 && queda<=600);  // 10 minutos antes si el símbolo cierra antes
   }
 
 void Gestionar()
@@ -735,6 +741,10 @@ void Entrar(const SSenal &s)
    ulong tk;
    if(BuscarPosicion(false,tk))
      { Descartar(s,"ya hay una posición en el símbolo"); return; }
+   //--- FTMO prohíbe abrir en las 2 horas previas a un cierre de mercado de 2 horas o más
+   long queda=HastaCierre();
+   if(queda!=-1 && queda<=7260)
+     { Descartar(s,"faltan menos de 2 horas para el cierre del mercado"); return; }
    ReconstruirCuenta();
    if(gC.opsHoy>=InpMaxOpsDia)
      { Descartar(s,"máximo de operaciones del día"); return; }
