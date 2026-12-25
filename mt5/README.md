@@ -78,6 +78,13 @@ El número bajo supone que la rotura no tiene ventaja; el alto, que rinde como e
 
 **Las que no sirven con este bot:** ni [E8](https://help.e8markets.com/en/articles/9799834-available-trading-platforms) ni [BrightFunded](https://help.brightfunded.com/en/articles/10855521-what-trading-platform-does-brightfunded-offer) dan MT5 a residentes. BrightFunded gratis se puede llevar a mano en DXtrade, que no admite programas: pon el bot en una demo de MT5 de 1.000 $, activa los avisos en **Herramientas → Opciones → Notificaciones** y copia cada operación. E8 permite [conectar por API](https://help.e8markets.com/en/articles/10751503-how-do-you-log-in-to-your-tradelocker-account) en TradeLocker y Match-Trader, pero este bot no está hecho para esas plataformas.
 
+**Otras de futuros que he mirado para EE. UU.** (de sus webs solo he podido leer extractos, a través del buscador):
+
+- [Apex](https://support.apextraderfunding.com/hc/en-us/articles/40463668243099-Prohibited-Activities): la oferta ronda los 22 $, pero prohíbe los programas automáticos en todas sus cuentas y al aprobar cobra [desde 130 $](https://support.apextraderfunding.com/hc/en-us/articles/31519770974235-How-to-Activate-a-PA) en las cuentas normales.
+- [Bulenox](https://bulenox.com/accounts-pricing): desde 145 $. [Acepta bots](https://bulenox.com/faq) hechos por ti, con 100 $ más al mes si se conectan por una API de terceros.
+- [Lucid](https://lucidtrading.com/general-faq/): no deja abiertas las operaciones de noche en las cuentas simuladas, y esta señal es de noche.
+- Atmos Funded (MT5, desde unos 5 $): la mayoría de las reseñas dicen que excluye a residentes de EE. UU.
+
 **Dudosa: ForRealFunding** (más abajo). Solo usa MT5, acepta bots y dice admitir todos los países, por 10 $ ahora y 68 $ al aprobar. Es la única con MT5 que cabe en 18 $ de entrada, pero es nueva, y otras firmas no pueden dar MT5 en EE. UU. Pide a su soporte que confirme por escrito que dan MT5 a residentes de EE. UU. antes de pagar.
 
 ## Si ahora no tienes dinero
@@ -90,7 +97,7 @@ El número bajo supone que la rotura no tiene ventaja; el alto, que rinde como e
 
 | Cuenta | Precio | Cobra en 60 días | En 90 días | En 12 meses | Sin ninguna ventaja (60 días / 12 meses) | Primer cobro |
 |---|---|---|---|---|---|---|
-| **Topstep Starter** | **10 $** | 46% a 51% | 47% a 52% | igual (se cierra al cobrar) | 41% / 42% | 100 $ fijos |
+| **Topstep Starter** | **10 $** | 47% a 51% | 47% a 51% | igual (se cierra al cobrar) | 42% / 42% | 100 $ fijos |
 | BrightFunded gratis, 1.000, modo rápido | **0 €** | 6% a 12% | 13% a 29% | 16% a 38% | 4% / 11% | unos 20 $ |
 | BrightFunded gratis, 1.000, modo lento | **0 €** | 3% a 5% | 8% a 20% | 18% a 48% | 2% / 11% | unos 20 $ |
 | E8 Pro de 6%, 5.000 | **28 $ (18 $)** | 12% a 24% | 20% a 39% | 31% a 59% | 6% / 17% | unos 100 $ |
@@ -106,23 +113,29 @@ En Topstep, el número bajo supone la mitad de la ventaja de las noches desde 20
 
 Hay que ganar 100 $ antes de perder 100 $, dos veces seguidas. La primera ronda trae **dos reinicios gratis**; la segunda, ninguno. Si pasas las dos, cobras 100 $ y la cuenta se cierra. Reglas leídas en [su ayuda](https://help.topstep.com/en/articles/18466040-topstep-challenges) el 25/12/2026.
 
-**Por qué gana a las demás:** esos reinicios. Incluso a cara o cruz, pasar la primera ronda en tres intentos y la segunda en uno sale un 44% de las veces; con comisiones, un 41%. Con 10 $ de precio y 100 $ de premio, es la única de pago de la tabla cuyo primer cobro compensa el precio aunque las señales no valieran nada.
+**Por qué gana a las demás:** esos reinicios. Incluso a cara o cruz, pasar la primera ronda en tres intentos y la segunda en uno sale un 44% de las veces; con comisiones, un 42%. Con 10 $ de precio y 100 $ de premio, es la única de pago de la tabla cuyo primer cobro compensa el precio aunque las señales no valieran nada.
 
-**La operación:** si IWM (el fondo del Russell 2000) cierra en el 30% más bajo de su rango del día, comprar 1 micro del Russell (M2K) a las 18:05 de Nueva York y cerrar a las 9:25 si no ha llegado antes a +100 $ o a −100 $. Hay unas 6 señales al mes. La [calculadora](../topstep/index.html) dice si toca y qué ganancia y pérdida poner.
+**La operación:** si IWM (el fondo del Russell 2000) cierra en el 30% más bajo de su rango del día, comprar 1 micro del Russell (M2K) a las 18:05 de Nueva York y cerrar a las 9:25 si no ha llegado antes a +100 $ o a −100 $. Si IWM no da señal, se mira DIA (el fondo del Dow) igual, y se compra 1 micro del Dow (MYM). Hay unas 8 señales al mes. La [calculadora](../topstep/index.html) dice si toca y qué ganancia y pérdida poner.
 
 - **¿Por qué el Russell?** Un micro del Nasdaq se mueve unos 600 $ en un día normal, y los 100 $ se van en minutos. El del Russell se mueve unos 150 $.
 - **¿Se sostiene la señal?** Desde 2001, la noche que sigue a un día débil sube más que las demás en los cuatro índices que he mirado (Nasdaq, S&P 500, Dow y Russell). Desde 2020 la ventaja es menos clara en el Dow, el S&P 500 y el Russell.
-- **Fechas reales:** empezando cada lunes desde el 20/1/2025 (92 inicios), cobra 45 veces, siempre antes de 60 días y con 17 días de mediana. En 13 falla la primera ronda y en 34, la segunda. Los inicios se solapan, así que valen por muchos menos casos independientes. Con salidas más tempranas o con el Dow salieron entre 26 y 50 de 92: toma ese margen como el error real.
+- **¿Por qué mirar también el Dow?** Se cobra antes: en 30 días pasa de un 38% a un 46% si la señal rinde como desde 2001, y de un 30% a un 38% si no vale nada. En 60 días apenas cambia.
+- **Fechas reales:** empezando cada lunes desde el 20/1/2025 (92 inicios), cobra 49 veces en 60 días, con 16 días de mediana; solo con el Russell, 45. Empezando cada día 1 de mes, 14 de 21; antes, 10. Los inicios se solapan, así que valen por muchos menos casos independientes. Con otras variantes salieron entre 26 y 52 de 92: toma ese margen como el error real.
+- **Lo que probé y no mejora:** comprar solo cuando el índice está por encima de su media de 200 días, solo con el VIX alto o solo tras dos días de bajada. Las noches son algo mejores sobre la media, pero hay menos y se cobra más tarde. Ese filtro de la media tampoco mejora al bot de MT5, así que no lo he cambiado.
+
+**Si lo fallas, puede haber un segundo intento de 10 $.** Topstep manda por correo un enlace al [Launchpad Challenge](https://help.topstep.com/en/articles/18466040-topstep-challenges), igual que el Starter pero sin reinicios gratis (uno cuesta 10 $). Es solo para quien nunca ha aprobado «un Trading Combine o un Challenge» y no tiene un Starter abierto. No sé si pasar la primera ronda del Starter ya cuenta como aprobar: pregúntalo a su soporte. Con los dos, cobrar al menos una vez en 60 días sube a un 55-65% por 20 $ en total. Si solo te lo dan cuando fallas la primera ronda, casi no cambia nada.
 
 **Reglas que hay que respetar:**
 
 - Solo 1 micro, y solo para quien nunca ha pagado a Topstep. Cada ronda dura 90 días como mucho, y la cuenta se cierra tras 30 días sin operar.
-- Los días de IPC, IPP y empleo, el límite del M2K baja a 0 entre las 8:25 y las 8:35 de Nueva York: cierra a las 8:15.
+- Los días de IPC, IPP y empleo, el límite del M2K y del MYM baja a 0 entre las 8:25 y las 8:35 de Nueva York: cierra a las 8:15.
 - Todo cerrado antes de las 16:10 de Nueva York. No uses VPN: está prohibida.
 - **Cobra con Aeropay** si vives en EE. UU.: Topstep no pone comisión. La transferencia ACH cuesta 30 $, casi un tercio del premio. Fuera de EE. UU. solo hay transferencia internacional, también con 30 $.
 - Mira si [tu país está admitido](https://help.topstep.com/en/articles/8284116-am-i-eligible-to-trade-with-topstep) antes de pagar.
 
 **¿Y con un bot?** Topstep los admite por su API, pero cuesta 14,50 $ al mes y tiene que correr en tu ordenador. Para dos a cinco compras en total no compensa.
+
+**Los retos mayores no compensan.** Con la misma señal, el de 500 $ (cuesta 49 $) se cobra entre un 5% y un 12% de las veces, y el de 1.500 $ (99 $), entre un 4% y un 11%, según los contratos y lo que rinda la señal: exigen ganar dos veces y media o tres lo que dejan perder. Para crecer tras el primer cobro, mejor la FTMO de 89 $ con el bot.
 
 ### La gratis de BrightFunded, en detalle
 

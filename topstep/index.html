@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Reto de 10 dólares</title>
-<meta name="claude:search" content="Calculadora para el Starter Challenge de Topstep de 10 dólares. Se escriben el máximo, el mínimo y el cierre de IWM y el saldo de la cuenta, y dice si hoy se compra el micro del Russell (M2K), a qué hora entrar y salir y cuántos dólares poner de ganancia y de pérdida. Blanco y negro con un campo verde menta. Calculadora de trading.">
+<meta name="claude:search" content="Calculadora para el Starter Challenge de Topstep de 10 dólares. Se escriben el máximo, el mínimo y el cierre de IWM (y de DIA si hace falta) y el saldo de la cuenta, y dice si hoy se compra el micro del Russell (M2K) o el del Dow (MYM), a qué hora entrar y salir y cuántos dólares poner de ganancia y de pérdida. Blanco y negro con un campo verde menta. Calculadora de trading.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap">
 <style>
@@ -26,15 +26,17 @@ ol{padding-left:22px;margin:0}li{margin:0 0 10px;max-width:68ch}
 <section id="uso"><div>
  <form id="f"><h1>¿Toca comprar esta noche?</h1><p>Después de las 16:00 de Nueva York, busca <strong>IWM</strong> en la app Bolsa o en Google y copia tres números del día.</p>
   <div class="campos"><label for="maximo">Máximo<input id="maximo" type="text" inputmode="decimal" value="268.88"></label><label for="minimo">Mínimo<input id="minimo" type="text" inputmode="decimal" value="266.73"></label><label for="cierre">Cierre<input id="cierre" type="text" inputmode="decimal" value="268.07"></label></div>
+  <div id="dia" hidden><p>IWM no da señal. Haz lo mismo con <strong>DIA</strong>.</p>
+  <div class="campos"><label for="maximo2">Máximo<input id="maximo2" type="text" inputmode="decimal" value="504.79"></label><label for="minimo2">Mínimo<input id="minimo2" type="text" inputmode="decimal" value="501.62"></label><label for="cierre2">Cierre<input id="cierre2" type="text" inputmode="decimal" value="504.53"></label></div></div>
   <small>Al abrir la página salen los del 24 de diciembre de 2026.</small>
   <label class="ancho" for="saldo">Saldo de tu cuenta del reto, en dólares<input id="saldo" type="text" inputmode="text" value="0"></label>
   <label class="marca" for="dato"><input id="dato" type="checkbox"><span>Mañana a las 8:30 sale IPC, IPP o empleo</span></label></form>
- <output id="r" for="maximo minimo cierre saldo dato" aria-live="polite"></output>
+ <output id="r" for="maximo minimo cierre maximo2 minimo2 cierre2 saldo dato" aria-live="polite"></output>
 </div></section>
 <section id="menta"><div><h2>Cómo se hace</h2><ol>
  <li>Compra el <strong>Starter Challenge</strong> de 10 $ en topstep.com. Solo pueden hacerlo quienes nunca han pagado nada a Topstep.</li>
  <li>En TopstepX abre <strong>Settings → Risk Settings → Brackets</strong>, activa «Position Risk / Profit Brackets» y pon la ganancia y la pérdida que salen arriba. Cámbialas cada vez que cambie tu saldo.</li>
- <li>A las 18:05 de Nueva York compra <strong>1 contrato de M2K</strong> a mercado. Si la señal es del viernes, entra el domingo a esa hora.</li>
+ <li>A las 18:05 de Nueva York compra a mercado <strong>1 contrato</strong> de lo que salga arriba: M2K (Russell) o MYM (Dow). Nunca los dos. Si la señal es del viernes, entra el domingo a esa hora.</li>
  <li>Si por la mañana sigue abierta, ciérrala a la hora que sale arriba, gane o pierda.</li>
  <li>Al llegar a +100 $ pasas a la segunda ronda, que empieza de cero. Otros +100 $ y pides el cobro.</li>
 </ol><p>Si llegas a −100 $ en la primera ronda, usa uno de tus dos reinicios gratis. En la segunda no hay reinicios: ahí se acaba.</p><p>No entres la noche antes de un festivo de EE. UU.</p></div></section>
@@ -48,16 +50,19 @@ const local=(h,m)=>{ // hora de Nueva York pasada a la del teléfono
  const dif=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-Math.floor(d/6e4)*6e4,x=new Date(Date.UTC(p.year,p.month-1,p.day,h,m)-dif),q=v=>String(v).padStart(2,'0');
  const ny=q(h)+':'+q(m),mi=q(x.getHours())+':'+q(x.getMinutes());return ny+(mi===ny?'':' ('+mi+' en tu hora)')};
 const pinta=(t,s,filas)=>{const o=$('r');o.replaceChildren();const b=document.createElement('b');b.textContent=t;const p=document.createElement('p');p.textContent=s;o.append(b,p);if(filas){const l=document.createElement('dl');for(const[a,c]of filas){const x=document.createElement('dt'),y=document.createElement('dd');x.textContent=a;y.textContent=c;l.append(x,y)}o.append(l)}};
-const calc=()=>{const h=n('maximo'),l=n('minimo'),c=n('cierre'),s=n('saldo');
- if(!(h>l)||!(c>=l&&c<=h))return pinta('Revisa los datos','El cierre tiene que estar entre el mínimo y el máximo.');
+const rango=x=>{const h=n('maximo'+x),l=n('minimo'+x),c=n('cierre'+x);return h>l&&c>=l&&c<=h?(c-l)/(h-l):NaN},debil=k=>k<.3-1e-9;
+const calc=()=>{const s=n('saldo'),i=rango(''),d=rango(2);$('dia').hidden=!(i>=.3-1e-9);
+ if(Number.isNaN(i))return pinta('Revisa los datos','En IWM, el cierre tiene que estar entre el mínimo y el máximo.');
  if(!Number.isFinite(s))return pinta('Falta el saldo','Escribe 0 si acabas de empezar.');
  if(s>=100)return pinta('Ronda superada','Ya tienes los 100 $. Activa la segunda ronda o pide el cobro.');
  if(s<=-96)return pinta('Ronda perdida','Casi no queda margen. En la primera ronda usa un reinicio gratis.');
- const k=(c-l)/(h-l),pc=Math.round(k*100);
- if(k>=.3-1e-9)return pinta('Hoy no','IWM cerró al '+pc+' % de su rango del día. Solo se compra por debajo del 30 %.');
+ if(!debil(i)&&Number.isNaN(d))return pinta('Revisa los datos','En DIA, el cierre tiene que estar entre el mínimo y el máximo.');
+ const pc=x=>Math.round(x*100)+' %';
+ if(!debil(i)&&!debil(d))return pinta('Hoy no','IWM cerró al '+pc(i)+' de su rango del día y DIA al '+pc(d)+'. Solo se compra por debajo del 30 %.');
+ const [nom,k,con,v]=debil(i)?['IWM',i,'1 M2K (Russell)',5]:['DIA',d,'1 MYM (Dow)',.5],pt=x=>(x/v).toFixed(v<1?0:1)+' puntos';
  const g=Math.ceil(102-s),r=Math.floor(98+s);
- pinta('Hoy sí','IWM cerró al '+pc+' % de su rango del día, cerca del mínimo.',[['Compra','1 M2K'],['Entra a las',local(18,5)],['Ganancia (Profit)',g+' $ · '+(g/5).toFixed(1)+' puntos'],['Pérdida (Risk)',r+' $ · '+(r/5).toFixed(1)+' puntos'],['Cierra a las',$('dato').checked?local(8,15):local(9,25)]])};
-$('b').innerHTML=[['Topstep Starter, 10 $',41,51,'100 $'],['E8 Pro 5.000, 18 $ con oferta',6,24,'unos 100 $'],['BrightFunded gratis, modo rápido',4,12,'unos 20 $']].map(([t,a,z,c])=>`<div class="fila"><span>${t}<br><small>Primer cobro: ${c}</small></span><b>${a} a ${z} %</b><i style="--a:${a}%;--z:${z}%"></i></div>`).join('');
+ pinta('Hoy sí',nom+' cerró al '+pc(k)+' de su rango del día, cerca del mínimo.',[['Compra',con],['Entra a las',local(18,5)],['Ganancia (Profit)',g+' $ · '+pt(g)],['Pérdida (Risk)',r+' $ · '+pt(r)],['Cierra a las',$('dato').checked?local(8,15):local(9,25)]])};
+$('b').innerHTML=[['Topstep Starter, 10 $',42,51,'100 $'],['FTMO EE. UU. con el bot, 89 $',14,25,'unos 220 $'],['BrightFunded gratis, modo rápido',4,12,'unos 20 $']].map(([t,a,z,c])=>`<div class="fila"><span>${t}<br><small>Primer cobro: ${c}</small></span><b>${a} a ${z} %</b><i style="--a:${a}%;--z:${z}%"></i></div>`).join('');
 $('f').addEventListener('submit',e=>e.preventDefault());
 const K='reto10';try{const g=JSON.parse(localStorage.getItem(K));if(g)$('saldo').value=g.saldo}catch{}
 $('f').addEventListener('input',()=>{calc();try{localStorage.setItem(K,JSON.stringify({saldo:$('saldo').value}))}catch{}});$('f').addEventListener('change',calc);calc()}
