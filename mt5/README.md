@@ -5,7 +5,7 @@
 | `TresNiveles_Indicador.mq5` | Dibuja la banda de ruido, L1/L2/L3 y las flechas de señal. No opera. |
 | `TresNiveles_Bot.mq5` | Opera esas mismas señales con control de riesgo de prop firm. |
 
-**Léelo antes de pagar nada:** con la mejor combinación que he encontrado, la probabilidad de cobrar en 60 días está **entre el 36% y el 53%**, más o menos 1 de cada 2. No es seguro: entre 4 y 6 de cada 10 cuentas se pierden sin cobrar. Pruébalo primero en demo.
+**Léelo antes de pagar nada:** con la mejor combinación que he encontrado, la probabilidad de cobrar en 60 días está **entre el 35% y el 52%** con una cuenta, más o menos 1 de cada 2. No es seguro: entre 4 y 6 de cada 10 cuentas se pierden sin cobrar. Con varias cuentas sube, pero pagando más ([tabla](#cómo-subir-la-probabilidad-pagando-más-cuentas)). Pruébalo primero en demo.
 
 ![El indicador en MetaTrader 5](indicador.png)
 
@@ -92,10 +92,10 @@ Fuentes: [E8 Pro](https://help.e8markets.com/en/articles/15274219-e8-pro), [opci
 ### Cómo crecer después
 
 1. **Demo** de 2 a 4 semanas, para ver que abre y cierra bien con ese bróker.
-2. **Una** cuenta de 25.000 de 6%.
+2. **Una** cuenta de 25.000 de 6%. Decide antes cuántas veces la recomprarías si la pierdes.
 3. Al aprobar, cambia el tipo de cuenta a «E8 Pro de 6% - Fondeada» en los dos gráficos.
 4. **El bot se para solo cuando ya puedes cobrar.** Al llegar a +1,1% cierra todo y avisa. Pide el cobro en la web de E8: hasta que lo descuenten, el bot no opera; después sigue solo y cuenta otro +1,1% desde ahí.
-5. Compra más cuentas **solo con dinero cobrado**. E8 [permite repetir las mismas operaciones](https://help.e8markets.com/en/articles/6929927-trading-policies-and-prohibited-trading-strategies) entre cuentas tuyas, con [un máximo de 500.000 $ fondeados](https://help.e8markets.com/en/articles/5515039-how-many-accounts-can-i-apply-for-at-once) en E8 Pro.
+5. Para crecer, compra más cuentas **solo con dinero cobrado**. E8 [permite repetir las mismas operaciones](https://help.e8markets.com/en/articles/6929927-trading-policies-and-prohibited-trading-strategies) entre cuentas tuyas, con [un máximo de 500.000 $ fondeados](https://help.e8markets.com/en/articles/5515039-how-many-accounts-can-i-apply-for-at-once) en E8 Pro.
 
 El primer cobro así es pequeño: unos 110 $ en una cuenta de 25.000, que cubre la cuota solo si compraste con la oferta. Si prefieres cobrar más aunque tarde más, sube `InpCobrar` (2 = unos 200 $, 4 = unos 400 $; tabla más abajo). Con 0 no se para.
 
@@ -175,13 +175,13 @@ En esas pruebas la salida es a las 16:00 y no a las 16:25, porque con velas de u
 
 ### ¿Cuánto tarda en pagar?
 
-Probabilidad de poder pedir el primer cobro en la cuenta de 6% (8.000 cuentas simuladas; la rotura con semanas de 2025-2026 y las noches con tramos reales de 2008 a 2026):
+Probabilidad de poder pedir el primer cobro en la cuenta de 6% (30.000 cuentas simuladas en la 4.00 y 8.000 en la 3.10; la rotura con semanas de 2025-2026 y las noches con tramos reales de 2008 a 2026):
 
 | | Versión 3.10 | **Versión 4.00** |
 |---|---|---|
-| 60 días | 39% | **53%** |
+| 60 días | 39% | **52%** |
 | 60 días, si la rotura rinde la mitad | 33% | **45%** |
-| 60 días, si la rotura no tiene ventaja | 25% | **36%** |
+| 60 días, si la rotura no tiene ventaja | 25% | **35%** |
 | 90 días | 31% a 50% | **41% a 61%** |
 | 12 meses | 37% a 60% | **44% a 65%** |
 | Pierde la cuenta sin cobrar (12 meses) | 40% a 63% | **35% a 56%** |
@@ -190,13 +190,11 @@ Probabilidad de poder pedir el primer cobro en la cuenta de 6% (8.000 cuentas si
 
 | | La rotura no tiene ventaja | Rinde la mitad | Rinde como en 2025-2026 |
 |---|---|---|---|
-| Las noches rinden lo medido | 36% | 45% | 53% |
-| Rinden la mitad | 31% | 40% | 46% |
-| No tienen ventaja | **26%** | 34% | 41% |
+| Las noches rinden lo medido | 35% | 45% | 52% |
+| Rinden la mitad | 30% | 39% | 46% |
+| No tienen ventaja | **25%** | 33% | 40% |
 
-Ese 26% es lo que se cobraría **por pura suerte**, sin ninguna ventaja. Lo que aporta el bot es la diferencia.
-
-Si compras otra cada vez que pierdes la cuenta: 47% a 61% en 60 días, 63% a 78% en 90 y 88% a 97% en seis meses, con entre 1,5 y 2,3 cuentas de media en un año. Esto supone que las noches rinden lo medido.
+Ese 25% es lo que se cobraría **por pura suerte**, sin ninguna ventaja. Lo que aporta el bot es la diferencia.
 
 **Con el bot real en los dos gráficos y precios reales**, desde el 20 de enero de 2025:
 
@@ -213,11 +211,34 @@ Según cuándo se pida el cobro (`InpCobrar`):
 
 | Pedir el cobro al llegar a | En 60 días | Cobrado de media en un año, en una cuenta de 25.000 |
 |---|---|---|
-| **+1,1%** | 36% a 53% | 125 a 230 $ |
+| **+1,1%** | 35% a 52% | 125 a 230 $ |
 | +2% | 30% a 46% | 195 a 400 $ |
 | +4% | 19% a 32% | 365 a 1.070 $ |
 
 Son medias: entre 4 y 6 de cada 10 cuentas no cobran nada con +1,1%, y entre 4 y 7 con +4%. La cuota es de 138 $ (90 $ con la oferta), así que cobrar pronto **no** es lo que más dinero deja.
+
+### Cómo subir la probabilidad pagando más cuentas
+
+Con una sola cuenta ya no encuentro nada que mejore la cifra. Lo que sí la sube es tener más intentos. Probabilidad de cobrar **al menos una vez**:
+
+| Plan | En 60 días | En 90 días | Con precios reales, empezando cada lunes (60 días) | Cuentas que pagas de media hasta el primer cobro o el día 60 |
+|---|---|---|---|---|
+| 1 cuenta | 35% a 52% | 41% a 61% | 60 de 92 | 1 |
+| **1 cuenta, y otra si la pierdes** | **46% a 61%** | **63% a 78%** | 67 de 92 | 1,3 a 1,6 |
+| 2 cuentas con los sistemas repartidos | 42% a 62% | 49% a 72% | 68 de 92 | 2 |
+| 2 repartidas, y otra por cada una que pierdes | 54% a 69% | 71% a 85% | 76 de 92 | 2,5 a 3,1 |
+
+- **Recomprar sale mejor que empezar con dos:** sube casi lo mismo y solo pagas la segunda si hace falta.
+- **No ganas más por cuenta.** Cada una sigue dando de media entre 115 y 220 $ en un año (25.000, cobrando a +1,1%) y cuesta 138 $, o 90 $ con la oferta. Si la rotura no tiene ventaja, a precio completo **se pierde dinero** aunque cobres.
+- **En una mala racha pagas bastantes más:** en 1 de cada 10 casos, 2 o 3 cuentas con el segundo plan y 4 o 5 con el último. Decide antes cuántas estás dispuesto a perder.
+- Si ningún sistema tuviera ventaja, el segundo plan cobraría aún un 36% de las veces y el último un 46%: buena parte de la subida es comprar más intentos.
+
+**Cómo repartir los sistemas.** Hace falta un MT5 por cuenta, cada uno en su carpeta:
+
+- **Cuenta A:** el bot solo en el gráfico del Nasdaq, con todo por defecto.
+- **Cuenta B:** el bot en el oro con todo por defecto, y en el Nasdaq con `InpNoche` apagado.
+
+La rotura va en las dos, siempre en la misma dirección, y la noche del Nasdaq y la del oro quedan separadas.
 
 No incluye saltos dentro del día ni las comisiones propias de E8, que no he podido comprobar.
 
@@ -228,7 +249,10 @@ No incluye saltos dentro del día ni las comisiones propias de E8, que no he pod
 - **Arriesgar más en las noches con señal más fuerte**, o mirar también el S&P 500, el Dow y el Russell. No mejora.
 - **Operar por horas o sesiones** dentro del día, y la rotura en bonos. No es estable.
 - **La rotura en criptomonedas.** En Ethereum parecía ganar (+0,09R en 10 años), pero en Bitcoin queda casi a cero y en Solana y Cardano pierde. Es casualidad.
-- **Dos cuentas, el Nasdaq en una y el oro en otra.** Cuesta el doble y suma unos 5 puntos en la simulación; con precios reales cobra igual que una sola en 60 días (43 de 92).
+- **Repartir el riesgo mejor dentro de una cuenta.** Ni el reparto perfecto, calculado con programación dinámica, da más de 3 o 4 puntos. Las reglas sencillas (arriesgar menos cerca de la meta, otro riesgo en la fondeada) no llegan a medio punto.
+- **Quedarse comprado en el Nasdaq también durante la sesión** tras un día débil. En el Nasdaq parece ganar, pero en el S&P 500, el Dow y el Russell no.
+- **Las mismas compras de noche en otros mercados:** plata, platino, cobre, petróleo, gas, euro, yen, libra, dólar australiano, bonos y bolsas de Japón, Europa y China. La plata y el Brent son positivos, pero muy justos después de costes.
+- **Otros tipos de examen** (dos fases, 8% o 10% de objetivo). Con la misma ventaja, ninguno llega a la cuenta de 6% de E8 en 60 días.
 - **Añadir Bitcoin** (tendencia, en máximos de 55 días). Ganó hasta 2024 y pierde desde 2025; no sube la probabilidad.
 - **Bajar el riesgo cuando la cuenta va perdiendo.** Rompe menos cuentas, pero cobra más tarde.
 - **Las mismas reglas diarias en plata, cobre, petróleo, bonos, euro, yen, platino, maíz y café.** No dan ventaja.
