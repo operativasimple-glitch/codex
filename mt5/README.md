@@ -61,32 +61,62 @@ Para que funcione sin tu ordenador encendido hace falta un VPS. MT5 para móvil 
 
 **No pagues un examen con dinero que necesites.** Lo más probable en cualquiera de estas cuentas es no cobrar en 60 días. Por este orden:
 
-1. **Demo de MT5, 0 €.** Sirve para ver que el bot abre y cierra bien. No arriesgas nada.
-2. **[Examen gratis de 1.000 $ de BrightFunded](https://help.brightfunded.com/en/articles/15943346-how-to-claim-your-free-1k-challenge-f1kc), 0 €.** No pide tarjeta; pide verificar correo y teléfono y rellenar una encuesta. Uno por persona, y reparten un número limitado al día.
+1. **[Starter Challenge de Topstep](https://help.topstep.com/en/articles/18482122-starter-challenge), 10 $.** Es la mejor opción barata que he encontrado, vivas o no en EE. UU. Se lleva a mano, sin MT5: está explicada justo debajo.
+2. **[Examen gratis de 1.000 $ de BrightFunded](https://help.brightfunded.com/en/articles/15943346-how-to-claim-your-free-1k-challenge-f1kc), 0 €.** No pide tarjeta; pide verificar correo y teléfono y rellenar una encuesta. Uno por persona, y reparten un número limitado al día. Como no hay nada que perder, el bot va aquí en modo rápido.
 3. **E8 Pro de 6%, cuenta de 5.000**, unos 28 $ (18 $ con la oferta), solo si puedes perderlos.
 
 | Cuenta | Precio | Cobra en 60 días | En 90 días | En 12 meses | Sin ninguna ventaja (60 días / 12 meses) | Primer cobro |
 |---|---|---|---|---|---|---|
-| BrightFunded gratis, 1.000 | **0 €** | 2% a 5% | 8% a 18% | 16% a 45% | 2% / 9% | unos 20 $ |
+| **Topstep Starter** | **10 $** | 46% a 51% | 47% a 52% | igual (se cierra al cobrar) | 41% / 42% | 100 $ fijos |
+| BrightFunded gratis, 1.000, modo rápido | **0 €** | 6% a 12% | 13% a 29% | 16% a 38% | 4% / 11% | unos 20 $ |
+| BrightFunded gratis, 1.000, modo lento | **0 €** | 3% a 5% | 8% a 20% | 18% a 48% | 2% / 11% | unos 20 $ |
 | E8 Pro de 6%, 5.000 | **28 $ (18 $)** | 12% a 24% | 20% a 39% | 31% a 59% | 6% / 17% | unos 100 $ |
 | E8 Pro de 6%, 10.000 | 58 $ (38 $) | 25% a 41% | 32% a 53% | 37% a 60% | 17% / 24% | unos 100 $ |
 | E8 Pro de 6%, 25.000 | 138 $ (90 $) | 35% a 52% | 40% a 60% | 43% a 65% | 25% / 30% | unos 110 $ |
 | BrightFunded 1-Step, 5.000 | 49 € (32 €) | 7% a 14% | 12% a 27% | 19% a 44% | | unos 40 $ |
 
-El número bajo supone que la rotura no tiene ventaja; el alto, que rinde como en 2025-2026. Los dos dan por buena la ventaja de las noches. Los precios de E8 con 6% los he calculado con los datos de su tienda; entre paréntesis, con la oferta del 25/12/2026. Confírmalos antes de pagar.
+En Topstep, el número bajo supone la mitad de la ventaja de las noches desde 2001. En las demás, el número bajo supone que la rotura no tiene ventaja; el alto, que rinde como en 2025-2026. En esas, los dos dan por buena la ventaja de las noches. Los precios de E8 con 6% los he calculado con los datos de su tienda; entre paréntesis, con la oferta del 25/12/2026. Confírmalos antes de pagar.
 
 **Por qué las pequeñas tardan más en E8:** su cobro mínimo es de 100 $. En una cuenta de 25.000 basta con ganar un 1,1%; en una de 10.000 hace falta un 2,6%, y en una de 5.000, un 5,1%. A cambio, el precio por intento es cinco veces menor. Con precios reales y los contratos de E8, empezando cada lunes desde el 20/1/2025, cobró en 60 días 60 de 92 veces la de 25.000, 43 la de 10.000 y 22 la de 5.000 (62 si se la deja seguir). No cruzó ningún límite.
 
-**La gratis de BrightFunded, en detalle:**
+### El reto de 10 $ de Topstep
+
+Hay que ganar 100 $ antes de perder 100 $, dos veces seguidas. La primera ronda trae **dos reinicios gratis**; la segunda, ninguno. Si pasas las dos, cobras 100 $ y la cuenta se cierra. Reglas leídas en [su ayuda](https://help.topstep.com/en/articles/18466040-topstep-challenges) el 25/12/2026.
+
+**Por qué gana a las demás:** esos reinicios. Incluso a cara o cruz, pasar la primera ronda en tres intentos y la segunda en uno sale un 44% de las veces; con comisiones, un 41%. Con 10 $ de precio y 100 $ de premio, es la única de la tabla que compensa aunque las señales no valieran nada.
+
+**La operación:** si IWM (el fondo del Russell 2000) cierra en el 30% más bajo de su rango del día, comprar 1 micro del Russell (M2K) a las 18:05 de Nueva York y cerrar a las 9:25 si no ha llegado antes a +100 $ o a −100 $. Hay unas 6 señales al mes. La [calculadora](../topstep/index.html) dice si toca y qué ganancia y pérdida poner.
+
+- **¿Por qué el Russell?** Un micro del Nasdaq se mueve unos 600 $ en un día normal, y los 100 $ se van en minutos. El del Russell se mueve unos 150 $.
+- **¿Se sostiene la señal?** Desde 2001, la noche que sigue a un día débil sube más que las demás en los cuatro índices que he mirado (Nasdaq, S&P 500, Dow y Russell). Desde 2020 la ventaja es menos clara en el Dow, el S&P 500 y el Russell.
+- **Fechas reales:** empezando cada lunes desde el 20/1/2025 (92 inicios), cobra 45 veces, siempre antes de 60 días y con 17 días de mediana. En 13 falla la primera ronda y en 34, la segunda. Los inicios se solapan, así que valen por muchos menos casos independientes. Con salidas más tempranas o con el Dow salieron entre 26 y 50 de 92: toma ese margen como el error real.
+
+**Reglas que hay que respetar:**
+
+- Solo 1 micro, y solo para quien nunca ha pagado a Topstep. Cada ronda dura 90 días como mucho, y la cuenta se cierra tras 30 días sin operar.
+- Los días de IPC, IPP y empleo, el límite del M2K baja a 0 entre las 8:25 y las 8:35 de Nueva York: cierra a las 8:15.
+- Todo cerrado antes de las 16:10 de Nueva York. No uses VPN: está prohibida.
+- **Cobra con Aeropay** si vives en EE. UU.: Topstep no pone comisión. La transferencia ACH cuesta 30 $, casi un tercio del premio. Fuera de EE. UU. solo hay transferencia internacional, también con 30 $.
+- Mira si [tu país está admitido](https://help.topstep.com/en/articles/8284116-am-i-eligible-to-trade-with-topstep) antes de pagar.
+
+**¿Y con un bot?** Topstep los admite por su API, pero cuesta 14,50 $ al mes y tiene que correr en tu ordenador. Para dos a cinco compras en total no compensa.
+
+### La gratis de BrightFunded, en detalle
+
 
 - Examen del 10%, con 5 días operados como mínimo. Pérdida diaria del 3% y total del 6%, que **sube con el beneficio abierto** hasta quedarse en el balance inicial.
-- En el bot: «BrightFunded gratis de 1.000 - Examen» y, al aprobar, «Fondeada». Arriesga un 1,5% y luego un 1%.
+- En el bot: «BrightFunded gratis de 1.000 - Examen» y, al aprobar, «Fondeada». En **modo rápido** (`InpAgresiva`, encendido de fábrica) arriesga alrededor de un 2,5% por operación en el examen y un 1% en la fondeada. Una pérdida completa termina el día.
+- **Qué cambia el modo rápido:** cobrar en 60 días pasa de un 5% a un 12% y en 90 días, de un 20% a un 29%, si la rotura rinde como en 2025-2026. A cambio, cobrar en un año baja de un 48% a un 38%. Más allá de ahí no se puede: el límite diario es del 3%.
+- También probé a acortar el stop de las noches a la mitad. Cobra un poco más en 60 días (16%), pero mucho menos en un año (29%).
 - **El primer cobro llega 30 días después de tu primera operación fondeada**; luego, cada 14 días. Te quedas el 80%. El bot no se para solo a cobrar: apunta la fecha y pídelo tú.
 - **Puede que no pueda operar.** Con 1.000 $ el oro no cabe, y el Nasdaq solo si un punto con 1 lote vale unos 5 $ o menos. BrightFunded no publica ese dato en una página que haya podido leer. Míralo en MT5: clic derecho en el símbolo → **Especificación → Tamaño del contrato**. Si no cabe, el panel dirá `CUENTA PEQUEÑA` y el bot no operará.
 - [Acepta bots](https://help.brightfunded.com/en/articles/9241699-can-i-use-ea), pero su [lista de prácticas prohibidas](https://help.brightfunded.com/en/articles/9241704-which-strategies-are-prohibited-at-brightfunded) es ambigua con el software automático. Escribe antes al soporte y guarda la respuesta.
 - En la fondeada descuentan lo ganado en operaciones abiertas o cerradas a menos de 5 minutos de una noticia importante. El bot no abre en esos minutos, pero un stop o un objetivo sí puede saltar ahí.
 
-**Si vives en EE. UU., nada de esto sirve con el bot:** ni [E8](https://help.e8markets.com/en/articles/9799834-available-trading-platforms) ni [BrightFunded](https://help.brightfunded.com/en/articles/10855521-what-trading-platform-does-brightfunded-offer) dan MT5 allí. BrightFunded tampoco en Emiratos.
+**Si vives en EE. UU., el bot no puede operar en estas cuentas:** ni [E8](https://help.e8markets.com/en/articles/9799834-available-trading-platforms) ni [BrightFunded](https://help.brightfunded.com/en/articles/10855521-what-trading-platform-does-brightfunded-offer) dan MT5 allí. BrightFunded tampoco en Emiratos. Te quedan dos caminos:
+
+- **BrightFunded gratis, a mano en DXtrade**, que no admite programas. Pon el bot en una demo de MT5 de 1.000 $ con la misma cuenta elegida, activa los avisos de operaciones en **Herramientas → Opciones → Notificaciones** y copia cada operación en el móvil. El ordenador tiene que estar encendido.
+- **E8 en TradeLocker o Match-Trader.** [E8 permite conectar por API](https://help.e8markets.com/en/articles/10751503-how-do-you-log-in-to-your-tradelocker-account), pero este bot no está hecho para esas plataformas.
 
 ### Otras firmas en las que casi todo se paga al aprobar
 
@@ -178,7 +208,7 @@ Comprobadas en [ftmo.com](https://ftmo.com/en/trading-objectives/) el 24 y 25/12
 - **Otra firma**: usa **Personalizada** y copia los valores de su web.
 - FTMO puede denegar la cuenta si muchos usan el mismo EA.
 
-Con `InpRiesgo` en 0, el bot elige el riesgo: 2% en el examen de E8 Pro, 1,5% en la fondeada y en el examen gratis de BrightFunded, y 1% en lo demás. E8 [recomienda de 1% a 1,5%](https://help.e8markets.com/en/articles/9796251-which-trading-strategies-can-i-use-martingale-rrr-position-sizing), pero dice que es solo una recomendación. Si prefieres respetarla, pon `InpRiesgo` en 1,5. En el examen se para al perder un 2,2% en el día; el límite de E8 es el 2,5%. No llega a arriesgar todo el límite diario en una operación, que E8 sí [puede restringir](https://help.e8markets.com/en/articles/6929927-trading-policies-and-prohibited-trading-strategies). No lo uses en otros índices: se mueven con el Nasdaq y el riesgo se suma.
+Con `InpRiesgo` en 0, el bot elige el riesgo: 2% en el examen de E8 Pro, 1,5% en su fondeada, 2,5% en el examen gratis de BrightFunded (1,5% si apagas `InpAgresiva`), y 1% en lo demás. E8 [recomienda de 1% a 1,5%](https://help.e8markets.com/en/articles/9796251-which-trading-strategies-can-i-use-martingale-rrr-position-sizing), pero dice que es solo una recomendación. Si prefieres respetarla, pon `InpRiesgo` en 1,5. En el examen se para al perder un 2,2% en el día; el límite de E8 es el 2,5%. No llega a arriesgar todo el límite diario en una operación, que E8 sí [puede restringir](https://help.e8markets.com/en/articles/6929927-trading-policies-and-prohibited-trading-strategies). No lo uses en otros índices: se mueven con el Nasdaq y el riesgo se suma.
 
 **Un salto brusco del precio puede pasar por encima del stop** y romper el límite de la firma. Ningún bot lo evita, y con el 2% queda menos margen: en 150 cuentas inventadas con saltos muy exagerados lo cruzaron 32, frente a 8 con el 1,5%. En las 22 roturas que pude repetir con precios reales de 5 minutos no pasó ninguna vez. **De noche también puede pasar:** desde agosto de 2024 hubo 5 saltos en el Nasdaq y 11 en el oro lo bastante grandes para cruzar el límite diario si pillan el precio junto al stop.
 

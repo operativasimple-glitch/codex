@@ -6,7 +6,7 @@
 //| martingala, sin grid, siempre con stop.                          |
 //+------------------------------------------------------------------+
 #property copyright "Tres Niveles"
-#property version   "4.10"
+#property version   "4.11"
 #property description "Ponlo en dos gráficos: Nasdaq y oro. Reglas de prop firm. Prueba siempre en demo antes."
 
 #include <Trade\Trade.mqh>
@@ -48,6 +48,7 @@ input double      InpTopeDia         = 0;     // Parar el día al ganar este % (
 input bool        InpCerrarNoticias  = false; // Cerrar posiciones antes de noticias
 input group "=== Frenos propios (saltan antes que los de la firma) ==="
 input double      InpRiesgo          = 0;     // Riesgo por operación, % del balance inicial (0 = el recomendado para la cuenta)
+input bool        InpAgresiva        = true;  // Solo el examen gratis de BrightFunded: ir rápido, 2,5% por operación (false = 1,5%)
 input double      InpFrenoDiario     = 0;     // Parar el día al perder este % (0 = el recomendado)
 input double      InpFrenoTotal      = 8.0;   // Parar del todo al perder este %
 input int         InpMaxOpsDia       = 3;     // Máximo de operaciones al día
@@ -508,7 +509,7 @@ datetime gNocheProximo=0;
 int OnInit()
   {
    CargarReglas();
-   if(PeriodSeconds(InpMarco)>3600 || InpRiesgo<0.0 || gR.riesgo>2.0 ||
+   if(PeriodSeconds(InpMarco)>3600 || InpRiesgo<0.0 || gR.riesgo>(ExamenRapido() ? 2.5 : 2.0) ||
       gR.diaria<=0.0 || gR.total<=0.0 || InpFrenoDiario<0.0 || InpCobrar<0.0 || InpFrenoTotal<=0.0 ||
       InpHoraFin>InpHoraCierre || InpMinutoNoche<0 || InpMinutoNoche>29 || gR.horaReinicio<-1 || gR.horaReinicio>23)
      {
@@ -578,14 +579,21 @@ bool EsE8()
    return(InpCuenta==E8_PRO || InpCuenta==E8_PRO_FONDEADA || InpCuenta==E8_PRO_6 || InpCuenta==E8_PRO_6_FONDEADA);
   }
 
+//--- examen gratis de BrightFunded: no hay nada que perder y se puede ir más deprisa
+bool ExamenRapido()
+  {
+   return(InpCuenta==BRIGHT_GRATIS && InpAgresiva);
+  }
+
 void CargarReglas()
   {
    CargarFirma();
-   //--- en el examen de E8 el freno sube un poco para que quepa el 2% por operación; el límite es el 2,5%
+   //--- en el examen de E8 el freno sube un poco para que quepa el 2% por operación; el límite es el 2,5%.
+   //--- En el examen gratis rápido sube al 2,7% (límite 3%): cabe una pérdida al día, ninguna más
    if(InpFrenoDiario>0.0)
       gR.freno=MathMin(InpFrenoDiario,0.9*gR.diaria);
    else
-      gR.freno=(EsE8() && gR.objetivo>0.0 ? 2.2 : MathMin(2.0,0.8*gR.diaria));
+      gR.freno=(EsE8() && gR.objetivo>0.0 ? 2.2 : (ExamenRapido() ? 0.9*gR.diaria : MathMin(2.0,0.8*gR.diaria)));
   }
 
 void CargarFirma()
@@ -666,7 +674,7 @@ void CargarFirma()
       gR.diasMin=(gR.objetivo>0.0 ? 5 : 0);
       gR.dosHoras=false;
       if(InpRiesgo<=0.0)
-         gR.riesgo=(gR.objetivo>0.0 ? 1.5 : 1.0);
+         gR.riesgo=(gR.objetivo>0.0 ? (InpAgresiva ? 2.5 : 1.5) : 1.0);
      }
    if(InpCuenta==THE5ERS_FASE1 || InpCuenta==THE5ERS_FASE2 || InpCuenta==THE5ERS_PRO)
      {
