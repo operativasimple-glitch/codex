@@ -1,0 +1,68 @@
+"""Baja los precios del dia y escribe datos.json para el terminal. Uso: python3 actualizar.py (sin instalar nada).
+Se ejecuta despues de las 16:00 de Nueva York; antes, la ultima sesion completa es la del dia anterior."""
+import json,math,time,urllib.parse,urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date,datetime,timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+NY=ZoneInfo('America/New_York'); AHORA=datetime.now(NY)
+LISTA=[('IWM','IWM','Russell 2000'),('DIA','DIA','Dow Jones'),('QQQ','QQQ','Nasdaq 100'),('SPY','SPY','S&P 500'),('GC=F','ORO','Oro'),('CL=F','WTI','Petróleo'),('EURUSD=X','EUR/USD','Euro frente al dólar'),('BTC-USD','BTC','Bitcoin'),('^VIX','VIX','Miedo del mercado'),('^TNX','BONO 10A','Interés de EE. UU., %')]
+FESTIVOS={date(2026,12,25):'Navidad',date(2027,1,1):'Año Nuevo',date(2027,1,18):'Martin Luther King',date(2027,2,15):'Día de los Presidentes',date(2027,3,26):'Viernes Santo',date(2027,5,31):'Memorial Day',date(2027,6,18):'Juneteenth',date(2027,7,5):'Independencia',date(2027,9,6):'Día del Trabajo',date(2027,11,25):'Acción de Gracias',date(2027,12,24):'Navidad'}
+# bls.gov/schedule/2027, leido el 25/12/2026; todo a las 8:30 de Nueva York
+DATOS={date(2027,1,8):'Empleo',date(2027,1,13):'IPC',date(2027,1,14):'IPP',date(2027,2,5):'Empleo',date(2027,2,11):'IPC',date(2027,2,12):'IPP',date(2027,3,5):'Empleo',date(2027,3,10):'IPC',date(2027,3,12):'IPP',date(2027,4,2):'Empleo',date(2027,4,13):'IPC',date(2027,4,14):'IPP'}
+def baja(s,i='1d',dias=460):
+    u=f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(s)}?interval={i}&period1={int(time.time())-dias*86400}&period2={int(time.time())}"
+    for k in range(3):
+        try: x=json.load(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=40))['chart']['result'][0]; break
+        except OSError:
+            if k==2: raise
+            time.sleep(2+3*k)
+    q=x['indicators']['quote'][0]; z=ZoneInfo(x['meta'].get('exchangeTimezoneName') or 'America/New_York')
+    return [(datetime.fromtimestamp(t,z),o,h,l,c) for t,o,h,l,c in zip(x['timestamp'],q['open'],q['high'],q['low'],q['close']) if None not in(o,h,l,c)]
+def hecha(d): return d<AHORA.date() or (d==AHORA.date() and AHORA.hour*60+AHORA.minute>=16*60+5)
+def diario(s): v={x[0].date():x for x in baja(s)}; return [v[d] for d in sorted(v) if hecha(d)]
+def pos(x): return (x[4]-x[3])/(x[2]-x[3]) if x[2]>x[3] else .5
+def rsi2(v):
+    u=w=0.
+    for a,b in zip(v,v[1:]): d=b[4]-a[4]; u=(u+max(d,0))/2; w=(w+max(-d,0))/2
+    return 100*u/(u+w) if u+w else 50.
+def bolsa(d): return d.weekday()<5 and d not in FESTIVOS
+def sigue(d):
+    d+=timedelta(1)
+    while not bolsa(d): d+=timedelta(1)
+    return d
+def entrada(d):
+    """Noche que sigue a la sesion d: cuando se entra, cuando se cierra y si no se debe entrar"""
+    f=next((x for x in(d+timedelta(k) for k in range(1,4)) if x in FESTIVOS),None) if sigue(d)-d>timedelta(1) else None
+    if f: return dict(no=f'Antes de un festivo ({FESTIVOS[f]}) no se entra.')
+    e=d if d.weekday()<4 else d+timedelta(2); c=sigue(d); return dict(entra=e.isoformat(),cierra=c.isoformat(),hora='08:15' if c in DATOS else '09:25',dato=DATOS.get(c,''))
+def historial(iwm,dia,n=30):
+    """Que habria pasado cada noche con 1 micro, saldo 0 y los limites de la regla (+100 / -100), en futuros reales de una hora"""
+    H={k:[x for x in baja(s,'1h',200)] for k,s in(('M2K','RTY=F'),('MYM','YM=F'))}; V={'M2K':5,'MYM':.5}; D={x[0].date():x for x in dia}; out=[]
+    for x in iwm:
+        d=x[0].date(); k='M2K' if pos(x)<.3-1e-9 else 'MYM' if d in D and pos(D[d])<.3-1e-9 else None; e=entrada(d)
+        if not k or 'no' in e: continue
+        a=datetime.fromisoformat(e['entra']+'T18:00').replace(tzinfo=NY); b=datetime.fromisoformat(e['cierra']+'T'+('08:00' if e['dato'] else '09:00')).replace(tzinfo=NY); v=[y for y in H[k] if a<=y[0]<b]
+        if not v or v[0][0]-a>timedelta(hours=2) or b>AHORA: continue
+        r=None
+        for _,o,h,l,c in v:
+            if (l-v[0][1])*V[k]-2.22<=-98: r=-100; break
+            if (h-v[0][1])*V[k]-2.22>=100: r=100; break
+        out.append(dict(f=d.isoformat(),k=k,r=r if r is not None else round((v[-1][4]-v[0][1])*V[k]-2.22,1)))
+    return out[-n:]
+def main():
+    with ThreadPoolExecutor(5) as ex: P=dict(zip([s for s,_,_ in LISTA],ex.map(diario,[s for s,_,_ in LISTA])))
+    i=P['IWM'][-1]; ses=i[0].date(); d=next((x for x in P['DIA'] if x[0].date()==ses),None)
+    if d is None: raise SystemExit('DIA no tiene la sesion '+str(ses))
+    pi,pd=pos(i),pos(d); k='M2K' if pi<.3-1e-9 else 'MYM' if pd<.3-1e-9 else ''
+    q=P['QQQ'][-1]; g=P['GC=F'][-1]
+    M=[]
+    for s,a,n in LISTA:
+        v=P[s]; c=[x[4] for x in v]; M.append(dict(s=a,n=n,c=c[-1],v=(c[-1]/c[-2]-1)*100,h=v[-1][2],l=v[-1][3],p=round(pos(v[-1]),4),m=round((c[-1]/(sum(c[-200:])/len(c[-200:]))-1)*100,1),d=v[-1][0].date().isoformat(),y=[float(f'{x:.6g}') for x in c[-60:]]))
+    J=dict(sesion=ses.isoformat(),hecho=AHORA.strftime('%Y-%m-%dT%H:%M'),proxima=sigue(ses).isoformat(),senal=k,noche=entrada(ses),
+        bot=[dict(n='Nasdaq',s=pos(q)<.3 or rsi2(P['QQQ'])<30,p=round(pos(q),3),r=round(rsi2(P['QQQ']))),dict(n='Oro',s=pos(g)<.3 or rsi2(P['GC=F'])<30,p=round(pos(g),3),r=round(rsi2(P['GC=F'])))],
+        mercados=M,historial=historial(P['IWM'][-140:],P['DIA'][-140:]),
+        agenda=sorted([dict(f=x.isoformat(),n=n,t='dato') for x,n in DATOS.items() if x>ses]+[dict(f=x.isoformat(),n=n,t='festivo') for x,n in FESTIVOS.items() if x>ses],key=lambda e:e['f'])[:9])
+    if any(isinstance(x,float) and not math.isfinite(x) for m in M for x in m.values()): raise SystemExit('Hay un precio que no es un numero')
+    Path(__file__).with_name('datos.json').write_text(json.dumps(J,ensure_ascii=False,separators=(',',':')),encoding='utf-8'); print(ses,'senal:',k or 'ninguna',f'IWM {pi:.0%} DIA {pd:.0%}',J['noche'],'| bot:',J['bot'],'| noches:',len(J['historial']),'suma',round(sum(x['r'] for x in J['historial'])),'ganadas',sum(x['r']>0 for x in J['historial']))
+if __name__=='__main__': main()
