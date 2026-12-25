@@ -53,7 +53,7 @@ Comprobadas en [ftmo.com](https://ftmo.com/en/trading-objectives/) el 24 y 25/12
 | Días mínimos | 4 | no hay | no hay | Los cuenta en el panel |
 | Mejor día | sin límite | ≤ 50% del beneficio | ≤ 30% del beneficio | Corta el día al ganar 3% (Instant: 1,5%) |
 | Primer pago | 14 días tras la 1ª operación | igual | igual | |
-| Parte para ti | 80% | 90% | 90% | |
+| Parte para ti | 80% (dato de terceros) | 90% | 90% | |
 | Precio de 100.000 | 540 €, se devuelve con el 1er pago | 499 € | 2.999 € | |
 | Noticias (cuenta fondeada) | ± 2 min | ± 2 min | sin confirmar | No entra ± 5 min; en fondeada e Instant cierra antes |
 | Abrir < 2 h antes de un cierre largo | prohibido | prohibido | prohibido | No entra |
