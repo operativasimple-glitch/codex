@@ -88,6 +88,22 @@ El número bajo supone que la rotura no tiene ventaja; el alto, que rinde como e
 
 **Si vives en EE. UU., nada de esto sirve con el bot:** ni [E8](https://help.e8markets.com/en/articles/9799834-available-trading-platforms) ni [BrightFunded](https://help.brightfunded.com/en/articles/10855521-what-trading-platform-does-brightfunded-offer) dan MT5 allí. BrightFunded tampoco en Emiratos.
 
+### Otras firmas en las que casi todo se paga al aprobar
+
+Reglas leídas en sus webs el 25/12/2026. El bot **todavía no** trae estas cuentas.
+
+| | Pagas hoy | Pagas si apruebas | Cobra en 60 días | En 12 meses | Primer cobro | Pega principal |
+|---|---|---|---|---|---|---|
+| [PropFunding 4.000](https://docs.propfunding.com/start-here/quick-start-guide) | **0 $**, dos intentos | 20 $ | 8% | 35% | unos 80 $ | En el examen solo deja divisas: ni Nasdaq ni oro |
+| [ForRealFunding 5.000](https://forrealfunding.com/pay-after-you-pass) | 10 $ | 68 $ | 31% a 47% | 56% a 81% | unos 170 $ | Firma nueva; opiniones enfrentadas |
+| [Atmos Nova 10.000](https://help.atmosfunded.com/en/articles/13959447-nova-challenge) | 5 $ | 79 $ | 12% a 22% | 38% a 65% | unos 325 $ | Quejas de cobros denegados |
+
+El simulador de esta tabla sale entre 1 y 4 puntos más optimista que el de arriba. Sin ninguna ventaja: ForRealFunding 21% y 39%; Atmos 7% y 24%. La cifra de PropFunding ya supone que no hay ventaja, porque no he encontrado ninguna estrategia de divisas que la tenga; sale de sus límites (10% fijo, dos intentos).
+
+- **PropFunding** abrió hace unos meses. Según [sus estadísticas](https://propfunding.com/stats), de 8.527 cuentas gratis han aprobado 108 y ha pagado **398 $ en total**. No acepta residentes en EE. UU. No publica ninguna prohibición de los bots, pero sus condiciones los someten a su política: pregunta antes. El primer cobro es a los 14 días, desde un 2%.
+- **ForRealFunding** acepta bots por escrito y dice admitir todos los países. El examen es de solo un 4%, con un 15% de pérdida máxima fija; la fondeada baja al 6% y al 3% diario, y el primer cobro llega a los 30 días. En la fondeada no se puede abrir ni cerrar a menos de 10 minutos de una noticia importante. En total son 78 $, más que la E8 de 5.000.
+- **Atmos** acepta bots, pero en la fondeada no deja arriesgar más del 1% al día por símbolo, pide 7 días con al menos un 0,5% de ganancia, y hay usuarios que cuentan que les cerraron la cuenta por esa regla. Alrededor de un tercio de sus reseñas en Trustpilot son de una estrella.
+
 **Descartada por lenta:** The5ers High Stakes de 2.500 cuesta 19 $, pero pide un 10% y luego un 5%: de 1% a 5% de probabilidad en 60 días.
 
 ## Qué firma elegir
@@ -287,6 +303,9 @@ Según el bróker habrá más o menos años.
 
 ### Lo que probé y descarté
 
+- **Power of Three y Judas Swing.** Reglas fijadas antes de ver los resultados: rango de Asia (20:00 a 00:00 de Nueva York), barrido entre las 2:00 y las 5:00 y cierre de una hora otra vez dentro; o rango de 2:00 a 8:00 y barrido entre las 8:00 y las 11:00. Stop tras el extremo; salida a 2R, en el otro lado del rango o a las 16:00; con y sin tendencia de 5 días. Desde el 20/1/2025, en euro, libra, oro y Nasdaq: **pierde 0,06R por operación en Londres (933) y 0,13R en Nueva York (1.003)** con salida a 2R. De 48 combinaciones, 35 pierden y ninguna gana de forma significativa. El euro en Londres parecía ganar (+0,10R), pero en 8 pares que no había mirado pierde en los 8. Con velas de 5 minutos, en 8 semanas, tampoco gana. Un [estudio con 18 años de oro](https://www.mql5.com/en/blogs/post/778873) llega a lo mismo: acierta el 50%. En la cuenta gratis de BrightFunded cobraría un 5% en un año operando los cuatro mercados, frente al 16% a 45% del bot actual.
+- **Lo contrario: seguir la rotura de Londres.** El yen parecía ganar (+0,15R), pero en 8 pares nuevos pierde 0,06R.
+- **Estrategias diarias de divisas** en 12 pares desde 2003: tendencia de 20 y 120 días, máximos de 55 días y dos de reversión. Ninguna gana de forma significativa.
 - **Filtros para la rotura** (VIX, hueco de apertura, día de la semana, tendencia, día anterior). Ninguno aguanta en todas las épocas.
 - **Comprar todas las noches**, sin mirar la señal. No gana nada.
 - **Arriesgar más en las noches con señal más fuerte**, o mirar también el S&P 500, el Dow y el Russell. No mejora.
