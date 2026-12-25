@@ -25,6 +25,7 @@ inline string operator+(const char *a, const string &b) { return string(a) + b; 
 template <class T> struct MArr { std::vector<T> v; T &operator[](long i) { return v.at(i); } const T &operator[](long i) const { return v.at(i); } };
 template <class T> int ArraySize(const MArr<T> &a) { return (int)a.v.size(); }
 template <class T> int ArrayResize(MArr<T> &a, long n) { a.v.resize(n); return (int)n; }
+template <class T, size_t N, class U> void ArrayInitialize(T (&a)[N], U x) { std::fill(a, a + N, (T)x); }
 template <class T, class U> void ArrayInitialize(MArr<T> &a, U x) { std::fill(a.v.begin(), a.v.end(), (T)x); }
 template <class T> void ArraySetAsSeries(const MArr<T> &, bool) {}
 template <class T> void ZeroMemory(T &x) { memset((void *)&x, 0, sizeof x); }

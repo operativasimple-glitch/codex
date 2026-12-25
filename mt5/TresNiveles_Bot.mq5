@@ -1,13 +1,13 @@
 ﻿//+------------------------------------------------------------------+
 //| TresNiveles_Bot.mq5                                              |
-//| Opera el rechazo de tres niveles diarios (apertura y ±1 sigma)   |
-//| con sesgo direccional y un control de riesgo para cuentas de     |
-//| prop firm: pérdida diaria, pérdida máxima, objetivo, noticias y  |
+//| Dos estrategias: rotura de la banda de ruido de Nueva York (por  |
+//| defecto) o rebote en tres niveles diarios. Control de riesgo     |
+//| para prop firm: pérdida diaria y máxima, objetivo, noticias y    |
 //| cierre diario. Sin martingala, sin grid, siempre con stop.       |
 //+------------------------------------------------------------------+
 #property copyright "Tres Niveles"
-#property version   "1.00"
-#property description "Rechazo en L1/L2/L3 con sesgo y reglas de prop firm. Prueba siempre en demo antes."
+#property version   "2.00"
+#property description "Rotura o rebote con reglas de prop firm. Prueba siempre en demo antes."
 
 #include <Trade\Trade.mqh>
 
@@ -17,11 +17,13 @@ enum ENUM_CUENTA
    FTMO_2STEP_FASE2,     // FTMO 2-Step - Fase 2 (objetivo 5%, diaria 5%, total 10%)
    FTMO_2STEP_FONDEADA,  // FTMO 2-Step - Fondeada (sin objetivo, cierra antes de noticias)
    FTMO_1STEP,           // FTMO 1-Step (objetivo 10%, diaria 3%, total 10% móvil)
-   PERSONALIZADA         // Otra firma: usar los valores de "Personalizada"
+   PERSONALIZADA,        // Otra firma: usar los valores de "Personalizada"
+   FTMO_1STEP_FONDEADA,  // FTMO 1-Step - Fondeada (sin objetivo, diaria 3%, total 10% móvil)
+   FTMO_INSTANT          // FTMO Instant (sin objetivo, diaria 3%, total 10% móvil al momento)
   };
 
 input group "=== Prop firm ==="
-input ENUM_CUENTA InpCuenta          = FTMO_2STEP_FASE1; // Tipo de cuenta
+input ENUM_CUENTA InpCuenta          = FTMO_1STEP; // Tipo de cuenta
 input double      InpBalanceInicial  = 0;     // Balance inicial (0 = detectarlo del historial)
 input group "=== Personalizada (solo si la eliges arriba) ==="
 input double      InpObjetivo        = 8.0;   // Objetivo de beneficio % (0 = sin objetivo)
@@ -33,7 +35,7 @@ input int         InpHoraReinicio    = 0;     // Hora del servidor en que se rei
 input double      InpTopeDia         = 0;     // Parar el día al ganar este % (0 = no)
 input bool        InpCerrarNoticias  = false; // Cerrar posiciones antes de noticias
 input group "=== Frenos propios (saltan antes que los de la firma) ==="
-input double      InpRiesgo          = 0.5;   // Riesgo por operación, % del balance inicial
+input double      InpRiesgo          = 1.0;   // Riesgo por operación, % del balance inicial
 input double      InpFrenoDiario     = 2.0;   // Parar el día al perder este %
 input double      InpFrenoTotal      = 8.0;   // Parar del todo al perder este %
 input int         InpMaxOpsDia       = 3;     // Máximo de operaciones al día
@@ -47,7 +49,7 @@ input group "=== Ejecución ==="
 input ENUM_TIMEFRAMES InpMarco       = PERIOD_M5; // Marco temporal de la señal
 input int         InpHoraCierre      = 22;    // Hora de cierre diario (servidor)
 input int         InpMinutoCierre    = 45;    // Minuto de cierre diario
-input double      InpBreakEven       = 1.0;   // Mover el stop a la entrada al ganar X veces el riesgo (0 = no)
+input double      InpBreakEven       = 1.0;   // Solo rebote: stop a la entrada al ganar X veces el riesgo (0 = no)
 input double      InpMaxSpread       = 10.0;  // Spread máximo, % de la distancia al stop
 input double      InpComisionLote    = 0;     // Comisión ida y vuelta por lote (moneda de la cuenta)
 input int         InpDesviacion      = 30;    // Deslizamiento máximo (puntos)
@@ -56,6 +58,20 @@ input long        InpMagico          = 330011;// Número mágico
 //+------------------------------------------------------------------+
 //| >>> MOTOR DE NIVELES (bloque idéntico en el bot y el indicador)  |
 //+------------------------------------------------------------------+
+enum ENUM_ESTRATEGIA
+  {
+   ROTURA,               // Rotura: a favor del precio cuando sale de la banda de ruido
+   REBOTE                // Rebote: en contra, en L1, L2 y L3 (la primera versión)
+  };
+
+input group "=== Estrategia ==="
+input ENUM_ESTRATEGIA InpEstrategia = ROTURA; // Qué señales dar
+input group "=== Rotura ==="
+input int    InpHoraNY     = 16;    // Hora del servidor de la vela H1 en que abre Nueva York (FTMO: 16)
+input int    InpDiasRuido  = 14;    // Días para medir la banda de ruido
+input double InpMultRuido  = 1.0;   // Ancho de la banda (en ruido medio)
+input double InpMinSLRot   = 0.35;  // Stop mínimo (en sigmas)
+input double InpMaxSLRot   = 1.0;   // Stop máximo (en sigmas)
 input group "=== Niveles ==="
 input int    InpDiasSigma  = 20;    // Días para medir la volatilidad (sigma)
 input double InpMultSigma  = 1.0;   // Distancia de L1 y L2 a la apertura (en sigmas)
@@ -64,7 +80,7 @@ input group "=== Sesgo direccional ==="
 input bool   InpUsarSesgo  = true;  // Operar solo a favor del sesgo del nivel
 input int    InpEmaD1      = 20;    // EMA de tendencia en D1
 input int    InpEmaH1      = 100;   // EMA de tendencia en H1
-input group "=== Señal de rechazo ==="
+input group "=== Rebote ==="
 input bool   InpOperarL1   = true;  // Dar señales en L1 (apertura + sigma)
 input bool   InpOperarL2   = true;  // Dar señales en L2 (apertura - sigma)
 input bool   InpOperarL3   = true;  // Dar señales en L3 (apertura, valor justo)
@@ -74,6 +90,9 @@ input double InpColchonSL  = 0.10;  // Colchón del stop más allá de la zona (
 input double InpMinRR      = 1.0;   // Beneficio/riesgo mínimo
 input int    InpHoraInicio = 3;     // Primera hora para entrar (hora del servidor)
 input int    InpHoraFin    = 21;    // No entrar desde esta hora (hora del servidor)
+
+#define HORAS_ROTURA 4          // se decide al cierre de las 4 horas que siguen a la de apertura
+#define SENAL_ROTURA 4          // valor de SSenal.nivel para la rotura
 
 struct SDia
   {
@@ -88,14 +107,20 @@ struct SDia
    double            estAlza;    // máximo recorrido del día por encima de L3
    double            estBaja;    // máximo recorrido del día por debajo de L3
    int               usadas[4];  // señales ya dadas en cada nivel (índices 1..3)
+   bool              rotValida;  // hay historial suficiente para la rotura
+   bool              rotUsada;   // ya hubo rotura hoy
+   double            apNY;       // precio de apertura de Nueva York (0 = aún no)
+   double            cierreNY;   // cierre de Nueva York del día anterior
+   double            sigmaNY;    // volatilidad diaria de cierre a cierre, en tanto por uno
+   double            ruido[HORAS_ROTURA];  // distancia media a la apertura a cada hora
   };
 
 struct SSenal
   {
-   int               nivel;      // 1, 2 o 3 (0 = no hay señal)
+   int               nivel;      // 1, 2 o 3; SENAL_ROTURA; 0 = no hay señal
    int               dir;        // +1 compra, -1 venta
    double            sl;
-   double            tp;
+   double            tp;         // 0 = sin objetivo, sale por hora
    int               sesgo;
   };
 
@@ -109,6 +134,91 @@ double EmaFinal(const double &c[],const int n,const int periodo)
    for(int i=1; i<n; i++)
       e+=k*(c[i]-e);
    return(e);
+  }
+
+//--- Festivos de EE. UU. y sesiones que acaban a mediodía: ese día no se dan señales
+bool FestivoUSA(const datetime t)
+  {
+   MqlDateTime f;
+   TimeToStruct(t,f);
+   int m=f.mon,d=f.day,w=f.day_of_week,n=(d-1)/7+1;
+   if(w==1 && ((n==3 && (m==1 || m==2)) || (m==5 && d>=25) || (m==9 && n==1)))
+      return(true);              // Luther King, Presidentes, Memorial y Labor Day
+   if(m==11 && ((w==4 && n==4) || (w==5 && d>=23 && d<=29)))
+      return(true);              // Acción de Gracias y el viernes siguiente
+   if(m==12 && (d==24 || d==25 || (d==26 && w==1)))
+      return(true);
+   if(m==1 && (d==1 || (d==2 && w==1)))
+      return(true);
+   if(m==6 && (d==19 || (d==20 && w==1) || (d==18 && w==5)))
+      return(true);
+   return(m==7 && (d==3 || d==4 || (d==5 && w==1)));
+  }
+
+//--- Banda de ruido con los días anteriores: cuánto se aleja el precio, de media, de la
+//--- apertura de Nueva York a cada hora. Solo usa velas H1 de días ya cerrados.
+bool PrepararRotura(const string sym,SDia &d)
+  {
+   d.rotValida=false;
+   d.rotUsada=false;
+   d.apNY=0.0;
+   int s=iBarShift(sym,PERIOD_H1,d.inicio,false);
+   int dias=(int)MathMax(InpDiasRuido,21);
+   MqlRates r[];
+   int n=(s<0 ? -1 : CopyRates(sym,PERIOD_H1,s,(dias+15)*24,r));
+   if(n<=0 || InpDiasRuido<2 || InpHoraNY<0 || InpHoraNY+6>23)
+      return(false);
+   double suma[HORAS_ROTURA],cierres[21];
+   ArrayInitialize(suma,0.0);
+   int validos=0,i=n-1;
+   while(i>=0 && r[i].time>=d.inicio)
+      i--;
+   while(i>=0 && validos<dias)
+     {
+      //--- un día completo, de la última vela a la primera
+      long dia=(long)r[i].time/86400;
+      double ap=0.0,fin=0.0,c[HORAS_ROTURA];
+      ArrayInitialize(c,0.0);
+      for(; i>=0 && (long)r[i].time/86400==dia; i--)
+        {
+         int h=(int)((long)r[i].time%86400/3600)-InpHoraNY;
+         if(h==0)
+            ap=r[i].open;
+         if(h==6)
+            fin=r[i].close;
+         if(h>=1 && h<=HORAS_ROTURA)
+            c[h-1]=r[i].close;
+        }
+      bool completo=(ap>0.0 && fin>0.0);
+      for(int k=0; k<HORAS_ROTURA; k++)
+         completo=(completo && c[k]>0.0);
+      if(!completo)
+         continue;                 // festivo, media sesión o hueco en el historial
+      if(validos<InpDiasRuido)
+         for(int k=0; k<HORAS_ROTURA; k++)
+            suma[k]+=MathAbs(c[k]/ap-1.0);
+      if(validos<21)
+         cierres[validos]=fin;
+      validos++;
+     }
+   if(validos<dias)
+      return(false);
+   double s1=0.0,s2=0.0;
+   for(int k=0; k<20; k++)
+     {
+      double x=cierres[k]/cierres[k+1]-1.0;
+      s1+=x;
+      s2+=x*x;
+     }
+   double varianza=(s2-s1*s1/20.0)/19.0;
+   if(varianza<=0.0)
+      return(false);
+   for(int k=0; k<HORAS_ROTURA; k++)
+      d.ruido[k]=suma[k]/InpDiasRuido;
+   d.cierreNY=cierres[0];
+   d.sigmaNY=MathSqrt(varianza);
+   d.rotValida=true;
+   return(true);
   }
 
 //--- Niveles de un día usando SOLO velas D1 ya cerradas (no repinta)
@@ -158,6 +268,7 @@ bool PrepararDia(const string sym,const int shiftD1,SDia &d)
    d.estBaja=0.0;
    for(int k=0; k<4; k++)
       d.usadas[k]=0;
+   PrepararRotura(sym,d);
    d.valido=true;
    return(true);
   }
@@ -198,6 +309,65 @@ string TextoSesgo(const int p)
    return("Bajista");
   }
 
+string NombreSenal(const int nivel)
+  {
+   return(nivel==SENAL_ROTURA ? "Rotura" : "L"+IntegerToString(nivel));
+  }
+
+//--- Techo y suelo de la banda en la hora k (0 = la que sigue a la de apertura)
+bool BandaRotura(const SDia &d,const int k,double &techo,double &suelo)
+  {
+   techo=0.0;
+   suelo=0.0;
+   if(!d.rotValida || d.apNY<=0.0 || k<0 || k>=HORAS_ROTURA)
+      return(false);
+   techo=MathMax(d.apNY,d.cierreNY)*(1.0+InpMultRuido*d.ruido[k]);
+   suelo=MathMin(d.apNY,d.cierreNY)*(1.0-InpMultRuido*d.ruido[k]);
+   return(true);
+  }
+
+string TextoRotura(const SDia &d,const datetime ahora)
+  {
+   if(FestivoUSA(ahora))
+      return("Festivo en EE. UU.: hoy no se opera");
+   if(!d.rotValida)
+      return("Falta historial H1 para la banda de ruido");
+   if(d.rotUsada)
+      return("Rotura de hoy: ya dada");
+   int h=(int)((long)ahora%86400/3600)-InpHoraNY;
+   if(h>HORAS_ROTURA)
+      return("Hoy ya no hay más entradas");
+   if(d.apNY<=0.0)
+      return("Esperando a la apertura de Nueva York");
+   double techo,suelo;
+   if(!BandaRotura(d,(int)MathMax(h-1,0),techo,suelo))
+      return("Sin banda");
+   return("Compra si la hora cierra sobre "+DoubleToString(techo,_Digits)+"; venta si cierra bajo "+DoubleToString(suelo,_Digits));
+  }
+
+//--- Primera hora del día que cierra fuera de la banda: se entra a favor
+bool ProcesarRotura(const int segundos,SDia &d,const MqlRates &b,SSenal &s)
+  {
+   int h=(int)((long)b.time%86400/3600)-InpHoraNY;
+   if(h==0 && d.apNY<=0.0)
+      d.apNY=b.open;
+   double techo,suelo;
+   if(d.rotUsada || ((long)b.time+segundos)%3600!=0 || !BandaRotura(d,h-1,techo,suelo))
+      return(false);
+   int dir=(b.close>techo ? 1 : (b.close<suelo ? -1 : 0));
+   if(dir==0)
+      return(false);
+   d.rotUsada=true;
+   double sg=d.sigmaNY*d.apNY;
+   double dist=MathMax(InpMinSLRot*sg,MathMin(InpMaxSLRot*sg,MathAbs(b.close-d.apNY)));
+   s.nivel=SENAL_ROTURA;
+   s.dir=dir;
+   s.sl=b.close-dir*dist;
+   s.tp=0.0;
+   s.sesgo=2*dir;
+   return(true);
+  }
+
 //--- Analiza UNA vela cerrada. Hay que pasarlas en orden desde el inicio del día.
 bool ProcesarVela(const string sym,const int segundos,SDia &d,const MqlRates &b,SSenal &s)
   {
@@ -206,8 +376,10 @@ bool ProcesarVela(const string sym,const int segundos,SDia &d,const MqlRates &b,
    s.sl=0.0;
    s.tp=0.0;
    s.sesgo=0;
-   if(!d.valido)
+   if(!d.valido || FestivoUSA(b.time))
       return(false);
+   if(InpEstrategia==ROTURA)
+      return(ProcesarRotura(segundos,d,b,s));
    double alza=d.estAlza;        // recorrido ANTES de esta vela
    double baja=d.estBaja;
    d.estAlza=MathMax(d.estAlza,b.high-d.L3);
@@ -260,8 +432,9 @@ struct SReglas
    double            diaria;
    double            total;
    bool              movil;
+   bool              movilYa;      // sube con cada cierre, sin esperar al fin del día
    int               diasMin;
-   int               horaReinicio;
+   int               horaReinicio; // -1 = medianoche de Praga (FTMO)
    double            topeDia;
    bool              cerrarNoticias;
   };
@@ -304,7 +477,7 @@ int OnInit()
    CargarReglas();
    if(PeriodSeconds(InpMarco)>3600 || InpRiesgo<=0.0 || InpRiesgo>2.0 ||
       gR.diaria<=0.0 || gR.total<=0.0 || InpFrenoDiario<=0.0 || InpFrenoTotal<=0.0 ||
-      InpHoraFin>InpHoraCierre || gR.horaReinicio<0 || gR.horaReinicio>23)
+      InpHoraFin>InpHoraCierre || gR.horaReinicio<-1 || gR.horaReinicio>23)
      {
       Print("Tres Niveles: parámetros no válidos (marco <= H1, riesgo 0-2%, límites > 0, hora fin <= hora de cierre).");
       return(INIT_PARAMETERS_INCORRECT);
@@ -359,19 +532,19 @@ void CargarReglas()
    gR.diaria=InpPerdidaDiaria;
    gR.total=InpPerdidaTotal;
    gR.movil=InpTotalMovil;
+   gR.movilYa=false;
    gR.diasMin=InpDiasMinimos;
    gR.horaReinicio=InpHoraReinicio;
    gR.topeDia=InpTopeDia;
    gR.cerrarNoticias=InpCerrarNoticias;
    if(InpCuenta==PERSONALIZADA)
       return;
-   //--- FTMO: el día cambia a medianoche CE(S)T = 01:00 del servidor
    gR.objetivo=10.0;
    gR.diaria=5.0;
    gR.total=10.0;
    gR.movil=false;
    gR.diasMin=4;
-   gR.horaReinicio=1;
+   gR.horaReinicio=-1;
    gR.topeDia=0.0;
    gR.cerrarNoticias=false;
    if(InpCuenta==FTMO_2STEP_FASE2)
@@ -382,12 +555,22 @@ void CargarReglas()
       gR.diasMin=0;
       gR.cerrarNoticias=true;
      }
-   if(InpCuenta==FTMO_1STEP)
+   if(InpCuenta==FTMO_1STEP || InpCuenta==FTMO_1STEP_FONDEADA || InpCuenta==FTMO_INSTANT)
      {
       gR.diaria=3.0;
       gR.movil=true;
       gR.diasMin=0;
       gR.topeDia=3.0;             // regla del mejor día (máx. 50% del beneficio)
+     }
+   if(InpCuenta==FTMO_1STEP_FONDEADA || InpCuenta==FTMO_INSTANT)
+     {
+      gR.objetivo=0.0;
+      gR.cerrarNoticias=true;
+     }
+   if(InpCuenta==FTMO_INSTANT)
+     {
+      gR.movilYa=true;
+      gR.topeDia=1.5;             // aquí el mejor día no puede pasar del 30%
      }
   }
 
@@ -399,9 +582,24 @@ string Clave(const string nombre)
    return("TN_"+IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN))+"_"+nombre);
   }
 
+//--- El servidor de FTMO sigue el horario de verano de EE. UU. y la firma cuenta los días en
+//--- Praga: su medianoche es la 01:00 del servidor, y las 02:00 si solo EE. UU. está en verano
+//--- (del 2º domingo de marzo al último, y del último de octubre al 1º de noviembre)
+int HoraReinicio(const datetime t)
+  {
+   if(gR.horaReinicio>=0)
+      return(gR.horaReinicio);
+   MqlDateTime f;
+   TimeToStruct(t,f);
+   int domingo=f.day-f.day_of_week;                    // día del mes del último domingo pasado (u hoy)
+   bool soloUSA=(f.mon==3 && domingo>=8 && domingo<25) ||
+                (f.mon==10 && domingo>=25) || (f.mon==11 && domingo<1);
+   return(soloUSA ? 2 : 1);
+  }
+
 datetime InicioDiaFirma(const datetime t)
   {
-   long d=(long)gR.horaReinicio*3600;
+   long d=(long)HoraReinicio(t)*3600;
    return((datetime)(((long)t-d)/86400*86400+d));
   }
 
@@ -416,7 +614,7 @@ void ReconstruirCuenta()
    gC.opsHoy=0;
    gC.perdidasHoy=0;
 
-   double saldo=0.0,deposito=0.0,maximo=0.0,saldoInicioHoy=0.0;
+   double saldo=0.0,deposito=0.0,maximo=0.0,pico=0.0,saldoInicioHoy=0.0;
    bool hayOperaciones=false,hoyMarcado=false;
    datetime diaPrevio=0,ultimoDiaOperado=0;
    if(HistorySelect(0,ahora+86400))
@@ -446,6 +644,7 @@ void ReconstruirCuenta()
          double neto=HistoryDealGetDouble(tk,DEAL_PROFIT)+HistoryDealGetDouble(tk,DEAL_COMMISSION)+
                      HistoryDealGetDouble(tk,DEAL_SWAP)+HistoryDealGetDouble(tk,DEAL_FEE);
          saldo+=neto;
+         pico=MathMax(pico,saldo);
          if(tipo!=DEAL_TYPE_BUY && tipo!=DEAL_TYPE_SELL)
            {
             if(!hayOperaciones && tipo==DEAL_TYPE_BALANCE)
@@ -504,6 +703,8 @@ void ReconstruirCuenta()
      }
    gC.base=base;
    gC.maxCierre=MathMax(gC.inicial,MathMax(maximo,saldoInicioHoy));
+   if(gR.movilYa)
+      gC.maxCierre=MathMax(gC.maxCierre,MathMax(pico,balance));
   }
 
 //--- Suelos de equity. "propio" = freno del bot; si no, límite real de la firma
@@ -563,6 +764,8 @@ void Vigilar()
    double eq=AccountInfoDouble(ACCOUNT_EQUITY);
    if(eq<=0.0)
       return;
+   if(gR.movilYa)
+      gC.maxCierre=MathMax(gC.maxCierre,AccountInfoDouble(ACCOUNT_BALANCE));
    if(eq<=SueloTotal(true))
       Bloquear(BLOQ_PERDIDA,"freno de pérdida total alcanzado");
    else if(eq<=SueloDiario(true))
@@ -668,7 +871,7 @@ void Gestionar()
       CerrarPosiciones(false);
       return;
      }
-   if(InpBreakEven<=0.0)
+   if(InpBreakEven<=0.0 || InpEstrategia==ROTURA)
       return;
    double ent=PositionGetDouble(POSITION_PRICE_OPEN),sl=PositionGetDouble(POSITION_SL);
    double tp=PositionGetDouble(POSITION_TP),px=PositionGetDouble(POSITION_PRICE_CURRENT);
@@ -728,7 +931,7 @@ void ProcesarNuevasVelas()
 
 void Descartar(const SSenal &s,const string motivo)
   {
-   Print("Tres Niveles: señal L",s.nivel,(s.dir>0 ? " compra" : " venta")," descartada: ",motivo);
+   Print("Tres Niveles: señal ",NombreSenal(s.nivel),(s.dir>0 ? " compra" : " venta")," descartada: ",motivo);
   }
 
 void Entrar(const SSenal &s)
@@ -757,10 +960,10 @@ void Entrar(const SSenal &s)
    if(!SymbolInfoTick(_Symbol,q) || q.ask<=0.0 || q.bid<=0.0)
      { Descartar(s,"sin precio"); return; }
    double precio=(s.dir>0 ? q.ask : q.bid);
-   double sl=Ajustar(s.sl),tp=Ajustar(s.tp);
+   double sl=Ajustar(s.sl),tp=(s.tp>0.0 ? Ajustar(s.tp) : 0.0);
    double dSL=(precio-sl)*s.dir,dTP=(tp-precio)*s.dir;
    double minimo=SymbolInfoInteger(_Symbol,SYMBOL_TRADE_STOPS_LEVEL)*_Point+(q.ask-q.bid);
-   if(dSL<=minimo || dTP<=minimo)
+   if(dSL<=minimo || (tp>0.0 && dTP<=minimo))
      { Descartar(s,"stop u objetivo demasiado cerca"); return; }
    if(q.ask-q.bid>InpMaxSpread/100.0*dSL)
      { Descartar(s,"spread demasiado alto"); return; }
@@ -768,7 +971,7 @@ void Entrar(const SSenal &s)
    double lotes=CalcularLotes(s.dir,precio,sl);
    if(lotes<=0.0)
      { Descartar(s,"no cabe en el riesgo permitido"); return; }
-   string nota="3N L"+IntegerToString(s.nivel);
+   string nota="3N "+NombreSenal(s.nivel);
    bool ok=(s.dir>0 ? trade.Buy(lotes,_Symbol,precio,sl,tp,nota) : trade.Sell(lotes,_Symbol,precio,sl,tp,nota));
    uint rc=trade.ResultRetcode();
    if(!ok || (rc!=TRADE_RETCODE_DONE && rc!=TRADE_RETCODE_PLACED && rc!=TRADE_RETCODE_DONE_PARTIAL))
@@ -800,17 +1003,22 @@ double RiesgoAbierto()
    return(total);
   }
 
+//--- Dinero a arriesgar sin poder tocar el suelo. 0 = no cabe ni la cuarta parte de lo normal
+double RiesgoQueCabe(const double suelo,const double abierto)
+  {
+   double deseado=InpRiesgo/100.0*gC.inicial;
+   //--- 10% de reserva para deslizamiento
+   double riesgo=MathMin(deseado,(AccountInfoDouble(ACCOUNT_EQUITY)-abierto-suelo)/1.1);
+   return(riesgo<0.25*deseado ? 0.0 : riesgo);
+  }
+
 double CalcularLotes(const int dir,const double precio,const double sl)
   {
    double abierto=RiesgoAbierto();
    if(abierto<0.0)
       return(0.0);
-   double deseado=InpRiesgo/100.0*gC.inicial;
-   double suelo=MathMax(SueloDiario(true),SueloTotal(true));
-   //--- 10% de reserva para deslizamiento
-   double cabe=(AccountInfoDouble(ACCOUNT_EQUITY)-abierto-suelo)/1.1;
-   double riesgo=MathMin(deseado,cabe);
-   if(riesgo<0.25*deseado)
+   double riesgo=RiesgoQueCabe(MathMax(SueloDiario(true),SueloTotal(true)),abierto);
+   if(riesgo<=0.0)
       return(0.0);
    ENUM_ORDER_TYPE tipo=(dir>0 ? ORDER_TYPE_BUY : ORDER_TYPE_SELL);
    double g=0.0,margen=0.0;
@@ -919,7 +1127,14 @@ void Panel()
       return;
    gUltimoPanel=TimeCurrent();
    double eq=AccountInfoDouble(ACCOUNT_EQUITY),ini=MathMax(gC.inicial,1.0);
-   string t="TRES NIVELES  "+(gBloqueo==LIBRE ? "activo" : "PARADO: "+gMotivo)+"\n";
+   string estado="activo";
+   if(gBloqueo!=LIBRE)
+      estado="PARADO: "+gMotivo;
+   else if(AccountInfoDouble(ACCOUNT_BALANCE)<=0.0)
+      estado="SIN CUENTA: conecta tu cuenta en MetaTrader";
+   else if(PositionsTotal()==0 && RiesgoQueCabe(SueloTotal(true),0.0)<=0.0)
+      estado="SIN MARGEN: demasiado cerca del freno total, no abrirá más operaciones";
+   string t="TRES NIVELES  "+estado+"\n";
    t+=StringFormat("Hoy %+.2f%%   freno del bot en %.2f   límite de la firma en %.2f\n",
                    (eq-gC.base)/ini*100.0,SueloDiario(true),SueloDiario(false));
    t+=StringFormat("Total %+.2f%%   freno del bot en %.2f   límite de la firma en %.2f\n",
@@ -928,7 +1143,9 @@ void Panel()
       t+=StringFormat("Objetivo %.1f%%   ",gR.objetivo);
    t+=StringFormat("Días operados %d de %d   Operaciones hoy %d de %d\n",
                    gC.diasOperados,gR.diasMin,gC.opsHoy,InpMaxOpsDia);
-   if(gDia.valido)
+   if(gDia.valido && InpEstrategia==ROTURA)
+      t+=TextoRotura(gDia,TimeCurrent());
+   else if(gDia.valido)
      {
       int h1=TendenciaH1(_Symbol,TimeCurrent());
       for(int n=1; n<=3; n++)

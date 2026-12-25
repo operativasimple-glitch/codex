@@ -40,7 +40,9 @@ static const int CAL = 90 * 276 * 5 / 7;                                        
 static size_t arrancar(const std::vector<Bar> &v, size_t hasta = CAL) { size_t i = 0; for (; i < v.size() && (i < hasta || v[i].t / 86400 == v[i - 1].t / 86400); i++) barra(v[i], 300, false); OnInit(); return i; }
 static void posicion(int tipo, double vol, double sl, double tp, long magic) { double px = tipo ? W.bid : W.ask; ulong t = W.tk++; W.pos.push_back({t, magic, _Symbol, W.now, tipo, px, sl, tp, vol, "x"}); W.deals.push_back({W.tk++, W.now, tipo ? 1 : 0, 0, magic, 0, 0, px, vol, t, "x"}); }
 static std::map<std::string, double> porDefecto;
+static const double porDefectoRiesgo = InpRiesgo;
 static int escenarios() {
+  InpEstrategia = REBOTE; InpRiesgo = 0.5; InpCuenta = FTMO_2STEP_FASE1;
   auto base = azar(1, 130, 0.012, 4);
   { // 1. Estrés: muchos mercados inventados; nunca se cruza un límite de la firma
     int rotos = 0, tarde = 0, ops = 0, mo = 0, paradas = 0; double peor = 0;
@@ -84,12 +86,41 @@ static int escenarios() {
     InpCuenta = FTMO_1STEP; mundo(); arrancar(base); tick(W.now + 60, 20000, true); posicion(0, 10, 19000, 20200, 5); for (int k = 1; k < 210; k++) tick(W.now + 1, 20000 + k, true); double b = W.balance; ok(fabs(SueloTotal(false) - 90000) < 1, "1-Step: el suelo no sube durante el dia"); tick(gC.inicioDia + 86400 + 60, 20000, true); ok(b > 101500 && fabs(SueloTotal(false) - (b - 10000)) < 1, "1-Step: el suelo sube con el balance a cierre", StringFormat("(%.0f)", SueloTotal(false))); InpCuenta = FTMO_2STEP_FASE1;
     CargarReglas(); ok(gC.inicial == 100000, "detecta el balance inicial"); W.balance -= 1000; W.deals.push_back({W.tk++, W.now, DEAL_TYPE_BALANCE, 0, 0, -1000, 0, 0, 0, 0, ""}); W.gv.clear(); gC.inicioDia = 0; ReconstruirCuenta(); ok(gC.inicial == 100000 && fabs(gC.base - W.balance) < 1e-6, "un retiro no cuenta como perdida del dia"); }
   { mundo(); W.algo = false; correr(nullptr); ok(entradas() == 0, "con el trading automatico apagado no opera"); }
+  InpEstrategia = ROTURA; InpRiesgo = porDefectoRiesgo;
+  { // 10. Rotura: dirección, stop, una al día, horas y cierre
+    mundo(); correr(nullptr); int n = 0, mal = 0; std::map<long, int> pd; for (auto &d : W.deals) if (d.type < 2) { long s = d.t % 86400; if (d.entry == 0) { n++; pd[d.t / 86400]++; if (d.nota != "3N Rotura" || s < 18 * 3600 || s >= 21 * 3600 + 300 || s % 3600 >= 300) mal++; } else if (s >= 22 * 3600 + 45 * 60 + 300) mal++; } int mx = 0; for (auto &x : pd) mx = std::max(mx, x.second);
+    ok(n > 5 && !mal && mx == 1, "rotura: una al dia, entre 18:00 y 21:00 y cerrada el mismo dia", StringFormat("(%d operaciones)", n)); }
+  { // Día plano y salto conocido: el resultado se puede calcular a mano
+    double dist = 0; auto llano = [&](double salto, int hora, int dias = 60) { mundo(); dist = 0; std::vector<Bar> v; datetime d = 1704067200; for (int k = 0; k < dias; k++, d += 86400) { int w = (d / 86400 + 4) % 7; if (w == 0 || w == 6) continue; double alt = (k % 2 ? 1.004 : 0.996); for (int i = 12; i < 288; i++) { double p = 20000 * (i >= 204 ? alt : 1.0); v.push_back({d + i * 300, p, p + 1, p - 1, p}); } }
+      size_t i = arrancar(v, v.size()); (void)i; while (((d / 86400 + 4) % 7) % 6 == 0) d += 86400; for (int j = 12; j < 288; j++) { double p = j * 300 >= hora * 3600 ? 20000 * (1 + salto) : 20000; barra({d + j * 300, p, p + 1, p - 1, p}, 300, true); if (!dist && !W.pos.empty()) dist = fabs(W.pos[0].open - W.pos[0].sl); } };
+    auto prim = [&]() -> Deal * { for (auto &d : W.deals) if (d.type < 2 && d.entry == 0) return &d; return nullptr; };
+    llano(0.003, 18); bool a = prim(); llano(-0.003, 18); ok(!a && !prim(), "rotura: dentro de la banda (0,3% con ruido de 0,4%) no entra");
+    llano(0.006, 18); a = prim(); llano(-0.006, 18); ok(a != (prim() != nullptr), "rotura: el cierre anterior de Nueva York ensancha la banda solo por su lado");
+    llano(0.02, 18, 49); ok(!prim(), "rotura: en festivo de EE. UU. (19/2/2024) no entra");
+    llano(0.02, 18); Deal *e = prim(); ok(e && e->type == 0 && e->t % 86400 >= 19 * 3600 && e->t % 86400 < 19 * 3600 + 300, "rotura al alza: compra al cerrar la hora", e ? StringFormat("(%ld:%02ld)", (long)(e->t % 86400 / 3600), (long)(e->t % 3600 / 60)) : ""); ok(dist > 155 && dist < 175, "rotura: el stop queda a 1 sigma como maximo", StringFormat("(%.0f puntos)", dist)); ok(!enLog("descartada"), "rotura: una sola senal al dia");
+    llano(-0.02, 19); e = prim(); ok(e && e->type == 1, "rotura a la baja: vende"); llano(0.02, 21); ok(!prim(), "rotura despues de las 21:00: no entra"); }
+  { mundo(); double peor = 0; size_t k0 = 0; correr([&](size_t) { for (; k0 < W.deals.size(); k0++) { auto &d = W.deals[k0]; if (d.type < 2 && d.entry == 0) for (auto &p : W.pos) if (p.tk == d.pos) peor = std::max(peor, fabs(p.open - p.sl) * p.vol); } }); ok(peor > 600 && peor <= InpRiesgo * 1000 + 1, "rotura: riesgo dentro del configurado", StringFormat("(max %.0f de 100000)", peor)); }
+  { mundo(); correr(nullptr); std::string r = lista(); mundo(); correr([&](size_t i) { if (i % 37 == 0) { tick(base[i].t - 1, W.bid, true); OnDeinit(0); OnInit(); } }); ok(lista() == r && !r.empty(), "rotura: reiniciar MT5 cada 3 horas no cambia ninguna operacion"); }
+  { int rotos = 0, tarde = 0, ops = 0; double peor = 0; for (int k = 0; k < 3; k++) { InpCuenta = k == 0 ? FTMO_1STEP : k == 1 ? FTMO_INSTANT : FTMO_2STEP_FASE1; for (int s = 0; s < 14; s++) { mundo(); W.desliz = 1; auto v = azar(300 + s, 400, 0.008 + 0.001 * s, 3.0 + s % 3); size_t i = arrancar(v); for (; i < v.size(); i++) barra(v[i], 300, true); rotos += rotoFirma; tarde += abiertaTarde; ops += entradas(); peor = std::min(peor, peorDia); } } InpCuenta = FTMO_2STEP_FASE1;
+    ok(ops > 1000 && !rotos && !tarde, "rotura: 42 mercados sin cruzar limites (1-Step, Instant y 2-Step)", StringFormat("(%d operaciones, peor dia %.2f%%)", ops, peor)); }
+  InpEstrategia = REBOTE; InpRiesgo = 0.5;
+  { // 11. Festivos y medias sesiones de EE. UU.
+    auto f = [](const char *s) { int y, m, d; sscanf(s, "%d.%d.%d", &y, &m, &d); std::tm t{}; t.tm_year = y - 1900; t.tm_mon = m - 1; t.tm_mday = d; return (datetime)timegm(&t) + 15 * 3600; }; int mal = 0;
+    for (auto s : {"2025.1.20", "2025.2.17", "2025.5.26", "2025.6.19", "2025.7.3", "2025.7.4", "2025.9.1", "2025.11.27", "2025.11.28", "2025.12.24", "2025.12.25", "2026.1.1", "2026.1.19", "2026.2.16", "2026.5.25", "2026.6.19", "2026.7.3", "2026.9.7", "2026.11.26", "2026.11.27", "2026.12.24", "2027.7.5", "2027.12.24", "2028.1.17"}) if (!FestivoUSA(f(s))) { mal++; printf("   falta %s\n", s); }
+    for (auto s : {"2025.1.21", "2025.7.2", "2025.7.7", "2025.10.13", "2025.11.11", "2025.12.26", "2026.1.2", "2026.7.2", "2026.7.6", "2026.12.23", "2026.12.31"}) if (FestivoUSA(f(s))) { mal++; printf("   sobra %s\n", s); }
+    ok(!mal, "festivos y medias sesiones de EE. UU.");
+    // Reinicio diario de FTMO: medianoche de Praga = 01:00 del servidor, 02:00 si solo EE. UU. está en verano
+    CargarReglas(); mal = 0; for (auto &x : std::vector<std::pair<const char *, int>>{{"2026.3.6", 1}, {"2026.3.9", 2}, {"2026.3.27", 2}, {"2026.3.30", 1}, {"2026.7.15", 1}, {"2026.10.23", 1}, {"2026.10.26", 2}, {"2026.10.30", 2}, {"2026.11.2", 1}, {"2026.12.10", 1}}) if ((InicioDiaFirma(f(x.first)) % 86400) / 3600 != x.second) { mal++; printf("   mal %s\n", x.first); } ok(!mal, "FTMO: el dia se reinicia a medianoche de Praga tambien en las semanas de cambio de hora"); }
+  { // 12. Instant: el suelo total sube en cuanto se cierra en maximos
+    InpCuenta = FTMO_INSTANT; mundo(); arrancar(base); tick(W.now + 60, 20000, true); posicion(0, 10, 19000, 20100, 5); for (int k = 1; k < 110; k++) tick(W.now + 1, 20000 + k, true); double b = W.balance; ok(b > 100500 && fabs(SueloTotal(false) - (b - 10000)) < 1 && fabs((gC.base - SueloDiario(false)) - 3000) < 1, "Instant: suelo total movil al momento y diaria del 3%", StringFormat("(%.0f)", SueloTotal(false))); InpCuenta = FTMO_1STEP_FONDEADA; OnInit(); ok(gR.objetivo == 0 && gR.diaria == 3 && gR.movil && gR.cerrarNoticias, "1-Step fondeada: sin objetivo, diaria 3% y cierra antes de noticias"); InpCuenta = FTMO_2STEP_FASE1; }
+  { // 13. Cerca del freno total ya no abre, y lo dice
+    mundo(); W.balance = 92100; arrancar(base); gC.inicial = 100000; W.tester = false; gUltimoPanel = 0; tick(W.now + 60, 20000, true); ok(gBloqueo == LIBRE && W.panel.find("SIN MARGEN") != std::string::npos, "avisa cuando ya no queda margen para operar"); mundo(); arrancar(base); W.tester = false; gUltimoPanel = 0; tick(W.now + 60, 20000, true); ok(W.panel.find("activo") != std::string::npos, "y dice activo cuando si lo hay"); }
   printf("\n%d de %d pruebas correctas\n", total - malas, total); return malas ? 1 : 0;
 }
 int main(int c, char **a) {
   if (c < 2) return 2; std::string m = a[1]; if (m == "escenarios") return escenarios();
   if (m == "senales") { // lista de señales del bot sobre una serie aleatoria
-    InpMaxOpsDia = InpMaxPerdidasDia = 1000; InpRiesgo = 0.01; InpFrenoTotal = 90; InpFrenoDiario = 90; InpCuenta = PERSONALIZADA; InpObjetivo = 0; InpPerdidaDiaria = InpPerdidaTotal = 99; auto v = azar(atoi(a[2]), 260, 0.012, 4); mundo(); size_t i = arrancar(v); std::map<datetime, int> s; size_t l = W.log.size(), q = W.deals.size();
+    InpMaxOpsDia = InpMaxPerdidasDia = 1000; InpRiesgo = 0.01; InpFrenoTotal = 90; InpFrenoDiario = 90; InpCuenta = PERSONALIZADA; InpObjetivo = 0; InpPerdidaDiaria = InpPerdidaTotal = 99; if (c > 3) InpEstrategia = (ENUM_ESTRATEGIA)atoi(a[3]); auto v = azar(atoi(a[2]), 260, 0.012, 4); mundo(); size_t i = arrancar(v); std::map<datetime, int> s; size_t l = W.log.size(), q = W.deals.size();
     for (; i < v.size(); i++) { barra(v[i], 300, true); for (; l < W.log.size(); l++) if (W.log[l].find("descartada") != std::string::npos) s[v[i].t - 300] = W.log[l].find("compra") != std::string::npos ? 1 : -1; for (; q < W.deals.size(); q++) if (W.deals[q].entry == 0) s[v[i].t - 300] = W.deals[q].type == 0 ? 1 : -1; }
     for (auto &x : s) printf("%ld %d\n", (long)x.first, x.second); return 0; }
   auto cal = leer(a[2]), base = leer(a[3]); InpMarco = (ENUM_TIMEFRAMES)atoi(a[4]); double sp = 1.5, ds = 0.5; double dep = 100000;
