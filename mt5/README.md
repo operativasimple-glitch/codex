@@ -5,7 +5,7 @@
 | `TresNiveles_Indicador.mq5` | Dibuja la banda de ruido, L1/L2/L3 y las flechas de señal. No opera. |
 | `TresNiveles_Bot.mq5` | Opera esas mismas señales con control de riesgo de prop firm. |
 
-**Léelo antes de pagar nada:** con la mejor combinación que he encontrado, la probabilidad de cobrar en 60 días está **entre el 14% y el 26%**: 1 de cada 5 más o menos. Lo más probable es que tarde más o que pierdas la cuota. Pruébalo primero en demo.
+**Léelo antes de pagar nada:** con la mejor combinación que he encontrado, la probabilidad de cobrar en 60 días está **entre el 25% y el 39%**: 1 de cada 3 más o menos. Lo más probable sigue siendo que tarde más o que pierdas la cuota. Pruébalo primero en demo.
 
 ![El indicador en MetaTrader 5](indicador.png)
 
@@ -29,7 +29,7 @@ El bot va en **dos gráficos**, Nasdaq y oro, y detecta en cuál está. Todas la
 | Los dos | el último día hábil del mes | al cierre del tercer día del mes siguiente | el mismo |
 
 - Mantiene posiciones por la noche y el fin de semana. E8 Pro lo permite. Con FTMO y The5ers se apaga solo.
-- Si la rotura va en contra del diario, no entra. Si va a favor, entra con la mitad de riesgo.
+- Si la rotura va en contra del diario, no entra. Si va a favor, entra con menos riesgo: los dos stops juntos no pasan del 2,25%.
 - Se apaga con `InpDiario`.
 
 **Rebote (la primera versión).** En contra del precio en L1, L2 y L3. **Pierde** en las pruebas; queda por si quieres seguir estudiando los niveles de las capturas.
@@ -67,11 +67,11 @@ Solo entran firmas con MT5 que aceptan un bot como este. Reglas y precios leído
 | Pérdida diaria | 2,5% | 2,5% | 3% | 3% |
 | Pérdida total | 6% fija | 8% fija | 10% fija | 10%, sube con el balance |
 | Primer cobro | cualquier día, desde +1% | igual | a los 14 días, desde +0,5% | a los 14 días |
-| Mejor día | solo cuenta hasta el 2% | igual | menos del 50% del beneficio | hasta el 50% |
+| Mejor día | en la fondeada, solo cuenta hasta el 2% | igual | menos del 50% del beneficio | hasta el 50% |
 | Cuánto se cobra | la mitad del beneficio, y de eso el 80% | igual | hasta 1.000 $ al 80% la primera vez | el 90% |
 | Cuenta en el bot | `E8_PRO_6`, luego `E8_PRO_6_FONDEADA` | `E8_PRO`, luego `E8_PRO_FONDEADA` | `THE5ERS_FASE1`, `FASE2`, `PRO` | `FTMO_1STEP` y su fondeada |
 | Sistemas | rotura y diario | rotura y diario | solo rotura | solo rotura |
-| Riesgo por operación | 1,5% | 1,5% | 1% | 1% |
+| Riesgo por operación | 2% en el examen (1,5% el diario del Nasdaq), 1,5% después | igual | 1% | 1% |
 
 La de 6% se elige en la compra con **Customize account more → Drawdown 6%**. Los precios de esa opción los he calculado con los datos de su tienda; confírmalos antes de pagar.
 
@@ -84,15 +84,20 @@ Fuentes: [E8 Pro](https://help.e8markets.com/en/articles/15274219-e8-pro), [opci
 - **Si vives en EE. UU.**, E8 no ofrece MT5 allí. En The5ers y FTMO, confírmalo antes.
 - E8 paga solo por Rise o WorkMarket: comprueba que operan en tu país.
 - **En E8, al cobrar por primera vez, el límite de pérdida sube al balance inicial.** Si cobras con +1%, te queda un 0,5% de margen y la cuenta casi se acaba ahí (en 100.000, unos 400 $). Si esperas a +4%, cobras unos 1.600 $ y queda un 2%.
-- El cobro mínimo de E8 es de 100 $: en una cuenta de 25.000 basta con +1%; en una de 5.000 hace falta +5%.
+- **Pregunta al soporte de E8 si el tope del 2% al día se aplica también en el examen.** Su [artículo de E8 Pro](https://help.e8markets.com/en/articles/15274219-e8-pro) lo pone solo en la cuenta fondeada y dice que el examen se puede aprobar en un día, pero el [artículo del tope](https://help.e8markets.com/en/articles/15319043-daily-profit-cap) no lo aclara. Si te dicen que sí, pon `InpTopeDia` en 2 durante el examen; cambia poco (24% a 37% en 60 días).
+- El cobro mínimo de E8 es de 100 $: en una cuenta de 25.000 basta con +1%; en una de 5.000 hace falta +5%. El bot ya lo tiene en cuenta al pararse.
 
 ### Cómo crecer después
 
 1. **Demo** de 2 a 4 semanas, para ver que abre y cierra bien con ese bróker.
 2. **Una** cuenta de 25.000 de 6%.
 3. Al aprobar, cambia el tipo de cuenta a «E8 Pro de 6% - Fondeada» en los dos gráficos.
-4. Primer cobro **desde +2%** (unos 200 $): cubre la cuota y paga otra cuenta. Si puedes esperar a +4%, son unos 400 $.
+4. **El bot se para solo cuando ya puedes cobrar.** Al llegar a +1,1% cierra todo y avisa. Pide el cobro en la web de E8: hasta que lo descuenten, el bot no opera; después sigue solo y cuenta otro +1,1% desde ahí.
 5. Compra más cuentas **solo con dinero cobrado**. E8 [permite repetir las mismas operaciones](https://help.e8markets.com/en/articles/6929927-trading-policies-and-prohibited-trading-strategies) entre cuentas tuyas, con [un máximo de 500.000 $ fondeados](https://help.e8markets.com/en/articles/5515039-how-many-accounts-can-i-apply-for-at-once) en E8 Pro.
+
+El primer cobro así es pequeño: unos 110 $ en una cuenta de 25.000, que cubre la cuota solo si compraste con la oferta. Si prefieres cobrar más aunque tarde más, sube `InpCobrar` (2 = unos 200 $, 4 = unos 400 $; tabla más abajo). Con 0 no se para.
+
+Para recibir los avisos en el móvil, activa las notificaciones en **MT5 → Herramientas → Opciones → Notificaciones** con tu MetaQuotes ID.
 
 Varias cuentas con el mismo bot ganan y pierden **a la vez**: multiplican el resultado, no reducen el riesgo. Nunca pongas posiciones opuestas en cuentas distintas; E8 lo prohíbe.
 
@@ -122,9 +127,9 @@ Comprobadas en [ftmo.com](https://ftmo.com/en/trading-objectives/) el 24 y 25/12
 - **Otra firma**: usa **Personalizada** y copia los valores de su web.
 - FTMO puede denegar la cuenta si muchos usan el mismo EA.
 
-Con `InpRiesgo` en 0, el bot usa el riesgo recomendado para cada cuenta: 1,5% en E8 Pro y 1% en las demás. E8 [recomienda de 1% a 1,5%](https://help.e8markets.com/en/articles/9796251-which-trading-strategies-can-i-use-martingale-rrr-position-sizing). No lo uses en otros índices: se mueven con el Nasdaq y el riesgo se suma.
+Con `InpRiesgo` en 0, el bot elige el riesgo: 2% en el examen de E8 Pro, 1,5% en la fondeada y 1% en las demás firmas. E8 [recomienda de 1% a 1,5%](https://help.e8markets.com/en/articles/9796251-which-trading-strategies-can-i-use-martingale-rrr-position-sizing), pero dice que es solo una recomendación. Si prefieres respetarla, pon `InpRiesgo` en 1,5. En el examen se para al perder un 2,2% en el día; el límite de E8 es el 2,5%. No llega a arriesgar todo el límite diario en una operación, que E8 sí [puede restringir](https://help.e8markets.com/en/articles/6929927-trading-policies-and-prohibited-trading-strategies). No lo uses en otros índices: se mueven con el Nasdaq y el riesgo se suma.
 
-**Un salto brusco del precio puede pasar por encima del stop** y romper el límite de la firma. Es raro, pero ningún bot lo evita.
+**Un salto brusco del precio puede pasar por encima del stop** y romper el límite de la firma. Ningún bot lo evita, y con el 2% queda menos margen: en 150 cuentas inventadas con saltos muy exagerados lo cruzaron 32, frente a 8 con el 1,5%. En las 22 roturas que pude repetir con precios reales de 5 minutos no pasó ninguna vez.
 
 **Cuidado:** si salta un freno, el bot cierra **todas** las posiciones de la cuenta, también las manuales. Se cambia con `InpCerrarTodo`.
 
@@ -163,47 +168,52 @@ El bot compilado repite las operaciones de un cálculo independiente sobre preci
 
 ### ¿Cuánto tarda en pagar?
 
-Probabilidad de poder pedir el primer cobro (8.000 cuentas simuladas; la rotura con semanas de 2025-2026 y el diario con tramos reales de 2008 a 2026):
+Probabilidad de poder pedir el primer cobro en la cuenta de 6% (8.000 cuentas simuladas; la rotura con semanas de 2025-2026 y el diario con tramos reales de 2008 a 2026):
 
-| | Solo rotura, E8 de 8% (versión anterior) | Solo rotura, E8 de 6% | **Rotura + diario, E8 de 6%** |
-|---|---|---|---|
-| 60 días | 8% | 19% | **26%** |
-| 90 días | 20% | 34% | **41%** |
-| 12 meses | 79% | 73% | 64% |
-| 60 días, si la rotura rinde la mitad | 4% | 12% | **21%** |
-| 60 días, si la rotura no tiene ventaja | 2% | 5% | **14%** |
-| 12 meses, si la rotura no tiene ventaja | 19% | 22% | **35%** |
-| Pierde la cuenta sin cobrar (12 meses) | 14% a 71% | 26% a 77% | **36% a 64%** |
+| | Versión 3.00 | **Versión 3.10** |
+|---|---|---|
+| 60 días | 26% | **39%** |
+| 60 días, si la rotura rinde la mitad | 21% | **33%** |
+| 60 días, si la rotura no tiene ventaja | 14% | **25%** |
+| 90 días | 22% a 42% | **31% a 50%** |
+| 12 meses | 35% a 65% | 37% a 60% |
+| Pierde la cuenta sin cobrar (12 meses) | 35% a 64% | 40% a 63% |
 
-Ir más rápido rompe más cuentas. Si no tienes prisa **y** la rotura sigue rindiendo como en 2025-2026, la de 8% solo con la rotura llega más a menudo (`E8_PRO` con `InpDiario` apagado). Si la rotura rinde la mitad, las dos empatan a 12 meses (53%), pero el plan nuevo cobra mucho antes.
+La mejora viene de tres cambios: 2% de riesgo en el examen, no cortar los días buenos del examen en +2% y pararse a cobrar en cuanto se puede. **No es una ventaja nueva en el mercado**: llega antes, pero a 12 meses cobra más o menos la misma proporción de cuentas.
 
-Comprado de nuevo cada vez que se pierde la cuenta: 15% a 28% en 60 días, 26% a 45% en 90 y 53% a 78% en seis meses, con entre 1,5 y 2,5 cuentas de media.
+Si compras otra cada vez que pierdes la cuenta: 31% a 43% en 60 días, 44% a 62% en 90 y 73% a 89% en seis meses, con entre 1,6 y 2,6 cuentas de media en un año.
 
-**Con el bot real en los dos gráficos y precios reales**, empezando el 20 de enero de 2025 y cada día 1 de mes:
+**Con el bot real en los dos gráficos y precios reales**, desde el 20 de enero de 2025:
 
-| | Cobra en 60 días | En 90 días | Pierde la cuenta sin cobrar |
-|---|---|---|---|
-| Versión anterior (E8 de 8%) | 2 de 22 | 5 de 21 | 1 de 23 |
-| **Plan nuevo (E8 de 6%)** | **7 de 22** | **9 de 21** | **8 de 23** |
+| | Versión 3.00 | **Versión 3.10** |
+|---|---|---|
+| Empezando cada día 1 de mes: cobra en 60 días | 7 de 22 | **15 de 22** |
+| En 90 días | 9 de 21 | **17 de 21** |
+| Pierde la cuenta sin cobrar | 8 de 23 | **5 de 23** |
+| Empezando cada lunes: cobra en 60 días | 24 de 92 | **43 de 92** |
 
-Empezando cada lunes, el plan nuevo cobra en 60 días en 24 de 92 inicios (20 si no cierras a mano lo que esté abierto para pedir el cobro), y la versión anterior en 9 de 92. Es un tramo muy bueno para el oro, así que fíate más de la primera tabla.
+Fíate más de la primera tabla: este tramo es muy bueno para el oro, la rotura se eligió mirando 2025, y los inicios se solapan. De los cinco que perdieron la cuenta, tres son seguidos: mayo, junio y julio de 2025.
 
-Según cuándo se pida el cobro, con el plan nuevo:
+Según cuándo se pida el cobro (`InpCobrar`):
 
 | Pedir el cobro al llegar a | En 60 días | Cobrado de media en un año, en una cuenta de 25.000 |
 |---|---|---|
-| +1% | 14% a 26% | 100 a 200 $ |
-| +2% | 11% a 21% | 150 a 360 $ |
-| +4% | 5% a 10% | 210 a 630 $ |
+| **+1,1%** | 25% a 39% | 120 a 250 $ |
+| +2% | 19% a 32% | 160 a 390 $ |
+| +4% | 10% a 19% | 210 a 700 $ |
 
-Son medias: entre 4 y 8 de cada 10 cuentas no cobran nada.
+Son medias: entre 4 y 6 de cada 10 cuentas no cobran nada con +1,1%, y entre la mitad y tres cuartas partes con +4%. La cuota es de 138 $ (90 $ con la oferta), así que cobrar pronto **no** es lo que más dinero deja.
 
 No incluye saltos dentro del día ni las comisiones propias de E8, que no he podido comprobar.
 
 ### Lo que probé y descarté
 
 - **La rotura en criptomonedas.** En Ethereum parecía ganar (+0,09R en 10 años), pero en Bitcoin queda casi a cero y en Solana y Cardano pierde. Es casualidad.
-- **Subir el riesgo al 2%.** Cobra antes, pero pasa de lo que E8 recomienda.
+- **Dos cuentas, el Nasdaq en una y el oro en otra.** Cuesta el doble y suma unos 5 puntos en la simulación; con precios reales cobra igual que una sola en 60 días (43 de 92).
+- **Añadir Bitcoin** (tendencia, en máximos de 55 días). Ganó hasta 2024 y pierde desde 2025; no sube la probabilidad.
+- **Bajar el riesgo cuando la cuenta va perdiendo.** Rompe menos cuentas, pero cobra más tarde.
+- **Las mismas reglas diarias en plata, cobre, petróleo, bonos, euro, yen, platino, maíz y café.** No dan ventaja.
+- **La cuenta sin examen de BrightFunded.** Cuesta alrededor del 3% del capital y cobra menos en 60 días.
 - **E8 Classic y E8 One.** Solo con la rotura cobran en 60 días el 16% y el 3%, frente al 19% de E8 Pro de 6%, y pierden más cuentas.
 - **Comprar caídas en el DAX y el Nikkei.** No dan ventaja.
 
@@ -221,4 +231,4 @@ En MetaTrader 5 real (build 6416), sin cuenta conectada:
 - El indicador dibuja la banda, los niveles, el panel y las flechas. Sus 22 señales de rotura sobre datos del Nasdaq son idénticas a las del emulador.
 - **Sin probar**: órdenes reales y el Probador de estrategias, porque ambos exigen una cuenta. Hazlo en demo antes que nada.
 
-`tests/probar.sh` compila los `.mq5` reales con un emulador de MQL5 y ejecuta 83 pruebas (4 de ellas con dos copias del bot, Nasdaq y oro, en la misma cuenta): frenos, objetivo, noticias, festivos, cambios de hora, reinicios, tamaño, el sistema diario, que el indicador no repinta y que sus flechas coinciden con las señales del bot. El motor de niveles se edita en `tests/motor.inc` y se copia a los dos archivos con `tests/montar.py`. En un backtest con velas de 1 hora usa `InpMinutoCierre=59`, para que la salida sea al cierre de la vela.
+`tests/probar.sh` compila los `.mq5` reales con un emulador de MQL5 y ejecuta 91 pruebas (5 de ellas con dos copias del bot, Nasdaq y oro, en la misma cuenta): frenos, objetivo, parada para cobrar, noticias, festivos, cambios de hora, reinicios, tamaño, el sistema diario, que el indicador no repinta y que sus flechas coinciden con las señales del bot. El motor de niveles se edita en `tests/motor.inc` y se copia a los dos archivos con `tests/montar.py`. En un backtest con velas de 1 hora usa `InpMinutoCierre=59`, para que la salida sea al cierre de la vela.

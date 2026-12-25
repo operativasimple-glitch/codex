@@ -6,7 +6,7 @@
 //| martingala, sin grid, siempre con stop.                          |
 //+------------------------------------------------------------------+
 #property copyright "Tres Niveles"
-#property version   "3.00"
+#property version   "3.10"
 #property description "Ponlo en dos gráficos: Nasdaq y oro. Reglas de prop firm. Prueba siempre en demo antes."
 
 #include <Trade\Trade.mqh>
@@ -32,6 +32,7 @@ enum ENUM_CUENTA
 input group "=== Prop firm ==="
 input ENUM_CUENTA InpCuenta          = E8_PRO_6; // Tipo de cuenta
 input double      InpBalanceInicial  = 0;     // Balance inicial (0 = detectarlo del historial)
+input double      InpCobrar          = 1.1;   // E8 fondeada: al ganar este %, cerrar todo y esperar a que cobres (0 = no parar)
 input bool        InpDiario          = true;  // Añadir el sistema diario (Nasdaq y oro; mantiene posiciones varios días)
 input group "=== Personalizada (solo si la eliges arriba) ==="
 input double      InpObjetivo        = 8.0;   // Objetivo de beneficio % (0 = sin objetivo)
@@ -40,11 +41,11 @@ input double      InpPerdidaTotal    = 10.0;  // Pérdida total máxima de la fi
 input bool        InpTotalMovil      = false; // La pérdida total sube con el balance (trailing)
 input int         InpDiasMinimos     = 3;     // Días mínimos de operativa
 input int         InpHoraReinicio    = 0;     // Hora del servidor en que se reinicia el día
-input double      InpTopeDia         = 0;     // Parar el día al ganar este % (0 = no)
+input double      InpTopeDia         = 0;     // Parar el día al ganar este % (0 = no). También vale en el examen de E8
 input bool        InpCerrarNoticias  = false; // Cerrar posiciones antes de noticias
 input group "=== Frenos propios (saltan antes que los de la firma) ==="
 input double      InpRiesgo          = 0;     // Riesgo por operación, % del balance inicial (0 = el recomendado para la cuenta)
-input double      InpFrenoDiario     = 2.0;   // Parar el día al perder este %
+input double      InpFrenoDiario     = 0;     // Parar el día al perder este % (0 = el recomendado)
 input double      InpFrenoTotal      = 8.0;   // Parar del todo al perder este %
 input int         InpMaxOpsDia       = 3;     // Máximo de operaciones al día
 input int         InpMaxPerdidasDia  = 2;     // Parar el día tras estas pérdidas
@@ -445,8 +446,10 @@ struct SReglas
    int               horaReinicio; // -1 = medianoche de Praga (FTMO)
    double            topeDia;
    bool              cerrarNoticias;
+   double            cobro;        // % de beneficio en que se para a esperar el cobro (0 = no)
    bool              retiroFija;   // tras el primer cobro, el límite total pasa al balance inicial
    double            riesgo;       // riesgo por operación ya resuelto
+   double            freno;        // freno diario propio, ya resuelto
    bool              dosHoras;     // no abrir en las 2 horas previas a un cierre largo (regla de FTMO)
   };
 
@@ -461,11 +464,12 @@ struct SCuenta
    int               opsHoy;
    int               perdidasHoy;
    bool              retirado;    // ya hubo un cobro
+   double            refCobro;    // balance desde el que se mide el siguiente cobro
   };
 
 #define SENAL_DIARIO 5         // valor de SSenal.nivel para el sistema diario
 
-enum ENUM_BLOQUEO { LIBRE=0, BLOQ_DIA=1, BLOQ_PERDIDA=2, BLOQ_OBJETIVO=3 };
+enum ENUM_BLOQUEO { LIBRE=0, BLOQ_DIA=1, BLOQ_PERDIDA=2, BLOQ_OBJETIVO=3, BLOQ_COBRO=4 };
 
 CTrade   trade;
 SReglas  gR;
@@ -494,7 +498,7 @@ int OnInit()
   {
    CargarReglas();
    if(PeriodSeconds(InpMarco)>3600 || InpRiesgo<0.0 || gR.riesgo>2.0 ||
-      gR.diaria<=0.0 || gR.total<=0.0 || InpFrenoDiario<=0.0 || InpFrenoTotal<=0.0 ||
+      gR.diaria<=0.0 || gR.total<=0.0 || InpFrenoDiario<0.0 || InpCobrar<0.0 || InpFrenoTotal<=0.0 ||
       InpHoraFin>InpHoraCierre || gR.horaReinicio<-1 || gR.horaReinicio>23)
      {
       Print("Tres Niveles: parámetros no válidos (marco <= H1, riesgo 0-2%, límites > 0, hora fin <= hora de cierre).");
@@ -558,6 +562,16 @@ bool EsE8()
 
 void CargarReglas()
   {
+   CargarFirma();
+   //--- en el examen de E8 el freno sube un poco para que quepa el 2% por operación; el límite es el 2,5%
+   if(InpFrenoDiario>0.0)
+      gR.freno=MathMin(InpFrenoDiario,0.9*gR.diaria);
+   else
+      gR.freno=(EsE8() && gR.objetivo>0.0 ? 2.2 : MathMin(2.0,0.8*gR.diaria));
+  }
+
+void CargarFirma()
+  {
    gR.objetivo=InpObjetivo;
    gR.diaria=InpPerdidaDiaria;
    gR.total=InpPerdidaTotal;
@@ -568,6 +582,7 @@ void CargarReglas()
    gR.topeDia=InpTopeDia;
    gR.cerrarNoticias=InpCerrarNoticias;
    gR.retiroFija=false;
+   gR.cobro=0.0;
    gR.dosHoras=true;
    gR.riesgo=(InpRiesgo>0.0 ? InpRiesgo : 1.0);
    if(InpCuenta==PERSONALIZADA)
@@ -612,11 +627,15 @@ void CargarReglas()
       gR.diaria=2.5;
       gR.diasMin=0;
       gR.horaReinicio=0;
-      gR.topeDia=2.0;             // E8 no cuenta lo que se gane por encima del 2% en un día
+      //--- en la cuenta fondeada, E8 no cuenta lo que se gane por encima del 2% en un día. En el examen no hay tope,
+      //--- salvo que se ponga a mano en InpTopeDia
+      gR.topeDia=(gR.objetivo>0.0 ? InpTopeDia : 2.0);
       gR.retiroFija=(gR.objetivo<=0.0);
+      if(gR.retiroFija && InpCobrar>0.0)
+         gR.cobro=MathMax(1.0,InpCobrar);        // E8 paga desde el 1%, contado desde el cobro anterior
       gR.dosHoras=false;
       if(InpRiesgo<=0.0)
-         gR.riesgo=1.5;           // el límite es fijo y el objetivo está cerca
+         gR.riesgo=(gR.objetivo>0.0 ? 2.0 : 1.5);   // en el examen prima llegar pronto
      }
    if(InpCuenta==THE5ERS_FASE1 || InpCuenta==THE5ERS_FASE2 || InpCuenta==THE5ERS_PRO)
      {
@@ -695,7 +714,7 @@ void ReconstruirCuenta()
    gC.perdidasHoy=0;
    gC.retirado=false;
 
-   double saldo=0.0,mayorRetiro=0.0,deposito=0.0,maximo=0.0,pico=0.0,saldoInicioHoy=0.0;
+   double trasCobro=0.0,saldo=0.0,mayorRetiro=0.0,deposito=0.0,maximo=0.0,pico=0.0,saldoInicioHoy=0.0;
    bool hayOperaciones=false,hoyMarcado=false;
    datetime diaPrevio=0,ultimoDiaOperado=0;
    if(HistorySelect(0,ahora+86400))
@@ -731,7 +750,11 @@ void ReconstruirCuenta()
             if(!hayOperaciones && tipo==DEAL_TYPE_BALANCE)
                deposito+=neto;
             if(hayOperaciones)
+              {
                mayorRetiro=MathMax(mayorRetiro,-neto);
+               if(-neto>=0.004*(InpBalanceInicial>0.0 ? InpBalanceInicial : deposito))
+                  trasCobro=saldo;
+              }
             if(dia>=hoy)
                saldoInicioHoy+=neto;           // un depósito o retiro no es ganancia ni pérdida
             continue;
@@ -770,6 +793,7 @@ void ReconstruirCuenta()
       gC.inicial=(deposito>0.0 ? deposito : balance);
    //--- el cobro mínimo de E8 Pro es el 0,5%; un ajuste menor (exceso del tope diario) no es un cobro
    gC.retirado=(mayorRetiro>=0.004*gC.inicial);
+   gC.refCobro=(gC.retirado ? trasCobro+balance-saldo : gC.inicial);
 
    //--- referencia diaria = balance al empezar el día, más el flotante positivo que ya venía abierto
    string kv=Clave("base"),kd=Clave("baseDia");
@@ -795,7 +819,7 @@ void ReconstruirCuenta()
 //--- Suelos de equity. "propio" = freno del bot; si no, límite real de la firma
 double SueloDiario(const bool propio)
   {
-   double pct=(propio ? MathMin(InpFrenoDiario,0.8*gR.diaria) : gR.diaria);
+   double pct=(propio ? gR.freno : gR.diaria);
    return(gC.base-pct/100.0*MathMin(gC.inicial,gC.base));
   }
 
@@ -826,12 +850,23 @@ void Bloquear(const ENUM_BLOQUEO b,const string motivo)
    gMotivo=motivo;
    if(b==BLOQ_DIA)
       GlobalVariableSet(Clave("dia"),(double)gC.inicioDia);
-   else
+   else if(b!=BLOQ_COBRO)          // la espera del cobro no se guarda: se deduce del balance
       GlobalVariableSet(Clave("total"),(double)b);
    GlobalVariablesFlush();
    Print("Tres Niveles: BLOQUEADO - ",motivo);
    if(!(bool)MQLInfoInteger(MQL_TESTER))
+     {
       Alert("Tres Niveles: ",motivo);
+      if((bool)TerminalInfoInteger(TERMINAL_NOTIFICATIONS_ENABLED))
+         SendNotification("Tres Niveles: "+motivo);
+     }
+  }
+
+//--- Balance en el que se para a esperar el cobro
+double MetaCobro()
+  {
+   //--- E8 no paga menos de 100: con la mitad del beneficio y el 80% para el trader, hacen falta 250
+   return(gC.refCobro+MathMax(gR.cobro/100.0*gC.inicial,255.0));
   }
 
 //--- Se ejecuta en cada tick y cada segundo
@@ -845,6 +880,13 @@ void Vigilar()
          gBloqueo=LIBRE;
          gMotivo="";
         }
+     }
+   //--- la firma ya ha descontado el cobro: seguir operando
+   if(gBloqueo==BLOQ_COBRO && AccountInfoDouble(ACCOUNT_BALANCE)<MetaCobro())
+     {
+      gBloqueo=LIBRE;
+      gMotivo="";
+      ReconstruirCuenta();
      }
    if(gBloqueo==LIBRE)
       LeerBloqueos();              // puede haberlo puesto el bot de otro gráfico
@@ -867,6 +909,13 @@ void Vigilar()
          CerrarPosiciones(InpCerrarTodo,true);
       if(PositionsTotal()==0 && AccountInfoDouble(ACCOUNT_BALANCE)>=meta)
          Bloquear(BLOQ_OBJETIVO,"objetivo de beneficio alcanzado");
+     }
+   if(gR.cobro>0.0 && gBloqueo!=BLOQ_PERDIDA)
+     {
+      if(eq>=MetaCobro()+0.001*gC.inicial)
+         CerrarPosiciones(InpCerrarTodo,true);
+      if(PositionsTotal()==0 && AccountInfoDouble(ACCOUNT_BALANCE)>=MetaCobro())
+         Bloquear(BLOQ_COBRO,"beneficio listo: pide el cobro en la web de E8. Seguirá solo cuando lo descuenten");
      }
    if(gBloqueo!=LIBRE)
       CerrarPosiciones(InpCerrarTodo,true);
@@ -1257,7 +1306,7 @@ bool Entrar(const SSenal &s)
    if(q.ask-q.bid>InpMaxSpread/100.0*dSL)
      { Descartar(s,"spread demasiado alto"); return(false); }
 
-   double lotes=CalcularLotes(s.dir,precio,sl);
+   double lotes=CalcularLotes(s.dir,precio,sl,diario);
    if(lotes<=0.0)
      { Descartar(s,"no cabe en el riesgo permitido"); return(false); }
    string nota="3N "+NombreEntrada(s.nivel);
@@ -1296,29 +1345,38 @@ double RiesgoAbierto()
   }
 
 //--- Dinero a arriesgar sin poder tocar el suelo. 0 = no cabe ni la cuarta parte de lo normal
-double RiesgoQueCabe(const double suelo,const double abierto)
+double RiesgoQueCabe(const double suelo,const double abierto,const double pct)
   {
-   double deseado=gR.riesgo/100.0*gC.inicial;
+   double deseado=pct/100.0*gC.inicial;
    //--- 10% de reserva para deslizamiento
    double riesgo=MathMin(deseado,(AccountInfoDouble(ACCOUNT_EQUITY)-abierto-suelo)/1.1);
-   return(riesgo<0.25*deseado ? 0.0 : riesgo);
+   return(riesgo<MathMin(0.25*deseado,0.003*gC.inicial) ? 0.0 : riesgo);
   }
 
-double CalcularLotes(const int dir,const double precio,const double sl)
+//--- El diario del Nasdaq no pasa del 1,5%: deja sitio a la rotura, que opera en el mismo símbolo
+double RiesgoDiarioPct()
+  {
+   return(EsOro() ? gR.riesgo : MathMin(1.5,gR.riesgo));
+  }
+
+double CalcularLotes(const int dir,const double precio,const double sl,const bool diario)
   {
    double abierto=RiesgoAbierto();
    if(abierto<0.0)
       return(0.0);
-   double riesgo=RiesgoQueCabe(MathMax(SueloDiario(true),SueloTotal(true)),abierto);
+   double pct=(diario ? RiesgoDiarioPct() : gR.riesgo);
+   //--- la rotura con el diario ya comprado en el mismo símbolo: los dos stops juntos no pueden pasar
+   //--- del 90% de la pérdida diaria de la firma
+   ulong tk;
+   if(!diario && gDiario && BuscarPosicion(InpMagico+1,tk))
+      pct=MathMin(pct,0.9*gR.diaria-RiesgoDiarioPct());
+   if(pct<=0.0)
+      return(0.0);
+   double riesgo=RiesgoQueCabe(MathMax(SueloDiario(true),SueloTotal(true)),abierto,pct);
    //--- con posiciones de varios días, los stops a la vez pueden sumar más que el freno del día: de eso
    //--- se ocupa el freno, que cierra todo. La pérdida total sí debe aguantar todos los stops juntos
    if(gDiario)
-      riesgo=MathMin(RiesgoQueCabe(SueloDiario(true),0.0),RiesgoQueCabe(SueloTotal(true),abierto));
-   //--- la rotura con el diario ya comprado en el mismo símbolo: a la mitad, para que los dos stops
-   //--- juntos no lleguen a la pérdida diaria de la firma
-   ulong tk;
-   if(gDiario && BuscarPosicion(InpMagico+1,tk))
-      riesgo=MathMin(riesgo,0.5*gR.riesgo/100.0*gC.inicial);
+      riesgo=MathMin(RiesgoQueCabe(SueloDiario(true),0.0,pct),RiesgoQueCabe(SueloTotal(true),abierto,pct));
    if(riesgo<=0.0)
       return(0.0);
    ENUM_ORDER_TYPE tipo=(dir>0 ? ORDER_TYPE_BUY : ORDER_TYPE_SELL);
@@ -1435,7 +1493,7 @@ void Panel()
       estado="SIN CUENTA: conecta tu cuenta en MetaTrader";
    else if(HoraNYMal())
       estado=StringFormat("HORA MAL: pon InpHoraNY en %d para este bróker (no operará hasta entonces)",HoraRealNY());
-   else if(PositionsTotal()==0 && RiesgoQueCabe(SueloTotal(true),0.0)<=0.0)
+   else if(PositionsTotal()==0 && RiesgoQueCabe(SueloTotal(true),0.0,gR.riesgo)<=0.0)
       estado="SIN MARGEN: demasiado cerca del freno total, no abrirá más operaciones";
    string t="TRES NIVELES  "+estado+"\n";
    t+=StringFormat("Hoy %+.2f%%   freno del bot en %.2f   límite de la firma en %.2f\n",
@@ -1444,6 +1502,8 @@ void Panel()
                    (eq-gC.inicial)/ini*100.0,SueloTotal(true),SueloTotal(false));
    if(gR.objetivo>0.0)
       t+=StringFormat("Objetivo %.1f%%   ",gR.objetivo);
+   if(gR.cobro>0.0)
+      t+=StringFormat("Parar a cobrar en %.2f   ",MetaCobro());
    t+=StringFormat("Días operados %d de %d   Operaciones hoy %d de %d\n",
                    gC.diasOperados,gR.diasMin,gC.opsHoy,InpMaxOpsDia);
    t+="Diario: "+gDiarioTexto+"\n";

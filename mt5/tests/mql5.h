@@ -49,7 +49,7 @@ enum ENUM_TIMEFRAMES { PERIOD_CURRENT = 0, PERIOD_M1 = 1, PERIOD_M5 = 5, PERIOD_
 inline int PeriodSeconds(int tf) { return tf * 60; }
 enum ENUM_DAY_OF_WEEK { SUNDAY };
 enum { INIT_SUCCEEDED = 0, INIT_PARAMETERS_INCORRECT = 1 };
-enum { ACCOUNT_LOGIN, ACCOUNT_TRADE_EXPERT, ACCOUNT_BALANCE, ACCOUNT_EQUITY, ACCOUNT_MARGIN_FREE, TERMINAL_TRADE_ALLOWED, MQL_TRADE_ALLOWED, MQL_TESTER, MQL_VISUAL_MODE, ACCOUNT_MARGIN_MODE };
+enum { ACCOUNT_LOGIN, ACCOUNT_TRADE_EXPERT, ACCOUNT_BALANCE, ACCOUNT_EQUITY, ACCOUNT_MARGIN_FREE, TERMINAL_TRADE_ALLOWED, TERMINAL_NOTIFICATIONS_ENABLED, MQL_TRADE_ALLOWED, MQL_TESTER, MQL_VISUAL_MODE, ACCOUNT_MARGIN_MODE };
 enum { ACCOUNT_MARGIN_MODE_RETAIL_NETTING = 0, ACCOUNT_MARGIN_MODE_RETAIL_HEDGING = 2 };
 enum { DEAL_TIME, DEAL_TYPE, DEAL_ENTRY, DEAL_MAGIC, DEAL_PROFIT, DEAL_COMMISSION, DEAL_SWAP, DEAL_FEE };
 enum { DEAL_TYPE_BUY, DEAL_TYPE_SELL, DEAL_TYPE_BALANCE, DEAL_TYPE_CREDIT }; enum { DEAL_ENTRY_IN, DEAL_ENTRY_OUT };
@@ -109,7 +109,7 @@ inline double PositionGetDouble(int k) { Pos &p = W.pos[W.sel]; switch (k) { cas
 inline int OrdersTotal() { return 0; } inline ulong OrderGetTicket(int) { return 0; }
 inline long SymbolInfoInteger(const string &, int) { return 0; } inline double SymbolInfoDouble(const string &, int k) { return k == SYMBOL_VOLUME_MAX ? 500 : k == SYMBOL_TRADE_TICK_SIZE ? W.tick : 0.01; } inline string SymbolInfoString(const string &, int) { return "USD"; }
 inline bool SymbolInfoTick(const string &, MqlTick &q) { q = {W.now, W.bid, W.ask}; return true; } inline bool SymbolInfoSessionTrade(const string &, int, uint s, datetime &a, datetime &b) { if (s || !W.finSesion) return false; a = 3600; b = W.finSesion; return true; }
-inline bool OrderCalcProfit(int t, const string &, double v, double a, double b, double &g) { g = (b - a) * (t ? -1 : 1) * v * W.valor; return true; } inline bool OrderCalcMargin(int, const string &, double v, double p, double &m) { m = v * p * W.valor / 20; return true; }
+inline bool OrderCalcProfit(int t, const string &, double v, double a, double b, double &g) { g = (b - a) * (t ? -1 : 1) * v * W.valor; return true; } inline bool OrderCalcMargin(int, const string &, double v, double p, double &m) { m = v * p * W.valor / 15; return true; }
 inline void ResetLastError() { W.err = 0; } inline int GetLastError() { return W.err; }
 inline bool CalendarValueHistory(MArr<MqlCalendarValue> &o, datetime a, datetime b, const void *, const string &c) { o.v.clear(); if (W.calFalla) { W.err = 5401; return false; } for (size_t i = 0; i < W.news.size(); i++) if (W.news[i].t >= a && W.news[i].t <= b && W.news[i].cur == c) o.v.push_back({i, i, W.news[i].t}); if (o.v.empty()) W.err = 5402; return !o.v.empty(); }
 inline bool CalendarEventById(ulong i, MqlCalendarEvent &e) { e = {i, W.news[i].imp}; return true; }
