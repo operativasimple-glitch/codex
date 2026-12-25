@@ -83,7 +83,7 @@ En Topstep, el número bajo supone la mitad de la ventaja de las noches desde 20
 
 Hay que ganar 100 $ antes de perder 100 $, dos veces seguidas. La primera ronda trae **dos reinicios gratis**; la segunda, ninguno. Si pasas las dos, cobras 100 $ y la cuenta se cierra. Reglas leídas en [su ayuda](https://help.topstep.com/en/articles/18466040-topstep-challenges) el 25/12/2026.
 
-**Por qué gana a las demás:** esos reinicios. Incluso a cara o cruz, pasar la primera ronda en tres intentos y la segunda en uno sale un 44% de las veces; con comisiones, un 41%. Con 10 $ de precio y 100 $ de premio, es la única de la tabla que compensa aunque las señales no valieran nada.
+**Por qué gana a las demás:** esos reinicios. Incluso a cara o cruz, pasar la primera ronda en tres intentos y la segunda en uno sale un 44% de las veces; con comisiones, un 41%. Con 10 $ de precio y 100 $ de premio, es la única de pago de la tabla cuyo primer cobro compensa el precio aunque las señales no valieran nada.
 
 **La operación:** si IWM (el fondo del Russell 2000) cierra en el 30% más bajo de su rango del día, comprar 1 micro del Russell (M2K) a las 18:05 de Nueva York y cerrar a las 9:25 si no ha llegado antes a +100 $ o a −100 $. Hay unas 6 señales al mes. La [calculadora](../topstep/index.html) dice si toca y qué ganancia y pérdida poner.
 
@@ -102,7 +102,6 @@ Hay que ganar 100 $ antes de perder 100 $, dos veces seguidas. La primera ronda 
 **¿Y con un bot?** Topstep los admite por su API, pero cuesta 14,50 $ al mes y tiene que correr en tu ordenador. Para dos a cinco compras en total no compensa.
 
 ### La gratis de BrightFunded, en detalle
-
 
 - Examen del 10%, con 5 días operados como mínimo. Pérdida diaria del 3% y total del 6%, que **sube con el beneficio abierto** hasta quedarse en el balance inicial.
 - En el bot: «BrightFunded gratis de 1.000 - Examen» y, al aprobar, «Fondeada». En **modo rápido** (`InpAgresiva`, encendido de fábrica) arriesga alrededor de un 2,5% por operación en el examen y un 1% en la fondeada. Una pérdida completa termina el día.
