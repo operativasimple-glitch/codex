@@ -5,7 +5,7 @@
 | `TresNiveles_Indicador.mq5` | Dibuja la banda de ruido, L1/L2/L3 y las flechas de señal. No opera. |
 | `TresNiveles_Bot.mq5` | Opera esas mismas señales con control de riesgo de prop firm. |
 
-**Léelo antes de pagar nada:** con la mejor combinación que he encontrado, la probabilidad de cobrar en 60 días está **entre el 25% y el 39%**: 1 de cada 3 más o menos. Lo más probable sigue siendo que tarde más o que pierdas la cuota. Pruébalo primero en demo.
+**Léelo antes de pagar nada:** con la mejor combinación que he encontrado, la probabilidad de cobrar en 60 días está **entre el 36% y el 53%**, más o menos 1 de cada 2. No es seguro: entre 4 y 6 de cada 10 cuentas se pierden sin cobrar. Pruébalo primero en demo.
 
 ![El indicador en MetaTrader 5](indicador.png)
 
@@ -20,17 +20,19 @@ El bot va en **dos gráficos**, Nasdaq y oro, y detecta en cuál está. Todas la
 - **Una operación al día** como mucho. Stop a la distancia recorrida desde la apertura (entre 0,35 y 1 sigma). Sin objetivo: sale a las 22:45.
 - No opera en festivos ni medias sesiones de EE. UU.
 
-**Diario (Nasdaq y oro, dura varios días).** Solo compra. Decide una vez al día, a las 23:00 del servidor:
+**Noche (Nasdaq y oro, nuevo en la 4.00).** Solo compra. Entra al reabrir el mercado, hacia la 01:05 del servidor (01:15 en el oro), y sale a las 16:25, cinco minutos antes de que abra Nueva York:
 
-| | Compra | Vende | Stop |
-|---|---|---|---|
-| Nasdaq | tras una caída corta (RSI de 2 días por debajo de 10) | al cerrar sobre la media de 5 días | 2 desviaciones diarias |
-| Oro | en máximo de 55 días | en mínimo de 20 días | 3 desviaciones diarias |
-| Los dos | el último día hábil del mes | al cierre del tercer día del mes siguiente | el mismo |
+| | Compra si la última sesión de Nueva York… | Stop |
+|---|---|---|
+| Nasdaq | fue **débil**: cerró en el 30% más bajo de su recorrido, o el RSI de 2 días está por debajo de 30 | 1 desviación diaria |
+| Oro | viene **fuerte**: subió más de 1,5 desviaciones en 5 días, o está a menos del 1% de su máximo de 55 días | 1,25 desviaciones diarias |
 
-- Mantiene posiciones por la noche y el fin de semana. E8 Pro lo permite. Con FTMO y The5ers se apaga solo.
-- Si la rotura va en contra del diario, no entra. Si va a favor, entra con menos riesgo: los dos stops juntos no pasan del 2,25%.
-- Se apaga con `InpDiario`.
+- Hay señal unas 95 noches al año en cada uno. No paga financiación nocturna ni deja nada abierto el fin de semana.
+- Si coinciden las dos señales, el Nasdaq va primero. En el examen el oro no entra esa noche, porque no cabe en el límite diario.
+- Está abierta a las 15:30, cuando salen muchas noticias de EE. UU. E8 lo permite. En la cuenta fondeada de FTMO y en The5ers sale antes de cada noticia.
+- Se apaga con `InpNoche`.
+
+**Diario (Nasdaq y oro, dura varios días). Ahora viene apagado**: junto a las noches baja la probabilidad de cobrar, porque ocupa el riesgo del día. Se enciende con `InpDiario`, solo en E8. Compra el Nasdaq tras una caída corta (RSI de 2 días por debajo de 10) hasta que cierra sobre la media de 5 días; el oro, en máximo de 55 días hasta un mínimo de 20; y los dos, en el cambio de mes.
 
 **Rebote (la primera versión).** En contra del precio en L1, L2 y L3. **Pierde** en las pruebas; queda por si quieres seguir estudiando los niveles de las capturas.
 
@@ -47,9 +49,9 @@ Ningún sistema usa martingala ni grid. El rebote se elige con `InpEstrategia`.
 4. En MT5, abre **dos gráficos en M5**: el Nasdaq (`US100`, `NAS100` o parecido) y el oro (`XAUUSD`).
 5. Arrastra el bot a los dos. El indicador es opcional y solo va en el Nasdaq.
 6. En los dos: el mismo **tipo de cuenta**. Activa **Algo Trading**.
-7. El panel debe decir `activo` y `Diario: decide cada día a las 23:00`. El diario necesita unos 120 días de historial H1 en el Nasdaq y 250 en el oro; MT5 los descarga solo.
+7. El panel debe decir `activo` y `Noche: decide cada día a las 01:05` (01:15 en el oro). Necesita unos 70 días de historial H1; MT5 los descarga solo.
 
-**Si tenías la versión anterior**, quita el bot y el indicador del gráfico y vuelve a ponerlos; si no, no verás las líneas nuevas.
+**Si tenías la versión anterior**, quita el bot y el indicador del gráfico y vuelve a ponerlos; si no, seguirán los ajustes viejos. Si tienes abierta una operación `3N Diario`, ciérrala tú o deja `InpDiario` encendido hasta que se cierre: apagado, el bot no la gestiona.
 
 **La hora del servidor importa.** `InpHoraNY` es la hora de la vela H1 en que abre Nueva York: 16 en FTMO y, por lo que publican, también en E8 y The5ers. Si en tu bróker es otra, el panel dirá `HORA MAL` con el número correcto y el bot no operará hasta que lo cambies.
 
@@ -70,8 +72,8 @@ Solo entran firmas con MT5 que aceptan un bot como este. Reglas y precios leído
 | Mejor día | en la fondeada, solo cuenta hasta el 2% | igual | menos del 50% del beneficio | hasta el 50% |
 | Cuánto se cobra | la mitad del beneficio, y de eso el 80% | igual | hasta 1.000 $ al 80% la primera vez | el 90% |
 | Cuenta en el bot | `E8_PRO_6`, luego `E8_PRO_6_FONDEADA` | `E8_PRO`, luego `E8_PRO_FONDEADA` | `THE5ERS_FASE1`, `FASE2`, `PRO` | `FTMO_1STEP` y su fondeada |
-| Sistemas | rotura y diario | rotura y diario | solo rotura | solo rotura |
-| Riesgo por operación | 2% en el examen (1,5% el diario del Nasdaq), 1,5% después | igual | 1% | 1% |
+| Sistemas | rotura y noche | rotura y noche | rotura y noche (sin simular) | rotura y noche (sin simular) |
+| Riesgo por operación | 2% en el examen (1,5% la noche del oro), 1,5% después | igual | 1% | 1% |
 
 La de 6% se elige en la compra con **Customize account more → Drawdown 6%**. Los precios de esa opción los he calculado con los datos de su tienda; confírmalos antes de pagar.
 
@@ -84,7 +86,7 @@ Fuentes: [E8 Pro](https://help.e8markets.com/en/articles/15274219-e8-pro), [opci
 - **Si vives en EE. UU.**, E8 no ofrece MT5 allí. En The5ers y FTMO, confírmalo antes.
 - E8 paga solo por Rise o WorkMarket: comprueba que operan en tu país.
 - **En E8, al cobrar por primera vez, el límite de pérdida sube al balance inicial.** Si cobras con +1%, te queda un 0,5% de margen y la cuenta casi se acaba ahí (en 100.000, unos 400 $). Si esperas a +4%, cobras unos 1.600 $ y queda un 2%.
-- **Pregunta al soporte de E8 si el tope del 2% al día se aplica también en el examen.** Su [artículo de E8 Pro](https://help.e8markets.com/en/articles/15274219-e8-pro) lo pone solo en la cuenta fondeada y dice que el examen se puede aprobar en un día, pero el [artículo del tope](https://help.e8markets.com/en/articles/15319043-daily-profit-cap) no lo aclara. Si te dicen que sí, pon `InpTopeDia` en 2 durante el examen; cambia poco (24% a 37% en 60 días).
+- **Pregunta al soporte de E8 si el tope del 2% al día se aplica también en el examen.** Su [artículo de E8 Pro](https://help.e8markets.com/en/articles/15274219-e8-pro) lo pone solo en la cuenta fondeada y dice que el examen se puede aprobar en un día, pero el [artículo del tope](https://help.e8markets.com/en/articles/15319043-daily-profit-cap) no lo aclara. Si te dicen que sí, pon `InpTopeDia` en 2 durante el examen; baja algo (33% a 47% en 60 días).
 - El cobro mínimo de E8 es de 100 $: en una cuenta de 25.000 basta con +1%; en una de 5.000 hace falta +5%. El bot ya lo tiene en cuenta al pararse.
 
 ### Cómo crecer después
@@ -129,7 +131,7 @@ Comprobadas en [ftmo.com](https://ftmo.com/en/trading-objectives/) el 24 y 25/12
 
 Con `InpRiesgo` en 0, el bot elige el riesgo: 2% en el examen de E8 Pro, 1,5% en la fondeada y 1% en las demás firmas. E8 [recomienda de 1% a 1,5%](https://help.e8markets.com/en/articles/9796251-which-trading-strategies-can-i-use-martingale-rrr-position-sizing), pero dice que es solo una recomendación. Si prefieres respetarla, pon `InpRiesgo` en 1,5. En el examen se para al perder un 2,2% en el día; el límite de E8 es el 2,5%. No llega a arriesgar todo el límite diario en una operación, que E8 sí [puede restringir](https://help.e8markets.com/en/articles/6929927-trading-policies-and-prohibited-trading-strategies). No lo uses en otros índices: se mueven con el Nasdaq y el riesgo se suma.
 
-**Un salto brusco del precio puede pasar por encima del stop** y romper el límite de la firma. Ningún bot lo evita, y con el 2% queda menos margen: en 150 cuentas inventadas con saltos muy exagerados lo cruzaron 32, frente a 8 con el 1,5%. En las 22 roturas que pude repetir con precios reales de 5 minutos no pasó ninguna vez.
+**Un salto brusco del precio puede pasar por encima del stop** y romper el límite de la firma. Ningún bot lo evita, y con el 2% queda menos margen: en 150 cuentas inventadas con saltos muy exagerados lo cruzaron 32, frente a 8 con el 1,5%. En las 22 roturas que pude repetir con precios reales de 5 minutos no pasó ninguna vez. **De noche también puede pasar:** desde agosto de 2024 hubo 5 saltos en el Nasdaq y 11 en el oro lo bastante grandes para cruzar el límite diario si pillan el precio junto al stop.
 
 **Cuidado:** si salta un freno, el bot cierra **todas** las posiciones de la cuenta, también las manuales. Se cambia con `InpCerrarTodo`.
 
@@ -151,63 +153,80 @@ El código real del bot sobre futuros (Yahoo Finance), con velas de 1 hora, spre
 - Solo funciona en el Nasdaq. Una ventaja sólida debería notarse también en el S&P 500.
 - De agosto de 2024 a enero de 2025 quedó en cero (+0,01R).
 
-### El sistema diario, desde 2001
+**La rotura en 25 años.** La repetí de forma aproximada con datos diarios desde 1999: casi cero en conjunto (+0,01R), negativa de 2009 a 2014 y buena desde 2022 (+0,11R de 2022 a enero de 2025, antes de los datos con los que la elegí). Depende de la época: puede dejar de funcionar.
 
-Ganancia media al año, en veces lo arriesgado en una operación (R), con costes y financiación nocturna estimados:
+### Las noches, desde 1999
 
-| | 2001-2009 | 2010-2019 | 2020 a ene 2025 | Desde el 20 ene 2025 |
+Ganancia media por noche, en desviaciones diarias, ya descontados los costes:
+
+| | Noches al año | Media | Años en positivo | Sin las 10 mejores noches |
 |---|---|---|---|---|
-| Nasdaq | +2,9 | +3,9 | +2,8 | +2,1 |
-| Oro | +1,8 (solo 2008-2009) | +1,5 | +1,0 | +7,6 |
+| Nasdaq | 97 | +0,067 (t = 5,1) | 21 de 26 | +0,057 |
+| Oro | 92 | +0,052 (t = 2,8) | 16 de 23 | +0,036 |
 
-Es una ventaja pequeña, pero positiva en todas las épocas. Lo del oro desde 2025 es excepcional: no cuentes con que siga.
+- **El Nasdaq es lo más sólido que he encontrado.** Gana en los siete tramos en que dividí los datos, también en el S&P 500, el Dow y el Russell, y en las noches **sin** señal no gana nada.
+- **El oro es más dudoso.** De 2014 a 2019 quedó casi en cero y desde 2025 va muy por encima de lo normal. Por eso arriesga como mucho el 1,5%.
+- **Es una ventaja pequeña.** Con costes cinco veces mayores que los supuestos (0,015% por operación) desaparece. Mira en la demo el spread de tu bróker a la 01:05.
+- La encontré probando 1.944 combinaciones. Por azar saldrían 2 o 3 tan buenas; salieron 72, casi todas variantes de esta.
 
-Está medido con futuros, que incluyen la noche. Con el índice del Nasdaq salía mejor, pero era falso: no muestra los stops que saltan de noche. Del oro no uso datos anteriores a 2008 porque les faltan los máximos y mínimos.
+El bot compilado repite las noches de un cálculo independiente sobre precios reales desde el 20 de enero de 2025: 161 de 164 en el Nasdaq y 158 de 162 en el oro. Las siete que faltan tienen causa conocida: los días en que la cuenta simulada pasa del examen a la fondeada, horas que faltan en mis datos y el lunes tras el Viernes Santo, en que el bot no compra. Con los stops incluidos, el precio subió de media un 0,12% y un 0,17% por noche.
 
-El bot compilado repite las operaciones de un cálculo independiente sobre precios reales: 60 de 61 en el Nasdaq y 14 de 14 en el oro. Las diferencias tienen causa conocida: faltan horas en mis datos el 30 de enero de 2026, y al empezar enero de 2025 el bot aún no tenía sus 120 días de historial.
+En esas pruebas la salida es a las 16:00 y no a las 16:25, porque con velas de una hora no se puede medir el minuto 25. En 48 días con datos de 5 minutos no hubo diferencia clara entre las dos.
 
 ### ¿Cuánto tarda en pagar?
 
-Probabilidad de poder pedir el primer cobro en la cuenta de 6% (8.000 cuentas simuladas; la rotura con semanas de 2025-2026 y el diario con tramos reales de 2008 a 2026):
+Probabilidad de poder pedir el primer cobro en la cuenta de 6% (8.000 cuentas simuladas; la rotura con semanas de 2025-2026 y las noches con tramos reales de 2008 a 2026):
 
-| | Versión 3.00 | **Versión 3.10** |
+| | Versión 3.10 | **Versión 4.00** |
 |---|---|---|
-| 60 días | 26% | **39%** |
-| 60 días, si la rotura rinde la mitad | 21% | **33%** |
-| 60 días, si la rotura no tiene ventaja | 14% | **25%** |
-| 90 días | 22% a 42% | **31% a 50%** |
-| 12 meses | 35% a 65% | 37% a 60% |
-| Pierde la cuenta sin cobrar (12 meses) | 35% a 64% | 40% a 63% |
+| 60 días | 39% | **53%** |
+| 60 días, si la rotura rinde la mitad | 33% | **45%** |
+| 60 días, si la rotura no tiene ventaja | 25% | **36%** |
+| 90 días | 31% a 50% | **41% a 61%** |
+| 12 meses | 37% a 60% | **44% a 65%** |
+| Pierde la cuenta sin cobrar (12 meses) | 40% a 63% | **35% a 56%** |
 
-La mejora viene de tres cambios: 2% de riesgo en el examen, no cortar los días buenos del examen en +2% y pararse a cobrar en cuanto se puede. **No es una ventaja nueva en el mercado**: llega antes, pero a 12 meses cobra más o menos la misma proporción de cuentas.
+**Y si las noches rinden menos de lo medido** (en 60 días, según lo que rinda la rotura):
 
-Si compras otra cada vez que pierdes la cuenta: 31% a 43% en 60 días, 44% a 62% en 90 y 73% a 89% en seis meses, con entre 1,6 y 2,6 cuentas de media en un año.
+| | La rotura no tiene ventaja | Rinde la mitad | Rinde como en 2025-2026 |
+|---|---|---|---|
+| Las noches rinden lo medido | 36% | 45% | 53% |
+| Rinden la mitad | 31% | 40% | 46% |
+| No tienen ventaja | **26%** | 34% | 41% |
+
+Ese 26% es lo que se cobraría **por pura suerte**, sin ninguna ventaja. Lo que aporta el bot es la diferencia.
+
+Si compras otra cada vez que pierdes la cuenta: 47% a 61% en 60 días, 63% a 78% en 90 y 88% a 97% en seis meses, con entre 1,5 y 2,3 cuentas de media en un año. Esto supone que las noches rinden lo medido.
 
 **Con el bot real en los dos gráficos y precios reales**, desde el 20 de enero de 2025:
 
-| | Versión 3.00 | **Versión 3.10** |
+| | Versión 3.10 | **Versión 4.00** |
 |---|---|---|
-| Empezando cada día 1 de mes: cobra en 60 días | 7 de 22 | **15 de 22** |
-| En 90 días | 9 de 21 | **17 de 21** |
-| Pierde la cuenta sin cobrar | 8 de 23 | **5 de 23** |
-| Empezando cada lunes: cobra en 60 días | 24 de 92 | **43 de 92** |
+| Empezando cada día 1 de mes: cobra en 60 días | 15 de 22 | **15 de 22** |
+| En 90 días | 17 de 21 | **17 de 21** |
+| Pierde la cuenta sin cobrar | 5 de 23 | **4 de 23** |
+| Empezando cada lunes: cobra en 60 días | 43 de 92 | **60 de 92** |
 
-Fíate más de la primera tabla: este tramo es muy bueno para el oro, la rotura se eligió mirando 2025, y los inicios se solapan. De los cinco que perdieron la cuenta, tres son seguidos: mayo, junio y julio de 2025.
+Fíate más de la primera tabla: empezando a primeros de mes no mejora, y los inicios semanales se solapan mucho. Además, este tramo es muy bueno para el oro y la rotura se eligió mirando 2025.
 
 Según cuándo se pida el cobro (`InpCobrar`):
 
 | Pedir el cobro al llegar a | En 60 días | Cobrado de media en un año, en una cuenta de 25.000 |
 |---|---|---|
-| **+1,1%** | 25% a 39% | 120 a 250 $ |
-| +2% | 19% a 32% | 160 a 390 $ |
-| +4% | 10% a 19% | 210 a 700 $ |
+| **+1,1%** | 36% a 53% | 125 a 230 $ |
+| +2% | 30% a 46% | 195 a 400 $ |
+| +4% | 19% a 32% | 365 a 1.070 $ |
 
-Son medias: entre 4 y 6 de cada 10 cuentas no cobran nada con +1,1%, y entre la mitad y tres cuartas partes con +4%. La cuota es de 138 $ (90 $ con la oferta), así que cobrar pronto **no** es lo que más dinero deja.
+Son medias: entre 4 y 6 de cada 10 cuentas no cobran nada con +1,1%, y entre 4 y 7 con +4%. La cuota es de 138 $ (90 $ con la oferta), así que cobrar pronto **no** es lo que más dinero deja.
 
 No incluye saltos dentro del día ni las comisiones propias de E8, que no he podido comprobar.
 
 ### Lo que probé y descarté
 
+- **Filtros para la rotura** (VIX, hueco de apertura, día de la semana, tendencia, día anterior). Ninguno aguanta en todas las épocas.
+- **Comprar todas las noches**, sin mirar la señal. No gana nada.
+- **Arriesgar más en las noches con señal más fuerte**, o mirar también el S&P 500, el Dow y el Russell. No mejora.
+- **Operar por horas o sesiones** dentro del día, y la rotura en bonos. No es estable.
 - **La rotura en criptomonedas.** En Ethereum parecía ganar (+0,09R en 10 años), pero en Bitcoin queda casi a cero y en Solana y Cardano pierde. Es casualidad.
 - **Dos cuentas, el Nasdaq en una y el oro en otra.** Cuesta el doble y suma unos 5 puntos en la simulación; con precios reales cobra igual que una sola en 60 días (43 de 92).
 - **Añadir Bitcoin** (tendencia, en máximos de 55 días). Ganó hasta 2024 y pierde desde 2025; no sube la probabilidad.
@@ -231,4 +250,4 @@ En MetaTrader 5 real (build 6416), sin cuenta conectada:
 - El indicador dibuja la banda, los niveles, el panel y las flechas. Sus 22 señales de rotura sobre datos del Nasdaq son idénticas a las del emulador.
 - **Sin probar**: órdenes reales y el Probador de estrategias, porque ambos exigen una cuenta. Hazlo en demo antes que nada.
 
-`tests/probar.sh` compila los `.mq5` reales con un emulador de MQL5 y ejecuta 91 pruebas (5 de ellas con dos copias del bot, Nasdaq y oro, en la misma cuenta): frenos, objetivo, parada para cobrar, noticias, festivos, cambios de hora, reinicios, tamaño, el sistema diario, que el indicador no repinta y que sus flechas coinciden con las señales del bot. El motor de niveles se edita en `tests/motor.inc` y se copia a los dos archivos con `tests/montar.py`. En un backtest con velas de 1 hora usa `InpMinutoCierre=59`, para que la salida sea al cierre de la vela.
+`tests/probar.sh` compila los `.mq5` reales con un emulador de MQL5 y ejecuta 109 pruebas (10 de ellas con dos copias del bot, Nasdaq y oro, en la misma cuenta): frenos, objetivo, parada para cobrar, noticias, festivos, cambios de hora, reinicios, tamaño, las noches (comparadas una a una con un cálculo aparte), el sistema diario, que el indicador no repinta y que sus flechas coinciden con las señales del bot. El motor de niveles se edita en `tests/motor.inc` y se copia a los dos archivos con `tests/montar.py`. En un backtest con velas de 1 hora usa `InpMinutoCierre=59` e `InpMinutoNoche=0`, para que las salidas caigan al final o al principio de una vela.

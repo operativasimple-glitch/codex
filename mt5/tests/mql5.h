@@ -51,7 +51,7 @@ enum ENUM_DAY_OF_WEEK { SUNDAY };
 enum { INIT_SUCCEEDED = 0, INIT_PARAMETERS_INCORRECT = 1 };
 enum { ACCOUNT_LOGIN, ACCOUNT_TRADE_EXPERT, ACCOUNT_BALANCE, ACCOUNT_EQUITY, ACCOUNT_MARGIN_FREE, TERMINAL_TRADE_ALLOWED, TERMINAL_NOTIFICATIONS_ENABLED, MQL_TRADE_ALLOWED, MQL_TESTER, MQL_VISUAL_MODE, ACCOUNT_MARGIN_MODE };
 enum { ACCOUNT_MARGIN_MODE_RETAIL_NETTING = 0, ACCOUNT_MARGIN_MODE_RETAIL_HEDGING = 2 };
-enum { DEAL_TIME, DEAL_TYPE, DEAL_ENTRY, DEAL_MAGIC, DEAL_PROFIT, DEAL_COMMISSION, DEAL_SWAP, DEAL_FEE };
+enum { DEAL_TIME, DEAL_TYPE, DEAL_ENTRY, DEAL_MAGIC, DEAL_PROFIT, DEAL_COMMISSION, DEAL_SWAP, DEAL_FEE, DEAL_SYMBOL };
 enum { DEAL_TYPE_BUY, DEAL_TYPE_SELL, DEAL_TYPE_BALANCE, DEAL_TYPE_CREDIT }; enum { DEAL_ENTRY_IN, DEAL_ENTRY_OUT };
 enum { POSITION_MAGIC, POSITION_SYMBOL, POSITION_TIME, POSITION_PRICE_OPEN, POSITION_SL, POSITION_TP, POSITION_PRICE_CURRENT, POSITION_TYPE, POSITION_VOLUME, POSITION_PROFIT, POSITION_SWAP };
 enum { POSITION_TYPE_BUY, POSITION_TYPE_SELL }; enum ENUM_ORDER_TYPE { ORDER_TYPE_BUY, ORDER_TYPE_SELL };
@@ -61,7 +61,7 @@ enum ENUM_CALENDAR_EVENT_IMPORTANCE { CALENDAR_IMPORTANCE_NONE, CALENDAR_IMPORTA
 struct MqlCalendarValue { ulong id, event_id; datetime time; }; struct MqlCalendarEvent { ulong id; int importance; };
 
 // ---------- mundo simulado ----------
-struct Deal { ulong tk; datetime t; long type, entry, magic; double profit, com, px, vol; ulong pos; string nota; };
+struct Deal { ulong tk; datetime t; long type, entry, magic; double profit, com, px, vol; ulong pos; string nota, sym = ""; };
 struct Pos { ulong tk; long magic; string sym; datetime t; int type; double open, sl, tp, vol; string nota; };
 struct News { datetime t; int imp; string cur; };
 struct Mundo { int desfase = 0; bool cobertura = true;
@@ -77,7 +77,7 @@ struct Mundo { int desfase = 0; bool cobertura = true;
   void add(std::vector<MqlRates> &v, datetime t, double px) { if (v.empty() || v.back().time != t) v.push_back({t, px, px, px, px, 1, 0, 0}); else { auto &b = v.back(); b.high = std::max(b.high, px); b.low = std::min(b.low, px); b.close = px; b.tick_volume++; } }
   void precio(datetime t, double px) { now = t; bid = px; ask = px + spread; for (auto &k : tf) add(k.second, t / (k.first * 60) * (k.first * 60), px); }
   void deposito(double x) { balance += x; deals.push_back({tk++, now, DEAL_TYPE_BALANCE, 0, 0, x, 0, 0, 0, 0, ""}); }
-  void cerrar(size_t i, double px) { Pos p = pos[i]; double g = (px - p.open) * (p.type ? -1 : 1) * p.vol * valor, c = -comision / 2 * p.vol; balance += g + c; deals.push_back({tk++, now, p.type ? DEAL_TYPE_BUY : DEAL_TYPE_SELL, DEAL_ENTRY_OUT, p.magic, g, c, px, p.vol, p.tk, p.nota}); pos.erase(pos.begin() + i); }
+  void cerrar(size_t i, double px) { Pos p = pos[i]; double g = (px - p.open) * (p.type ? -1 : 1) * p.vol * valor, c = -comision / 2 * p.vol; balance += g + c; deals.push_back({tk++, now, p.type ? DEAL_TYPE_BUY : DEAL_TYPE_SELL, DEAL_ENTRY_OUT, p.magic, g, c, px, p.vol, p.tk, p.nota, p.sym}); pos.erase(pos.begin() + i); }
   // SL/TP del servidor. Con hueco (continuo=false) el stop se ejecuta al precio disponible, que es peor
   void servidor() { if (!mercado) return; for (int i = (int)pos.size() - 1; i >= 0; i--) { Pos &p = pos[i]; if (p.sym != sym && cot.count(p.sym)) continue; if (p.type == 0) { if (p.sl > 0 && bid <= p.sl) cerrar(i, (continuo ? p.sl : std::min(bid, p.sl)) - desliz); else if (p.tp > 0 && bid >= p.tp) cerrar(i, p.tp); } else { if (p.sl > 0 && ask >= p.sl) cerrar(i, (continuo ? p.sl : std::max(ask, p.sl)) + desliz); else if (p.tp > 0 && ask <= p.tp) cerrar(i, p.tp); } } }
 };
@@ -102,7 +102,7 @@ inline long TerminalInfoInteger(int) { return W.algo; } inline long MQLInfoInteg
 inline bool GlobalVariableCheck(const string &k) { return W.gv.count(k); } inline double GlobalVariableGet(const string &k) { return W.gv.count(k) ? W.gv[k] : 0; } inline datetime GlobalVariableSet(const string &k, double x) { W.gv[k] = x; return 1; } inline bool GlobalVariableDel(const string &k) { return W.gv.erase(k); } inline void GlobalVariablesFlush() {}
 inline bool HistorySelect(datetime, datetime) { return true; } inline int HistoryDealsTotal() { return W.deals.size(); } inline ulong HistoryDealGetTicket(int i) { return W.deals[i].tk; }
 inline Deal &dl(ulong t) { auto it = std::lower_bound(W.deals.begin(), W.deals.end(), t, [](const Deal &d, ulong x) { return d.tk < x; }); return *it; }
-inline long HistoryDealGetInteger(ulong t, int k) { Deal &d = dl(t); return k == DEAL_TIME ? d.t : k == DEAL_TYPE ? d.type : k == DEAL_ENTRY ? d.entry : d.magic; } inline double HistoryDealGetDouble(ulong t, int k) { Deal &d = dl(t); return k == DEAL_PROFIT ? d.profit : k == DEAL_COMMISSION ? d.com : 0; }
+inline long HistoryDealGetInteger(ulong t, int k) { Deal &d = dl(t); return k == DEAL_TIME ? d.t : k == DEAL_TYPE ? d.type : k == DEAL_ENTRY ? d.entry : d.magic; } inline string HistoryDealGetString(ulong t, int) { return dl(t).sym; } inline double HistoryDealGetDouble(ulong t, int k) { Deal &d = dl(t); return k == DEAL_PROFIT ? d.profit : k == DEAL_COMMISSION ? d.com : 0; }
 inline int PositionsTotal() { return W.pos.size(); } inline ulong PositionGetTicket(int i) { W.sel = i; return W.pos[i].tk; }
 inline long PositionGetInteger(int k) { Pos &p = W.pos[W.sel]; return k == POSITION_MAGIC ? p.magic : k == POSITION_TIME ? p.t : p.type; } inline string PositionGetString(int) { return W.pos[W.sel].sym; }
 inline double PositionGetDouble(int k) { Pos &p = W.pos[W.sel]; switch (k) { case POSITION_PRICE_OPEN: return p.open; case POSITION_SL: return p.sl; case POSITION_TP: return p.tp; case POSITION_PRICE_CURRENT: return p.type ? W.q(p).ask : W.q(p).bid; case POSITION_VOLUME: return p.vol; case POSITION_PROFIT: return W.flot(p); } return 0; }
@@ -114,7 +114,7 @@ inline void ResetLastError() { W.err = 0; } inline int GetLastError() { return W
 inline bool CalendarValueHistory(MArr<MqlCalendarValue> &o, datetime a, datetime b, const void *, const string &c) { o.v.clear(); if (W.calFalla) { W.err = 5401; return false; } for (size_t i = 0; i < W.news.size(); i++) if (W.news[i].t >= a && W.news[i].t <= b && W.news[i].cur == c) o.v.push_back({i, i, W.news[i].t}); if (o.v.empty()) W.err = 5402; return !o.v.empty(); }
 inline bool CalendarEventById(ulong i, MqlCalendarEvent &e) { e = {i, W.news[i].imp}; return true; }
 struct CTrade { uint rc = 0; long mg = 0; void SetExpertMagicNumber(ulong m) { mg = m; } void SetDeviationInPoints(ulong) {} void SetTypeFillingBySymbol(const string &) {} uint ResultRetcode() { return rc; } string ResultRetcodeDescription() { return IntegerToString(rc); }
-  bool abrir(int ty, double v, const string &s, double sl, double tp, const string &n) { W.requests++; if (!W.mercado) { rc = 10018; return false; } double px = ty ? W.bid - W.desliz : W.ask + W.desliz; ulong t = W.tk++; W.pos.push_back({t, mg, s, W.now, ty, px, sl, tp, v, n}); double c = -W.comision / 2 * v; W.balance += c; W.deals.push_back({W.tk++, W.now, ty ? DEAL_TYPE_SELL : DEAL_TYPE_BUY, DEAL_ENTRY_IN, mg, 0, c, px, v, t, n}); rc = 10009; return true; }
+  bool abrir(int ty, double v, const string &s, double sl, double tp, const string &n) { W.requests++; if (!W.mercado) { rc = 10018; return false; } double px = ty ? W.bid - W.desliz : W.ask + W.desliz; ulong t = W.tk++; W.pos.push_back({t, mg, s, W.now, ty, px, sl, tp, v, n}); double c = -W.comision / 2 * v; W.balance += c; W.deals.push_back({W.tk++, W.now, ty ? DEAL_TYPE_SELL : DEAL_TYPE_BUY, DEAL_ENTRY_IN, mg, 0, c, px, v, t, n, s}); rc = 10009; return true; }
   bool Buy(double v, const string &s, double, double sl, double tp, const string &n) { return abrir(0, v, s, sl, tp, n); } bool Sell(double v, const string &s, double, double sl, double tp, const string &n) { return abrir(1, v, s, sl, tp, n); }
   bool PositionClose(ulong t) { W.requests++; if (!W.mercado) { rc = 10018; return false; } for (size_t i = 0; i < W.pos.size(); i++) if (W.pos[i].tk == t) { W.cerrar(i, W.pos[i].type ? W.q(W.pos[i]).ask + W.desliz : W.q(W.pos[i]).bid - W.desliz); rc = 10009; return true; } return false; }
   bool PositionModify(ulong t, double sl, double tp) { W.requests++; for (auto &p : W.pos) if (p.tk == t) { p.sl = sl; p.tp = tp; return true; } return false; } bool OrderDelete(ulong) { return true; } };

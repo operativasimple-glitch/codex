@@ -6,7 +6,7 @@
 //| martingala, sin grid, siempre con stop.                          |
 //+------------------------------------------------------------------+
 #property copyright "Tres Niveles"
-#property version   "3.10"
+#property version   "4.00"
 #property description "Ponlo en dos gráficos: Nasdaq y oro. Reglas de prop firm. Prueba siempre en demo antes."
 
 #include <Trade\Trade.mqh>
@@ -33,7 +33,8 @@ input group "=== Prop firm ==="
 input ENUM_CUENTA InpCuenta          = E8_PRO_6; // Tipo de cuenta
 input double      InpBalanceInicial  = 0;     // Balance inicial (0 = detectarlo del historial)
 input double      InpCobrar          = 1.1;   // E8 fondeada: al ganar este %, cerrar todo y esperar a que cobres (0 = no parar)
-input bool        InpDiario          = true;  // Añadir el sistema diario (Nasdaq y oro; mantiene posiciones varios días)
+input bool        InpNoche           = true;  // Añadir las compras de noche (Nasdaq y oro; se cierran antes de abrir Nueva York)
+input bool        InpDiario          = false; // Añadir el sistema diario (Nasdaq y oro; mantiene posiciones varios días)
 input group "=== Personalizada (solo si la eliges arriba) ==="
 input double      InpObjetivo        = 8.0;   // Objetivo de beneficio % (0 = sin objetivo)
 input double      InpPerdidaDiaria   = 5.0;   // Pérdida diaria máxima de la firma %
@@ -58,11 +59,12 @@ input group "=== Ejecución ==="
 input ENUM_TIMEFRAMES InpMarco       = PERIOD_M5; // Marco temporal de la señal
 input int         InpHoraCierre      = 22;    // Hora de cierre diario (servidor)
 input int         InpMinutoCierre    = 45;    // Minuto de cierre diario
+input int         InpMinutoNoche     = 25;    // Minuto de salida de las compras de noche (en la hora de InpHoraNY)
 input double      InpBreakEven       = 1.0;   // Solo rebote: stop a la entrada al ganar X veces el riesgo (0 = no)
 input double      InpMaxSpread       = 10.0;  // Spread máximo, % de la distancia al stop
 input double      InpComisionLote    = 0;     // Comisión ida y vuelta por lote (moneda de la cuenta)
 input int         InpDesviacion      = 30;    // Deslizamiento máximo (puntos)
-input long        InpMagico          = 330011;// Número mágico (el sistema diario usa el siguiente)
+input long        InpMagico          = 330011;// Número mágico (el diario y la noche usan los dos siguientes)
 
 //+------------------------------------------------------------------+
 //| >>> MOTOR DE NIVELES (bloque idéntico en el bot y el indicador)  |
@@ -468,6 +470,7 @@ struct SCuenta
   };
 
 #define SENAL_DIARIO 5         // valor de SSenal.nivel para el sistema diario
+#define SENAL_NOCHE  6         // y para las compras de noche
 
 enum ENUM_BLOQUEO { LIBRE=0, BLOQ_DIA=1, BLOQ_PERDIDA=2, BLOQ_OBJETIVO=3, BLOQ_COBRO=4 };
 
@@ -490,6 +493,10 @@ bool     gDiario=false;       // el sistema diario funciona en este gráfico y c
 string   gDiarioTexto="";
 datetime gDiarioHecho=0;      // día en que ya se decidió
 datetime gDiarioProximo=0;    // espera entre intentos
+bool     gNoche=false;        // las compras de noche funcionan en este gráfico
+string   gNocheTexto="";
+datetime gNocheHecho=0;
+datetime gNocheProximo=0;
 
 //+------------------------------------------------------------------+
 //| Arranque                                                         |
@@ -499,7 +506,7 @@ int OnInit()
    CargarReglas();
    if(PeriodSeconds(InpMarco)>3600 || InpRiesgo<0.0 || gR.riesgo>2.0 ||
       gR.diaria<=0.0 || gR.total<=0.0 || InpFrenoDiario<0.0 || InpCobrar<0.0 || InpFrenoTotal<=0.0 ||
-      InpHoraFin>InpHoraCierre || gR.horaReinicio<-1 || gR.horaReinicio>23)
+      InpHoraFin>InpHoraCierre || InpMinutoNoche<0 || InpMinutoNoche>29 || gR.horaReinicio<-1 || gR.horaReinicio>23)
      {
       Print("Tres Niveles: parámetros no válidos (marco <= H1, riesgo 0-2%, límites > 0, hora fin <= hora de cierre).");
       return(INIT_PARAMETERS_INCORRECT);
@@ -525,6 +532,12 @@ int OnInit()
       gDiarioTexto=StringFormat("decide cada día a las %d:00",InpHoraNY+7);
    gDiarioHecho=0;
    gDiarioProximo=0;
+   gNocheTexto=PorQueNoNoche();
+   gNoche=(gNocheTexto=="");
+   if(gNoche)
+      gNocheTexto=StringFormat("decide cada día a las %02d:%02d",(InpHoraNY+9)%24,EsOro() ? 15 : 5);
+   gNocheHecho=0;
+   gNocheProximo=0;
    if(InpBorrarBloqueo)
       GlobalVariableDel(Clave("total"));
    gC.inicioDia=0;
@@ -548,6 +561,7 @@ void OnTick()
    Vigilar();
    Gestionar();
    GestionarDiario();
+   GestionarNoche();
    ProcesarNuevasVelas();
    Panel();
   }
@@ -940,7 +954,7 @@ void CerrarPosiciones(const bool todaLaCuenta,const bool tambienDiario)
          continue;
       long magico=PositionGetInteger(POSITION_MAGIC);
       bool mia=(PositionGetString(POSITION_SYMBOL)==_Symbol &&
-                (magico==InpMagico || (tambienDiario && magico==InpMagico+1)));
+                (magico==InpMagico || (tambienDiario && magico>InpMagico && magico<=InpMagico+2)));
       if(!mia && !todaLaCuenta)
          continue;
       if(!trade.PositionClose(tk))
@@ -983,7 +997,7 @@ bool Estorba(const int dir,const long magico)
          continue;
       long m=PositionGetInteger(POSITION_MAGIC);
       int d=(PositionGetInteger(POSITION_TYPE)==POSITION_TYPE_BUY ? 1 : -1);
-      if(!cobertura || m==magico || d!=dir || (m!=InpMagico && m!=InpMagico+1))
+      if(!cobertura || m==magico || d!=dir || m<InpMagico || m>InpMagico+2)
          return(true);
      }
    return(false);
@@ -1118,6 +1132,19 @@ bool UltimoDelMes(const datetime t)
    return(MesDe(d)!=MesDe(t));
   }
 
+//--- Desviación típica de los últimos 20 cambios diarios (tanto por uno)
+double Volatilidad(const double &c[])
+  {
+   double s1=0.0,s2=0.0;
+   for(int k=0; k<20; k++)
+     {
+      double x=c[k]/c[k+1]-1.0;
+      s1+=x;
+      s2+=x*x;
+     }
+   return(MathSqrt(MathMax(0.0,(s2-s1*s1/20.0)/19.0)));
+  }
+
 //--- Con c[0] el cierre de hoy: si hay que estar comprado y la volatilidad diaria (tanto por uno)
 bool CalcularDiario(const double &c[],const datetime &t[],const int m,const bool oro,bool &quiere,double &sd)
   {
@@ -1158,18 +1185,8 @@ bool CalcularDiario(const double &c[],const datetime &t[],const int m,const bool
       delMes++;
    if(delMes<=2 || UltimoDelMes(t[0]))
       quiere=true;
-   double s1=0.0,s2=0.0;
-   for(int k=0; k<20; k++)
-     {
-      double x=c[k]/c[k+1]-1.0;
-      s1+=x;
-      s2+=x*x;
-     }
-   sd=(s2-s1*s1/20.0)/19.0;
-   if(sd<=0.0)
-      return(false);
-   sd=MathSqrt(sd);
-   return(true);
+   sd=Volatilidad(c);
+   return(sd>0.0);
   }
 
 void GestionarDiario()
@@ -1219,6 +1236,142 @@ void GestionarDiario()
   }
 
 //+------------------------------------------------------------------+
+//| Compras de noche. Entra al reabrir el mercado (18:00 de Nueva    |
+//| York), pasada la medianoche del servidor, y sale 5 minutos antes |
+//| de la apertura de Nueva York.                                    |
+//| - Nasdaq: si la última sesión fue débil: cerró en el 30% más     |
+//|   bajo de su recorrido o el RSI de 2 días está por debajo de 30. |
+//| - Oro: si viene fuerte: subió más de 1,5 desviaciones en 5 días  |
+//|   o está a menos del 1% de su cierre máximo de 55 días.          |
+//+------------------------------------------------------------------+
+string PorQueNoNoche()
+  {
+   if(!InpNoche)
+      return("apagada");
+   if(!EsOro() && !EsNasdaq())
+      return("solo funciona en el Nasdaq y en el oro");
+   if(InpHoraNY<15 || InpHoraNY>20)
+      return("InpHoraNY no permite operar de noche");
+   return("");
+  }
+
+//--- Con c[0] el último cierre de Nueva York y bajo/alto el recorrido de esa sesión
+bool QuiereNoche(const double &c[],const int m,const double alto,const double bajo,const double sd,const bool oro)
+  {
+   if(oro)
+     {
+      double maximo=c[0];
+      for(int k=1; k<55; k++)
+         maximo=MathMax(maximo,c[k]);
+      return(c[0]/c[5]-1.0>1.5*sd || c[0]>0.99*maximo);
+     }
+   double sube=0.0,baja=0.0;
+   for(int k=m-2; k>=0; k--)
+     {
+      double x=c[k]-c[k+1];
+      sube=0.5*sube+0.5*MathMax(x,0.0);
+      baja=0.5*baja+0.5*MathMax(-x,0.0);
+     }
+   return(sube<0.3*(sube+baja) || (alto>bajo && c[0]-bajo<0.3*(alto-bajo)));
+  }
+
+//--- Si ya se compró esta noche (aunque saltara el stop y MT5 se reiniciara después)
+bool YaComproNoche(const datetime desde)
+  {
+   if(!HistorySelect(desde,TimeCurrent()+86400))
+      return(true);                // sin historial no se sabe: mejor no repetir
+   for(int i=HistoryDealsTotal()-1; i>=0; i--)
+     {
+      ulong tk=HistoryDealGetTicket(i);
+      if(tk>0 && HistoryDealGetInteger(tk,DEAL_MAGIC)==InpMagico+2 && HistoryDealGetString(tk,DEAL_SYMBOL)==_Symbol &&
+         HistoryDealGetInteger(tk,DEAL_ENTRY)==DEAL_ENTRY_IN && (datetime)HistoryDealGetInteger(tk,DEAL_TIME)>=desde)
+         return(true);
+     }
+   return(false);
+  }
+
+void GestionarNoche()
+  {
+   datetime ahora=TimeCurrent();
+   datetime hoy=(datetime)((long)ahora/86400*86400);
+   long seg=(long)ahora%86400;
+   ulong tk;
+   if(BuscarPosicion(InpMagico+2,tk))
+     {
+      bool toca=(seg>=InpHoraNY*3600+InpMinutoNoche*60 || (datetime)PositionGetInteger(POSITION_TIME)<hoy ||
+                 (gR.cerrarNoticias && InpMinNoticias>0 && HayNoticia(InpMinNoticias*60,InpMinNoticias*60,false)));
+      if(toca && ahora>=gNocheProximo)
+        {
+         gNocheProximo=ahora+2;
+         if(trade.PositionClose(tk))
+            gNocheTexto="cerrada hoy";
+        }
+      return;
+     }
+   bool oro=EsOro();
+   long abre=((InpHoraNY+9)%24)*3600;
+   //--- el oro espera 10 minutos más: si entran los dos, el riesgo del Nasdaq va primero
+   if(!gNoche || seg<abre+(oro ? 900 : 300) || seg>=abre+3*3600 || gNocheHecho==hoy || ahora<gNocheProximo || HoraNYMal())
+      return;
+   gNocheProximo=ahora+30;
+   if(FestivoUSA(hoy) || BuscarPosicion(InpMagico+1,tk) || YaComproNoche(hoy))
+     {
+      gNocheHecho=hoy;             // festivo, ya se operó, o el sistema diario está comprado
+      return;
+     }
+   double c[];
+   datetime t[];
+   int m=CierresNY(c,t,70);
+   datetime previo=hoy;
+   MqlDateTime f;
+   do
+     {
+      previo-=86400;
+      TimeToStruct(previo,f);
+     }
+   while(f.day_of_week==0 || f.day_of_week==6 || FestivoUSA(previo));
+   if(m<70 || t[0]<previo)
+     {
+      gNocheTexto="falta historial H1 (se reintenta solo)";
+      return;
+     }
+   MqlRates r[];
+   int n=CopyRates(_Symbol,PERIOD_H1,(datetime)((long)previo+InpHoraNY*3600),t[0],r);
+   double sd=Volatilidad(c);
+   if(n<5 || sd<=0.0)
+      return;
+   double alto=r[0].high,bajo=r[0].low;
+   for(int i=1; i<n; i++)
+     {
+      alto=MathMax(alto,r[i].high);
+      bajo=MathMin(bajo,r[i].low);
+     }
+   if(!QuiereNoche(c,m,alto,bajo,sd,oro))
+     {
+      gNocheTexto="hoy no hay señal";
+      gNocheHecho=hoy;
+      return;
+     }
+   gNocheTexto=StringFormat("señal de compra; sale a las %d:%02d",InpHoraNY,InpMinutoNoche);
+   MqlTick q;
+   if(!SymbolInfoTick(_Symbol,q) || q.ask<=0.0)
+      return;
+   double distancia=(oro ? 1.25 : 1.0)*sd*q.ask;
+   if(q.ask-q.bid>0.03*distancia)
+      return;                      // al reabrir el spread es enorme: esperar a que baje
+   SSenal s;
+   s.nivel=SENAL_NOCHE;
+   s.dir=1;
+   s.sl=q.ask-distancia;
+   s.tp=0.0;
+   s.sesgo=2;
+   if(Entrar(s))
+      gNocheHecho=hoy;
+   else
+      gNocheProximo=ahora+900;
+  }
+
+//+------------------------------------------------------------------+
 //| Señales                                                          |
 //+------------------------------------------------------------------+
 void ProcesarNuevasVelas()
@@ -1260,7 +1413,7 @@ void ProcesarNuevasVelas()
 
 string NombreEntrada(const int nivel)
   {
-   return(nivel==SENAL_DIARIO ? "Diario" : NombreSenal(nivel));
+   return(nivel==SENAL_DIARIO ? "Diario" : (nivel==SENAL_NOCHE ? "Noche" : NombreSenal(nivel)));
   }
 
 void Descartar(const SSenal &s,const string motivo)
@@ -1276,8 +1429,8 @@ bool Entrar(const SSenal &s)
    if(!(bool)TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) || !(bool)MQLInfoInteger(MQL_TRADE_ALLOWED) ||
       !(bool)AccountInfoInteger(ACCOUNT_TRADE_EXPERT))
      { Descartar(s,"el trading automático está desactivado"); return(false); }
-   bool diario=(s.nivel==SENAL_DIARIO);
-   long magico=InpMagico+(diario ? 1 : 0);
+   bool intradia=(s.nivel!=SENAL_DIARIO && s.nivel!=SENAL_NOCHE);
+   long magico=InpMagico+(s.nivel==SENAL_DIARIO ? 1 : (s.nivel==SENAL_NOCHE ? 2 : 0));
    if(Estorba(s.dir,magico))
      { Descartar(s,"ya hay una posición en el símbolo"); return(false); }
    if(HoraNYMal())
@@ -1287,9 +1440,9 @@ bool Entrar(const SSenal &s)
    if(gR.dosHoras && queda!=-1 && queda<=7260)
      { Descartar(s,"faltan menos de 2 horas para el cierre del mercado"); return(false); }
    ReconstruirCuenta();
-   if(!diario && gC.opsHoy>=InpMaxOpsDia)
+   if(intradia && gC.opsHoy>=InpMaxOpsDia)
      { Descartar(s,"máximo de operaciones del día"); return(false); }
-   if(!diario && gC.perdidasHoy>=InpMaxPerdidasDia)
+   if(intradia && gC.perdidasHoy>=InpMaxPerdidasDia)
      { Descartar(s,"máximo de pérdidas del día"); return(false); }
    if(InpMinNoticias>0 && HayNoticia(InpMinNoticias*60,InpMinNoticias*60,true))
      { Descartar(s,"noticia de alto impacto cerca (o calendario no disponible)"); return(false); }
@@ -1306,7 +1459,7 @@ bool Entrar(const SSenal &s)
    if(q.ask-q.bid>InpMaxSpread/100.0*dSL)
      { Descartar(s,"spread demasiado alto"); return(false); }
 
-   double lotes=CalcularLotes(s.dir,precio,sl,diario);
+   double lotes=CalcularLotes(s.dir,precio,sl,s.nivel);
    if(lotes<=0.0)
      { Descartar(s,"no cabe en el riesgo permitido"); return(false); }
    string nota="3N "+NombreEntrada(s.nivel);
@@ -1359,23 +1512,26 @@ double RiesgoDiarioPct()
    return(EsOro() ? gR.riesgo : MathMin(1.5,gR.riesgo));
   }
 
-double CalcularLotes(const int dir,const double precio,const double sl,const bool diario)
+double CalcularLotes(const int dir,const double precio,const double sl,const int nivel)
   {
    double abierto=RiesgoAbierto();
    if(abierto<0.0)
       return(0.0);
+   bool diario=(nivel==SENAL_DIARIO),noche=(nivel==SENAL_NOCHE);
    double pct=(diario ? RiesgoDiarioPct() : gR.riesgo);
+   if(noche && EsOro())
+      pct=MathMin(1.5,pct);        // la ventaja de noche es menos segura en el oro
    //--- la rotura con el diario ya comprado en el mismo símbolo: los dos stops juntos no pueden pasar
    //--- del 90% de la pérdida diaria de la firma
    ulong tk;
-   if(!diario && gDiario && BuscarPosicion(InpMagico+1,tk))
+   if(!diario && !noche && gDiario && BuscarPosicion(InpMagico+1,tk))
       pct=MathMin(pct,0.9*gR.diaria-RiesgoDiarioPct());
    if(pct<=0.0)
       return(0.0);
    double riesgo=RiesgoQueCabe(MathMax(SueloDiario(true),SueloTotal(true)),abierto,pct);
    //--- con posiciones de varios días, los stops a la vez pueden sumar más que el freno del día: de eso
    //--- se ocupa el freno, que cierra todo. La pérdida total sí debe aguantar todos los stops juntos
-   if(gDiario)
+   if(gDiario && !noche)
       riesgo=MathMin(RiesgoQueCabe(SueloDiario(true),0.0,pct),RiesgoQueCabe(SueloTotal(true),abierto,pct));
    if(riesgo<=0.0)
       return(0.0);
@@ -1506,7 +1662,9 @@ void Panel()
       t+=StringFormat("Parar a cobrar en %.2f   ",MetaCobro());
    t+=StringFormat("Días operados %d de %d   Operaciones hoy %d de %d\n",
                    gC.diasOperados,gR.diasMin,gC.opsHoy,InpMaxOpsDia);
-   t+="Diario: "+gDiarioTexto+"\n";
+   t+="Noche: "+gNocheTexto+"\n";
+   if(InpDiario)
+      t+="Diario: "+gDiarioTexto+"\n";
    if(EsOro() && InpEstrategia==ROTURA)
       t+="Rotura: en el oro no se usa";
    else if(gDia.valido && InpEstrategia==ROTURA)
