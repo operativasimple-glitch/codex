@@ -6,7 +6,7 @@
 //| martingala, sin grid, siempre con stop.                          |
 //+------------------------------------------------------------------+
 #property copyright "Tres Niveles"
-#property version   "4.00"
+#property version   "4.10"
 #property description "Ponlo en dos gráficos: Nasdaq y oro. Reglas de prop firm. Prueba siempre en demo antes."
 
 #include <Trade\Trade.mqh>
@@ -26,7 +26,9 @@ enum ENUM_CUENTA
    THE5ERS_FASE2,        // The5ers Winter Plan - Fase 2 (objetivo 5%, diaria 3%, total 10%)
    THE5ERS_PRO,          // The5ers Winter Plan - Pro, ya fondeada (diaria 3%, total 10%)
    E8_PRO_6,             // E8 Pro de 6% - Examen (objetivo 6%, diaria 2,5%, total 6%)
-   E8_PRO_6_FONDEADA     // E8 Pro de 6% - Fondeada (tras el primer cobro no puede bajar del balance inicial)
+   E8_PRO_6_FONDEADA,    // E8 Pro de 6% - Fondeada (tras el primer cobro no puede bajar del balance inicial)
+   BRIGHT_GRATIS,        // BrightFunded gratis de 1.000 - Examen (objetivo 10%, diaria 3%, total 6% móvil)
+   BRIGHT_GRATIS_FONDEADA// BrightFunded gratis de 1.000 - Fondeada (diaria 3%, total 6% móvil)
   };
 
 input group "=== Prop firm ==="
@@ -444,6 +446,7 @@ struct SReglas
    double            total;
    bool              movil;
    bool              movilYa;      // sube con cada cierre, sin esperar al fin del día
+   bool              movilVivo;    // sube con el beneficio abierto y se queda fija en el balance inicial
    int               diasMin;
    int               horaReinicio; // -1 = medianoche de Praga (FTMO)
    double            topeDia;
@@ -493,6 +496,7 @@ bool     gDiario=false;       // el sistema diario funciona en este gráfico y c
 string   gDiarioTexto="";
 datetime gDiarioHecho=0;      // día en que ya se decidió
 datetime gDiarioProximo=0;    // espera entre intentos
+bool     gLoteGrande=false;   // la última señal no se pudo operar: el lote mínimo arriesga demasiado
 bool     gNoche=false;        // las compras de noche funcionan en este gráfico
 string   gNocheTexto="";
 datetime gNocheHecho=0;
@@ -591,6 +595,7 @@ void CargarFirma()
    gR.total=InpPerdidaTotal;
    gR.movil=InpTotalMovil;
    gR.movilYa=false;
+   gR.movilVivo=false;
    gR.diasMin=InpDiasMinimos;
    gR.horaReinicio=InpHoraReinicio;
    gR.topeDia=InpTopeDia;
@@ -650,6 +655,18 @@ void CargarFirma()
       gR.dosHoras=false;
       if(InpRiesgo<=0.0)
          gR.riesgo=(gR.objetivo>0.0 ? 2.0 : 1.5);   // en el examen prima llegar pronto
+     }
+   if(InpCuenta==BRIGHT_GRATIS || InpCuenta==BRIGHT_GRATIS_FONDEADA)
+     {
+      gR.objetivo=(InpCuenta==BRIGHT_GRATIS ? 10.0 : 0.0);
+      gR.diaria=3.0;
+      gR.total=6.0;
+      gR.movil=true;
+      gR.movilVivo=true;
+      gR.diasMin=(gR.objetivo>0.0 ? 5 : 0);
+      gR.dosHoras=false;
+      if(InpRiesgo<=0.0)
+         gR.riesgo=(gR.objetivo>0.0 ? 1.5 : 1.0);
      }
    if(InpCuenta==THE5ERS_FASE1 || InpCuenta==THE5ERS_FASE2 || InpCuenta==THE5ERS_PRO)
      {
@@ -828,6 +845,12 @@ void ReconstruirCuenta()
    gC.maxCierre=MathMax(gC.inicial,MathMax(maximo,saldoInicioHoy));
    if(gR.movilYa)
       gC.maxCierre=MathMax(gC.maxCierre,MathMax(pico,balance));
+   if(gR.movilVivo)
+     {
+      gC.maxCierre=MathMax(gC.maxCierre,MathMax(pico,balance));
+      if(GlobalVariableCheck(Clave("pico")))
+         gC.maxCierre=MathMax(gC.maxCierre,GlobalVariableGet(Clave("pico")));
+     }
   }
 
 //--- Suelos de equity. "propio" = freno del bot; si no, límite real de la firma
@@ -842,6 +865,8 @@ double SueloTotal(const bool propio)
    if(gR.retiroFija && gC.retirado)
       return(gC.inicial*(propio ? 1.001 : 1.0));
    double pct=(propio ? MathMin(InpFrenoTotal,0.9*gR.total) : gR.total);
+   if(gR.movilVivo)
+      return(MathMin(gC.maxCierre-gR.total/100.0*gC.inicial,gC.inicial)+(gR.total-pct)/100.0*gC.inicial);
    return((gR.movil ? gC.maxCierre : gC.inicial)-pct/100.0*gC.inicial);
   }
 
@@ -909,6 +934,11 @@ void Vigilar()
       return;
    if(gR.movilYa)
       gC.maxCierre=MathMax(gC.maxCierre,AccountInfoDouble(ACCOUNT_BALANCE));
+   if(gR.movilVivo && eq>gC.maxCierre)
+     {
+      gC.maxCierre=eq;
+      GlobalVariableSet(Clave("pico"),eq);       // para no perderlo si se reinicia MT5
+     }
    if(eq<=SueloTotal(true))
       Bloquear(BLOQ_PERDIDA,"freno de pérdida total alcanzado");
    else if(eq<=SueloDiario(true))
@@ -1550,6 +1580,7 @@ double CalcularLotes(const int dir,const double precio,const double sl,const int
    if(margen>0.0)
       lotes=MathMin(lotes,0.5*AccountInfoDouble(ACCOUNT_MARGIN_FREE)/margen);
    lotes=MathFloor(lotes/paso+1e-9)*paso;
+   gLoteGrande=(lotes<vMin && riesgo>=0.9*pct/100.0*gC.inicial);
    if(lotes<vMin)
       return(0.0);
    return(NormalizeDouble(lotes,8));
@@ -1662,6 +1693,8 @@ void Panel()
       t+=StringFormat("Parar a cobrar en %.2f   ",MetaCobro());
    t+=StringFormat("Días operados %d de %d   Operaciones hoy %d de %d\n",
                    gC.diasOperados,gR.diasMin,gC.opsHoy,InpMaxOpsDia);
+   if(gLoteGrande)
+      t+="CUENTA PEQUEÑA: el lote mínimo arriesga más de lo permitido; esa señal no se opera\n";
    t+="Noche: "+gNocheTexto+"\n";
    if(InpDiario)
       t+="Diario: "+gDiarioTexto+"\n";

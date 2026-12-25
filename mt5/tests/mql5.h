@@ -66,18 +66,19 @@ struct Pos { ulong tk; long magic; string sym; datetime t; int type; double open
 struct News { datetime t; int imp; string cur; };
 struct Mundo { int desfase = 0; bool cobertura = true;
   std::map<int, std::vector<MqlRates>> tf; datetime now = 0; double bid = 0, ask = 0, spread = 0, tick = 0.01, valor = 1, comision = 0, desliz = 0; int digits = 2;
+  std::map<std::string, double> valores; double val(const std::string &s) const { auto i = valores.find(s); return i == valores.end() ? valor : i->second; }   // dinero por punto y lote de cada símbolo
   double balance = 0; std::vector<Pos> pos; std::vector<Deal> deals; std::vector<News> news; bool continuo = false, calFalla = false, tester = true, mercado = true, algo = true; long finSesion = 0;
   std::map<std::string, double> gv; ulong tk = 1; int requests = 0; std::vector<std::string> log; int alertas = 0; std::string panel; size_t sel = 0; int err = 0;
   // Varios gráficos en la misma cuenta: usar(símbolo) cambia el activo; sin usarla solo existe uno
   struct Cot { double bid = 0, ask = 0, spread = 0; }; std::map<std::string, Cot> cot; std::map<std::string, std::map<int, std::vector<MqlRates>>> series; std::string sym;
   void usar(const std::string &s) { if (s == sym) return; if (!sym.empty()) { cot[sym] = {bid, ask, spread}; series[sym].swap(tf); } tf.swap(series[s]); Cot &q = cot[s]; bid = q.bid; ask = q.ask; spread = q.spread; sym = s; }
   Cot q(const Pos &p) const { auto i = cot.find(p.sym); return p.sym == sym || i == cot.end() ? Cot{bid, ask, spread} : i->second; }
-  double flot(const Pos &p) const { double px = p.type ? q(p).ask : q(p).bid; return (px - p.open) * (p.type ? -1 : 1) * p.vol * valor; }
+  double flot(const Pos &p) const { double px = p.type ? q(p).ask : q(p).bid; return (px - p.open) * (p.type ? -1 : 1) * p.vol * val(p.sym); }
   double equity() const { double e = balance; for (auto &p : pos) e += flot(p); return e; }
   void add(std::vector<MqlRates> &v, datetime t, double px) { if (v.empty() || v.back().time != t) v.push_back({t, px, px, px, px, 1, 0, 0}); else { auto &b = v.back(); b.high = std::max(b.high, px); b.low = std::min(b.low, px); b.close = px; b.tick_volume++; } }
   void precio(datetime t, double px) { now = t; bid = px; ask = px + spread; for (auto &k : tf) add(k.second, t / (k.first * 60) * (k.first * 60), px); }
   void deposito(double x) { balance += x; deals.push_back({tk++, now, DEAL_TYPE_BALANCE, 0, 0, x, 0, 0, 0, 0, ""}); }
-  void cerrar(size_t i, double px) { Pos p = pos[i]; double g = (px - p.open) * (p.type ? -1 : 1) * p.vol * valor, c = -comision / 2 * p.vol; balance += g + c; deals.push_back({tk++, now, p.type ? DEAL_TYPE_BUY : DEAL_TYPE_SELL, DEAL_ENTRY_OUT, p.magic, g, c, px, p.vol, p.tk, p.nota, p.sym}); pos.erase(pos.begin() + i); }
+  void cerrar(size_t i, double px) { Pos p = pos[i]; double g = (px - p.open) * (p.type ? -1 : 1) * p.vol * val(p.sym), c = -comision / 2 * p.vol; balance += g + c; deals.push_back({tk++, now, p.type ? DEAL_TYPE_BUY : DEAL_TYPE_SELL, DEAL_ENTRY_OUT, p.magic, g, c, px, p.vol, p.tk, p.nota, p.sym}); pos.erase(pos.begin() + i); }
   // SL/TP del servidor. Con hueco (continuo=false) el stop se ejecuta al precio disponible, que es peor
   void servidor() { if (!mercado) return; for (int i = (int)pos.size() - 1; i >= 0; i--) { Pos &p = pos[i]; if (p.sym != sym && cot.count(p.sym)) continue; if (p.type == 0) { if (p.sl > 0 && bid <= p.sl) cerrar(i, (continuo ? p.sl : std::min(bid, p.sl)) - desliz); else if (p.tp > 0 && bid >= p.tp) cerrar(i, p.tp); } else { if (p.sl > 0 && ask >= p.sl) cerrar(i, (continuo ? p.sl : std::max(ask, p.sl)) + desliz); else if (p.tp > 0 && ask <= p.tp) cerrar(i, p.tp); } } }
 };
@@ -109,7 +110,7 @@ inline double PositionGetDouble(int k) { Pos &p = W.pos[W.sel]; switch (k) { cas
 inline int OrdersTotal() { return 0; } inline ulong OrderGetTicket(int) { return 0; }
 inline long SymbolInfoInteger(const string &, int) { return 0; } inline double SymbolInfoDouble(const string &, int k) { return k == SYMBOL_VOLUME_MAX ? 500 : k == SYMBOL_TRADE_TICK_SIZE ? W.tick : 0.01; } inline string SymbolInfoString(const string &, int) { return "USD"; }
 inline bool SymbolInfoTick(const string &, MqlTick &q) { q = {W.now, W.bid, W.ask}; return true; } inline bool SymbolInfoSessionTrade(const string &, int, uint s, datetime &a, datetime &b) { if (s || !W.finSesion) return false; a = 3600; b = W.finSesion; return true; }
-inline bool OrderCalcProfit(int t, const string &, double v, double a, double b, double &g) { g = (b - a) * (t ? -1 : 1) * v * W.valor; return true; } inline bool OrderCalcMargin(int, const string &, double v, double p, double &m) { m = v * p * W.valor / 15; return true; }
+inline bool OrderCalcProfit(int t, const string &s, double v, double a, double b, double &g) { g = (b - a) * (t ? -1 : 1) * v * W.val(s); return true; } inline bool OrderCalcMargin(int, const string &s, double v, double p, double &m) { m = v * p * W.val(s) / 15; return true; }
 inline void ResetLastError() { W.err = 0; } inline int GetLastError() { return W.err; }
 inline bool CalendarValueHistory(MArr<MqlCalendarValue> &o, datetime a, datetime b, const void *, const string &c) { o.v.clear(); if (W.calFalla) { W.err = 5401; return false; } for (size_t i = 0; i < W.news.size(); i++) if (W.news[i].t >= a && W.news[i].t <= b && W.news[i].cur == c) o.v.push_back({i, i, W.news[i].t}); if (o.v.empty()) W.err = 5402; return !o.v.empty(); }
 inline bool CalendarEventById(ulong i, MqlCalendarEvent &e) { e = {i, W.news[i].imp}; return true; }

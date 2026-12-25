@@ -57,11 +57,44 @@ Ningún sistema usa martingala ni grid. El rebote se elige con `InpEstrategia`.
 
 Para que funcione sin tu ordenador encendido hace falta un VPS. MT5 para móvil no ejecuta bots.
 
+## Si ahora no tienes dinero
+
+**No pagues un examen con dinero que necesites.** Lo más probable en cualquiera de estas cuentas es no cobrar en 60 días. Por este orden:
+
+1. **Demo de MT5, 0 €.** Sirve para ver que el bot abre y cierra bien. No arriesgas nada.
+2. **[Examen gratis de 1.000 $ de BrightFunded](https://help.brightfunded.com/en/articles/15943346-how-to-claim-your-free-1k-challenge-f1kc), 0 €.** No pide tarjeta; pide verificar correo y teléfono y rellenar una encuesta. Uno por persona, y reparten un número limitado al día.
+3. **E8 Pro de 6%, cuenta de 5.000**, unos 28 $ (18 $ con la oferta), solo si puedes perderlos.
+
+| Cuenta | Precio | Cobra en 60 días | En 90 días | En 12 meses | Sin ninguna ventaja (60 días / 12 meses) | Primer cobro |
+|---|---|---|---|---|---|---|
+| BrightFunded gratis, 1.000 | **0 €** | 2% a 5% | 8% a 18% | 16% a 45% | 2% / 9% | unos 20 $ |
+| E8 Pro de 6%, 5.000 | **28 $ (18 $)** | 12% a 24% | 20% a 39% | 31% a 59% | 6% / 17% | unos 100 $ |
+| E8 Pro de 6%, 10.000 | 58 $ (38 $) | 25% a 41% | 32% a 53% | 37% a 60% | 17% / 24% | unos 100 $ |
+| E8 Pro de 6%, 25.000 | 138 $ (90 $) | 35% a 52% | 40% a 60% | 43% a 65% | 25% / 30% | unos 110 $ |
+| BrightFunded 1-Step, 5.000 | 49 € (32 €) | 7% a 14% | 12% a 27% | 19% a 44% | | unos 40 $ |
+
+El número bajo supone que la rotura no tiene ventaja; el alto, que rinde como en 2025-2026. Los dos dan por buena la ventaja de las noches. Los precios de E8 con 6% los he calculado con los datos de su tienda; entre paréntesis, con la oferta del 25/12/2026. Confírmalos antes de pagar.
+
+**Por qué las pequeñas tardan más en E8:** su cobro mínimo es de 100 $. En una cuenta de 25.000 basta con ganar un 1,1%; en una de 10.000 hace falta un 2,6%, y en una de 5.000, un 5,1%. A cambio, el precio por intento es cinco veces menor. Con precios reales y los contratos de E8, empezando cada lunes desde el 20/1/2025, cobró en 60 días 60 de 92 veces la de 25.000, 43 la de 10.000 y 22 la de 5.000 (62 si se la deja seguir). No cruzó ningún límite.
+
+**La gratis de BrightFunded, en detalle:**
+
+- Examen del 10%, con 5 días operados como mínimo. Pérdida diaria del 3% y total del 6%, que **sube con el beneficio abierto** hasta quedarse en el balance inicial.
+- En el bot: «BrightFunded gratis de 1.000 - Examen» y, al aprobar, «Fondeada». Arriesga un 1,5% y luego un 1%.
+- **El primer cobro llega 30 días después de tu primera operación fondeada**; luego, cada 14 días. Te quedas el 80%. El bot no se para solo a cobrar: apunta la fecha y pídelo tú.
+- **Puede que no pueda operar.** Con 1.000 $ el oro no cabe, y el Nasdaq solo si un punto con 1 lote vale unos 5 $ o menos. BrightFunded no publica ese dato en una página que haya podido leer. Míralo en MT5: clic derecho en el símbolo → **Especificación → Tamaño del contrato**. Si no cabe, el panel dirá `CUENTA PEQUEÑA` y el bot no operará.
+- [Acepta bots](https://help.brightfunded.com/en/articles/9241699-can-i-use-ea), pero su [lista de prácticas prohibidas](https://help.brightfunded.com/en/articles/9241704-which-strategies-are-prohibited-at-brightfunded) es ambigua con el software automático. Escribe antes al soporte y guarda la respuesta.
+- En la fondeada descuentan lo ganado en operaciones abiertas o cerradas a menos de 5 minutos de una noticia importante. El bot no abre en esos minutos, pero un stop o un objetivo sí puede saltar ahí.
+
+**Si vives en EE. UU., nada de esto sirve con el bot:** ni [E8](https://help.e8markets.com/en/articles/9799834-available-trading-platforms) ni [BrightFunded](https://help.brightfunded.com/en/articles/10855521-what-trading-platform-does-brightfunded-offer) dan MT5 allí. BrightFunded tampoco en Emiratos.
+
+**Descartada por lenta:** The5ers High Stakes de 2.500 cuesta 19 $, pero pide un 10% y luego un 5%: de 1% a 5% de probabilidad en 60 días.
+
 ## Qué firma elegir
 
 Solo entran firmas con MT5 que aceptan un bot como este. Reglas y precios leídos en sus webs el 25/12/2026; cambian a menudo.
 
-| | **E8 Pro de 6%** (la más rápida) | E8 Pro de 8% | The5ers Winter Plan (la más barata) | FTMO 1-Step |
+| | **E8 Pro de 6%** (la más rápida) | E8 Pro de 8% | The5ers Winter Plan (la más barata de 100.000) | FTMO 1-Step |
 |---|---|---|---|---|
 | Cuenta de 25.000 | unos 138 $ (90 $ con la oferta del 35%) | 148 $ (96 $) | | |
 | Cuenta de 100.000 | unos 468 $ (304 $) | 488 $ (317 $) | 139 $ | 499 € |
@@ -92,7 +125,7 @@ Fuentes: [E8 Pro](https://help.e8markets.com/en/articles/15274219-e8-pro), [opci
 ### Cómo crecer después
 
 1. **Demo** de 2 a 4 semanas, para ver que abre y cierra bien con ese bróker.
-2. **Una** cuenta de 25.000 de 6%. Decide antes cuántas veces la recomprarías si la pierdes.
+2. **Una** cuenta de 6%: de 25.000, o de 5.000 si es lo que puedes permitirte perder. Decide antes cuántas veces la recomprarías si la pierdes.
 3. Al aprobar, cambia el tipo de cuenta a «E8 Pro de 6% - Fondeada» en los dos gráficos.
 4. **El bot se para solo cuando ya puedes cobrar.** Al llegar a +1,1% cierra todo y avisa. Pide el cobro en la web de E8: hasta que lo descuenten, el bot no opera; después sigue solo y cuenta otro +1,1% desde ahí.
 5. Para crecer, compra más cuentas **solo con dinero cobrado**. E8 [permite repetir las mismas operaciones](https://help.e8markets.com/en/articles/6929927-trading-policies-and-prohibited-trading-strategies) entre cuentas tuyas, con [un máximo de 500.000 $ fondeados](https://help.e8markets.com/en/articles/5515039-how-many-accounts-can-i-apply-for-at-once) en E8 Pro.
@@ -103,7 +136,7 @@ Para recibir los avisos en el móvil, activa las notificaciones en **MT5 → Her
 
 Varias cuentas con el mismo bot ganan y pierden **a la vez**: multiplican el resultado, no reducen el riesgo. Nunca pongas posiciones opuestas en cuentas distintas; E8 lo prohíbe.
 
-**Descartadas:** [Goat Funded Trader](https://help.goatfundedtrader.com/trading-rules.html), [Blueberry Funded](https://help.blueberryfunded.com/en/articles/9550892-do-you-allow-bots-and-ea-expert-advisor-trading) y [FundingPips](https://help.fundingpips.com/en/articles/8536000-what-are-the-forbidden-strategies) solo aceptan bots que hayas programado tú. BrightFunded los acepta, pero su examen es más largo que el de E8. [FundedNext](https://help.fundednext.com/en/articles/8020763-is-ea-allowed-in-fundednext) cobra aparte por usarlos y no los deja en cuentas de 50.000 o más.
+**Descartadas:** [Goat Funded Trader](https://help.goatfundedtrader.com/trading-rules.html), [Blueberry Funded](https://help.blueberryfunded.com/en/articles/9550892-do-you-allow-bots-and-ea-expert-advisor-trading) y [FundingPips](https://help.fundingpips.com/en/articles/8536000-what-are-the-forbidden-strategies) solo aceptan bots que hayas programado tú. BrightFunded los acepta, pero su examen de pago es más largo que el de E8; el gratis está arriba. [FundedNext](https://help.fundednext.com/en/articles/8020763-is-ea-allowed-in-fundednext) cobra aparte por usarlos y no los deja en cuentas de 50.000 o más.
 
 ## Reglas de FTMO que aplica
 
@@ -129,7 +162,7 @@ Comprobadas en [ftmo.com](https://ftmo.com/en/trading-objectives/) el 24 y 25/12
 - **Otra firma**: usa **Personalizada** y copia los valores de su web.
 - FTMO puede denegar la cuenta si muchos usan el mismo EA.
 
-Con `InpRiesgo` en 0, el bot elige el riesgo: 2% en el examen de E8 Pro, 1,5% en la fondeada y 1% en las demás firmas. E8 [recomienda de 1% a 1,5%](https://help.e8markets.com/en/articles/9796251-which-trading-strategies-can-i-use-martingale-rrr-position-sizing), pero dice que es solo una recomendación. Si prefieres respetarla, pon `InpRiesgo` en 1,5. En el examen se para al perder un 2,2% en el día; el límite de E8 es el 2,5%. No llega a arriesgar todo el límite diario en una operación, que E8 sí [puede restringir](https://help.e8markets.com/en/articles/6929927-trading-policies-and-prohibited-trading-strategies). No lo uses en otros índices: se mueven con el Nasdaq y el riesgo se suma.
+Con `InpRiesgo` en 0, el bot elige el riesgo: 2% en el examen de E8 Pro, 1,5% en la fondeada y en el examen gratis de BrightFunded, y 1% en lo demás. E8 [recomienda de 1% a 1,5%](https://help.e8markets.com/en/articles/9796251-which-trading-strategies-can-i-use-martingale-rrr-position-sizing), pero dice que es solo una recomendación. Si prefieres respetarla, pon `InpRiesgo` en 1,5. En el examen se para al perder un 2,2% en el día; el límite de E8 es el 2,5%. No llega a arriesgar todo el límite diario en una operación, que E8 sí [puede restringir](https://help.e8markets.com/en/articles/6929927-trading-policies-and-prohibited-trading-strategies). No lo uses en otros índices: se mueven con el Nasdaq y el riesgo se suma.
 
 **Un salto brusco del precio puede pasar por encima del stop** y romper el límite de la firma. Ningún bot lo evita, y con el 2% queda menos margen: en 150 cuentas inventadas con saltos muy exagerados lo cruzaron 32, frente a 8 con el 1,5%. En las 22 roturas que pude repetir con precios reales de 5 minutos no pasó ninguna vez. **De noche también puede pasar:** desde agosto de 2024 hubo 5 saltos en el Nasdaq y 11 en el oro lo bastante grandes para cruzar el límite diario si pillan el precio junto al stop.
 
@@ -284,4 +317,4 @@ En MetaTrader 5 real (build 6416), sin cuenta conectada:
 - El indicador dibuja la banda, los niveles, el panel y las flechas. Sus 22 señales de rotura sobre datos del Nasdaq son idénticas a las del emulador.
 - **Sin probar**: órdenes reales y el Probador de estrategias, porque ambos exigen una cuenta. Hazlo en demo antes que nada.
 
-`tests/probar.sh` compila los `.mq5` reales con un emulador de MQL5 y ejecuta 109 pruebas (10 de ellas con dos copias del bot, Nasdaq y oro, en la misma cuenta): frenos, objetivo, parada para cobrar, noticias, festivos, cambios de hora, reinicios, tamaño, las noches (comparadas una a una con un cálculo aparte), el sistema diario, que el indicador no repinta y que sus flechas coinciden con las señales del bot. El motor de niveles se edita en `tests/motor.inc` y se copia a los dos archivos con `tests/montar.py`. En un backtest con velas de 1 hora usa `InpMinutoCierre=59` e `InpMinutoNoche=0`, para que las salidas caigan al final o al principio de una vela.
+`tests/probar.sh` compila los `.mq5` reales con un emulador de MQL5 y ejecuta 115 pruebas (10 de ellas con dos copias del bot, Nasdaq y oro, en la misma cuenta): frenos, objetivo, parada para cobrar, noticias, festivos, cambios de hora, reinicios, tamaño, las noches (comparadas una a una con un cálculo aparte), el sistema diario, que el indicador no repinta y que sus flechas coinciden con las señales del bot. El motor de niveles se edita en `tests/motor.inc` y se copia a los dos archivos con `tests/montar.py`. En un backtest con velas de 1 hora usa `InpMinutoCierre=59` e `InpMinutoNoche=0`, para que las salidas caigan al final o al principio de una vela.
