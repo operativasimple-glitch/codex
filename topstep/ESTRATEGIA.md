@@ -50,6 +50,29 @@ La diferencia va en puntos y es la media por años, así que puede no coincidir 
 - **La mejor decisión posible en cada momento** (programación dinámica: operar o esperar según saldo, ronda y días que quedan) gana 1 punto en fechas reales. Aun así hace trampa, porque conoce de antemano cuánto rinde cada tipo de noche.
 - **En el bot de MT5**, filtrar las noches del Nasdaq con la media de los cuatro modelos sube la probabilidad alrededor de 1 punto. No compensa la complicación, así que el bot no cambia.
 
+## Midnight Open, la estrategia de un vídeo
+
+El 24/12/2026, @trader42 enseña en TikTok una prueba de esta idea en el Nasdaq, con velas de 1 minuto de mayo de 2017 a abril de 2020. **Su propio resultado: 950 operaciones, −3.915 $ y «sin ventaja clara».**
+
+La idea: el precio de las 00:00 de Nueva York es el nivel del día. Cuando el precio se separa, se espera a que vuelva y se entra a favor de ese lado, con stop de 20 puntos y objetivo de 80. Máximo dos operaciones al día.
+
+La he repetido con sus reglas y datos recientes. R es lo que se arriesga en cada operación:
+
+| Prueba | Operaciones | Gana | Media por operación |
+|---|---|---|---|
+| Nasdaq desde el 20/1/2025, stop a escala del precio, velas de una hora | 522 | 25% | entre −0,10R y −0,05R |
+| Nasdaq, reglas exactas, velas de 5 minutos, 39 días | 64 | 22% | +0,03R (de −0,46 a +0,63) |
+| Nasdaq, reglas exactas, velas de 1 minuto, 18 días | 31 | 19% | −0,10R (de −0,76 a +0,72) |
+| S&P 500, Dow y Russell desde el 20/1/2025 | 471, 462 y 529 | 27% a 29% | −0,12R, −0,13R y −0,02R |
+
+- **La medianoche no es especial.** Con la misma regla y la apertura de otras horas, queda la 13.ª de 23.
+- **Stop a escala:** 20 puntos eran un 0,3% del Nasdaq en 2017-2020 y hoy son un 0,07%. Con velas de una hora hay que agrandarlo para poder medirlo.
+- **Los dos números** de la primera fila dependen de cómo se cuenten las velas en las que caben el stop y el objetivo.
+- Las pruebas de 39 y 18 días son demasiado cortas para decidir nada.
+- Yahoo no da los primeros 5 a 10 minutos después de medianoche. Uso como nivel el último precio anterior.
+
+Se repite con `python pruebas/medianoche.py`.
+
 ## Por qué no sube más
 
 En cada ronda hay que ganar 100 $ antes de perder 100 $. La probabilidad depende solo de cuánto se gana de media por noche frente a cuánto se mueve el precio:

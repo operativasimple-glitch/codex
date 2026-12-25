@@ -50,6 +50,13 @@ def historial(iwm,dia,n=30):
             if (h-v[0][1])*V[k]-2.22>=100: r=100; break
         out.append(dict(f=d.isoformat(),k=k,r=r if r is not None else round((v[-1][4]-v[0][1])*V[k]-2.22,1)))
     return out[-n:]
+def mapa():
+    """Cuanto se mueve 1 M2K en cada hora (maximo menos minimo, en dolares), de media en cada mes"""
+    G={}
+    for t,o,h,l,c in baja('RTY=F','1h',725):
+        if t<AHORA-timedelta(hours=1): G.setdefault((t.year,t.month),{}).setdefault(t.hour,[]).append((h-l)*5)
+    H=[*range(18,24),*range(17)]; ms=[m for m in sorted(G) if sum(len(v)>=8 for v in G[m].values())>=22]
+    return dict(h=H,m=[f'{a}-{b:02d}-01' for a,b in ms],v=[[round(sum(x)/len(x)) if (x:=G[m].get(h)) else None for h in H] for m in ms])
 def main():
     with ThreadPoolExecutor(5) as ex: P=dict(zip([s for s,_,_ in LISTA],ex.map(diario,[s for s,_,_ in LISTA])))
     i=P['IWM'][-1]; ses=i[0].date(); d=next((x for x in P['DIA'] if x[0].date()==ses),None)
@@ -61,7 +68,7 @@ def main():
         v=P[s]; c=[x[4] for x in v]; M.append(dict(s=a,n=n,c=c[-1],v=(c[-1]/c[-2]-1)*100,h=v[-1][2],l=v[-1][3],p=round(pos(v[-1]),4),m=round((c[-1]/(sum(c[-200:])/len(c[-200:]))-1)*100,1),d=v[-1][0].date().isoformat(),y=[float(f'{x:.6g}') for x in c[-60:]]))
     J=dict(sesion=ses.isoformat(),hecho=AHORA.strftime('%Y-%m-%dT%H:%M'),proxima=sigue(ses).isoformat(),senal=k,noche=entrada(ses),
         bot=[dict(n='Nasdaq',s=pos(q)<.3 or rsi2(P['QQQ'])<30,p=round(pos(q),3),r=round(rsi2(P['QQQ']))),dict(n='Oro',s=pos(g)<.3 or rsi2(P['GC=F'])<30,p=round(pos(g),3),r=round(rsi2(P['GC=F'])))],
-        mercados=M,historial=historial(P['IWM'][-140:],P['DIA'][-140:]),
+        mercados=M,mapa=mapa(),historial=historial(P['IWM'][-140:],P['DIA'][-140:]),
         agenda=sorted([dict(f=x.isoformat(),n=n,t='dato') for x,n in DATOS.items() if x>ses]+[dict(f=x.isoformat(),n=n,t='festivo') for x,n in FESTIVOS.items() if x>ses],key=lambda e:e['f'])[:9])
     if any(isinstance(x,float) and not math.isfinite(x) for m in M for x in m.values()): raise SystemExit('Hay un precio que no es un numero')
     Path(__file__).with_name('datos.json').write_text(json.dumps(J,ensure_ascii=False,separators=(',',':')),encoding='utf-8'); print(ses,'senal:',k or 'ninguna',f'IWM {pi:.0%} DIA {pd:.0%}',J['noche'],'| bot:',J['bot'],'| noches:',len(J['historial']),'suma',round(sum(x['r'] for x in J['historial'])),'ganadas',sum(x['r']>0 for x in J['historial']))

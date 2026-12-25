@@ -1,6 +1,6 @@
 # Mi terminal
 
-Panel propio para el [reto de Topstep](../topstep/ESTRATEGIA.md) y el [bot de MT5](../mt5/README.md): señal de esta noche, diez mercados, resultado de las últimas noches con señal y agenda.
+Panel propio para el [reto de Topstep](../topstep/ESTRATEGIA.md) y el [bot de MT5](../mt5/README.md): señal de esta noche, diez mercados, resultado de las últimas noches con señal, agenda y un laboratorio con un mapa 3D del movimiento por horas y las ideas ya probadas.
 
 1. Después de las 16:05 de Nueva York: `python3 actualizar.py`. Baja los precios de Yahoo y escribe `datos.json`. No hay que instalar nada.
 2. Sube `index.html` y `datos.json` juntos. La página lee ese archivo; no baja precios por su cuenta.
