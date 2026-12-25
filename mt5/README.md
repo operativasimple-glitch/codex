@@ -111,6 +111,8 @@ En Topstep, el número bajo supone la mitad de la ventaja de las noches desde 20
 
 ### El reto de 10 $ de Topstep
 
+Reglas fijas y pruebas: [estrategia guardada](../topstep/ESTRATEGIA.md).
+
 Hay que ganar 100 $ antes de perder 100 $, dos veces seguidas. La primera ronda trae **dos reinicios gratis**; la segunda, ninguno. Si pasas las dos, cobras 100 $ y la cuenta se cierra. Reglas leídas en [su ayuda](https://help.topstep.com/en/articles/18466040-topstep-challenges) el 25/12/2026.
 
 **Por qué gana a las demás:** esos reinicios. Incluso a cara o cruz, pasar la primera ronda en tres intentos y la segunda en uno sale un 44% de las veces; con comisiones, un 42%. Con 10 $ de precio y 100 $ de premio, es la única de pago de la tabla cuyo primer cobro compensa el precio aunque las señales no valieran nada.
