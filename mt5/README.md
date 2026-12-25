@@ -57,6 +57,29 @@ Ningún sistema usa martingala ni grid. El rebote se elige con `InpEstrategia`.
 
 Para que funcione sin tu ordenador encendido hace falta un VPS. MT5 para móvil no ejecuta bots.
 
+## Si vives en EE. UU.
+
+**Sí puedes usar este bot.** MetaTrader 5 es legal allí; lo que pasa es que muchas firmas no lo dan a residentes. [FTMO con OANDA](https://ftmo.oanda.com/) sí. Leído en su web el 25/12/2026:
+
+- **Plataforma y bots:** [MetaTrader 5](https://ftmo.oanda.com/trading-platforms/), con [EAs permitidos](https://ftmo.oanda.com/faq/which-simulated-instruments-can-i-trade-and-what-strategies-am-i-allowed-to-use/). También deja [usar VPS](https://ftmo.oanda.com/faq/can-i-travel-or-use-vpn-vps/), así que el bot puede correr sin tu ordenador encendido.
+- **[Prueba gratis](https://ftmo.oanda.com/ftmo-free-trial/):** 14 días, con las mismas reglas y la mitad del objetivo (5%). Se puede repetir las veces que quieras. No paga dinero, pero es la mejor forma de ver si el bot opera bien allí.
+- **Precio:** la cuenta más barata es la [1-Step de 10.000, 89 $](https://ftmo.oanda.com/comparison-table/), y no se devuelve. La 2-Step cuesta 99 $ y se devuelve al cobrar.
+- **Para cobrar** hace falta ser [residente legal](https://ftmo.oanda.com/faq/who-can-join-ftmo-us/), tener número fiscal (como el SSN) y una cuenta en un banco normal: no aceptan Chime ni Wise. El [primer cobro](https://ftmo.oanda.com/faq/how-do-i-withdraw-my-reward/) se pide desde el día 14, y te quedas el 90%.
+- **En el bot:** «FTMO 1-Step» y, al aprobar, «FTMO 1-Step - Fondeada». Los símbolos llevan `.sim` al final; el bot los reconoce. La hora del servidor es la misma que en FTMO.
+
+| FTMO 1-Step de 10.000 (89 $) | Cobra en 60 días | En 90 días | En 12 meses | Sin ninguna ventaja (60 días / 12 meses) | Primer cobro |
+|---|---|---|---|---|---|
+| `InpRiesgo` en 0 (1% por operación) | 4% a 7% | 10% a 20% | 47% a 84% | 2% / 25% | unos 170 $ |
+| `InpRiesgo` en 2 en el examen y 1,5 después | 14% a 25% | 25% a 45% | 38% a 67% | 9% / 23% | unos 220 $ |
+
+El número bajo supone que la rotura no tiene ventaja; el alto, que rinde como en 2025-2026. Es una aproximación: no incluye el cierre antes de noticias ni la regla del mejor día.
+
+**Orden que seguiría con 18 $:** la prueba gratis de FTMO con el bot, y a la vez el reto de 10 $ de Topstep a mano (justo debajo). Si cobras esos 100 $, pagan la FTMO de 89 $.
+
+**Las que no sirven con este bot:** ni [E8](https://help.e8markets.com/en/articles/9799834-available-trading-platforms) ni [BrightFunded](https://help.brightfunded.com/en/articles/10855521-what-trading-platform-does-brightfunded-offer) dan MT5 a residentes. BrightFunded gratis se puede llevar a mano en DXtrade, que no admite programas: pon el bot en una demo de MT5 de 1.000 $, activa los avisos en **Herramientas → Opciones → Notificaciones** y copia cada operación. E8 permite [conectar por API](https://help.e8markets.com/en/articles/10751503-how-do-you-log-in-to-your-tradelocker-account) en TradeLocker y Match-Trader, pero este bot no está hecho para esas plataformas.
+
+**Dudosa: ForRealFunding** (más abajo). Solo usa MT5, acepta bots y dice admitir todos los países, por 10 $ ahora y 68 $ al aprobar. Es la única con MT5 que cabe en 18 $ de entrada, pero es nueva, y otras firmas no pueden dar MT5 en EE. UU. Pide a su soporte que confirme por escrito que dan MT5 a residentes de EE. UU. antes de pagar.
+
 ## Si ahora no tienes dinero
 
 **No pagues un examen con dinero que necesites.** Lo más probable en cualquiera de estas cuentas es no cobrar en 60 días. Por este orden:
@@ -112,10 +135,7 @@ Hay que ganar 100 $ antes de perder 100 $, dos veces seguidas. La primera ronda 
 - [Acepta bots](https://help.brightfunded.com/en/articles/9241699-can-i-use-ea), pero su [lista de prácticas prohibidas](https://help.brightfunded.com/en/articles/9241704-which-strategies-are-prohibited-at-brightfunded) es ambigua con el software automático. Escribe antes al soporte y guarda la respuesta.
 - En la fondeada descuentan lo ganado en operaciones abiertas o cerradas a menos de 5 minutos de una noticia importante. El bot no abre en esos minutos, pero un stop o un objetivo sí puede saltar ahí.
 
-**Si vives en EE. UU., el bot no puede operar en estas cuentas:** ni [E8](https://help.e8markets.com/en/articles/9799834-available-trading-platforms) ni [BrightFunded](https://help.brightfunded.com/en/articles/10855521-what-trading-platform-does-brightfunded-offer) dan MT5 allí. BrightFunded tampoco en Emiratos. Te quedan dos caminos:
-
-- **BrightFunded gratis, a mano en DXtrade**, que no admite programas. Pon el bot en una demo de MT5 de 1.000 $ con la misma cuenta elegida, activa los avisos de operaciones en **Herramientas → Opciones → Notificaciones** y copia cada operación en el móvil. El ordenador tiene que estar encendido.
-- **E8 en TradeLocker o Match-Trader.** [E8 permite conectar por API](https://help.e8markets.com/en/articles/10751503-how-do-you-log-in-to-your-tradelocker-account), pero este bot no está hecho para esas plataformas.
+BrightFunded no da MT5 en EE. UU. ni en Emiratos.
 
 ### Otras firmas en las que casi todo se paga al aprobar
 
@@ -161,7 +181,7 @@ Fuentes: [E8 Pro](https://help.e8markets.com/en/articles/15274219-e8-pro), [opci
 
 - **No compartas el bot.** E8 puede cerrar tu cuenta si ve a varios usuarios con el mismo, y The5ers prohíbe los que usan otros traders.
 - The5ers exige tener el código fuente del bot. Lo tienes: es el `.mq5`. Aun así, escribe antes al soporte de la firma, explica qué hace y guarda la respuesta.
-- **Si vives en EE. UU.**, E8 no ofrece MT5 allí. En The5ers y FTMO, confírmalo antes.
+- **Si vives en EE. UU.**, E8 no ofrece MT5 allí. FTMO sí, en [ftmo.oanda.com](https://ftmo.oanda.com/). En The5ers, confírmalo antes: varias reseñas dicen que no.
 - E8 paga solo por Rise o WorkMarket: comprueba que operan en tu país.
 - **En E8, al cobrar por primera vez, el límite de pérdida sube al balance inicial.** Si cobras con +1%, te queda un 0,5% de margen y la cuenta casi se acaba ahí (en 100.000, unos 400 $). Si esperas a +4%, cobras unos 1.600 $ y queda un 2%.
 - **Pregunta al soporte de E8 si el tope del 2% al día se aplica también en el examen.** Su [artículo de E8 Pro](https://help.e8markets.com/en/articles/15274219-e8-pro) lo pone solo en la cuenta fondeada y dice que el examen se puede aprobar en un día, pero el [artículo del tope](https://help.e8markets.com/en/articles/15319043-daily-profit-cap) no lo aclara. Si te dicen que sí, pon `InpTopeDia` en 2 durante el examen; baja algo (33% a 47% en 60 días).
