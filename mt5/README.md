@@ -5,7 +5,7 @@
 | `TresNiveles_Indicador.mq5` | Dibuja la banda de ruido, L1/L2/L3 y las flechas de señal. No opera. |
 | `TresNiveles_Bot.mq5` | Opera esas mismas señales con control de riesgo de prop firm. |
 
-**Léelo antes de pagar un challenge:** en ninguna fecha de inicio desde enero de 2025 habría cobrado de un challenge en dos meses. Aprobar la 1-Step llevó de 68 a 510 días. La ventaja medida es pequeña y podría ser suerte (ver [Resultados](#resultados)). Úsalo en demo.
+**Léelo antes de pagar nada:** cobrar en dos meses es posible, pero raro. En la mejor opción (E8 Pro), el bot habría cobrado en 60 días en 2 de los 23 inicios probados; lo normal son unos 6 meses. La ventaja medida es pequeña y podría ser suerte (ver [Resultados](#resultados)). Úsalo primero en demo.
 
 ![El indicador en MetaTrader 5](indicador.png)
 
@@ -37,9 +37,39 @@ Ninguna usa martingala ni grid, y nunca dejan posiciones de un día para otro.
 
 **Si tenías la versión anterior**, quita el bot y el indicador del gráfico y vuelve a ponerlos; si no, no verás las líneas nuevas.
 
-**Si tu bróker no es FTMO**, comprueba `InpHoraNY`: es la hora del servidor de la vela H1 en que abre Nueva York (16 en FTMO, que abre a las 16:30).
+**La hora del servidor importa.** `InpHoraNY` es la hora de la vela H1 en que abre Nueva York: 16 en FTMO y, por lo que publican, también en E8 y The5ers. Si en tu bróker es otra, el panel dirá `HORA MAL` con el número correcto y el bot no operará hasta que lo cambies.
 
 Para que funcione sin tu ordenador encendido hace falta un VPS. MT5 para móvil no ejecuta bots.
+
+## Qué firma elegir
+
+Solo entran firmas con MT5 que aceptan un bot como este. Reglas y precios leídos en sus webs el 25/12/2026; cambian a menudo.
+
+| | **E8 Pro** (la más rápida) | **The5ers Winter Plan** (la más barata) | FTMO 1-Step |
+|---|---|---|---|
+| Precio de 100.000 | 488 $ (unos 317 $ con la oferta del 35%) | 139 $ | 499 € |
+| Precio de una cuenta menor | 25.000 por 148 $ (unos 96 $ con oferta) | 50.000 por 89 $ | |
+| Examen | 8% | 10% y luego 5% | 10% |
+| Pérdida diaria | 2,5% | 3% | 3% |
+| Pérdida total | 8% fija | 10% fija | 10%, sube con el balance |
+| Primer cobro | cualquier día, desde +1% | a los 14 días, desde +0,5% | a los 14 días |
+| Mejor día | solo cuenta hasta el 2% | menos del 50% del beneficio | hasta el 50% |
+| Cuánto se cobra | la mitad del beneficio, y de eso el 80% | hasta 1.000 $ al 80% la primera vez | el 90% |
+| Cuenta en el bot | `E8_PRO`, luego `E8_PRO_FONDEADA` | `THE5ERS_FASE1`, `FASE2`, `PRO` | `FTMO_1STEP` y su fondeada |
+| Riesgo por operación | 1,5% | 1% | 1% |
+
+Fuentes: [E8 Pro](https://help.e8markets.com/en/articles/15274219-e8-pro), [cobros de E8 Pro](https://help.e8markets.com/en/articles/13653464-payout-request-from-e8-pro), [bots en E8](https://help.e8markets.com/en/articles/5515409-can-i-use-indicators-or-expert-advisors-when-trading-the-e8-account), [The5ers Winter Plan](https://the5ers.com/winter-plan/), [prácticas prohibidas de The5ers](https://the5ers.com/faqs/prohibited-trading-practices/).
+
+**Antes de comprar:**
+
+- **No compartas el bot.** E8 puede cerrar tu cuenta si ve a varios usuarios con el mismo, y The5ers prohíbe los que usan otros traders.
+- The5ers exige tener el código fuente del bot. Lo tienes: es el `.mq5`. Aun así, escribe antes al soporte de la firma, explica qué hace y guarda la respuesta.
+- **Si vives en EE. UU.**, E8 no ofrece MT5 allí. En The5ers y FTMO, confírmalo antes.
+- E8 paga solo por Rise o WorkMarket: comprueba que operan en tu país.
+- **En E8, al cobrar por primera vez, el límite de pérdida sube al balance inicial.** Si cobras con +1%, te queda un 0,5% de margen y la cuenta casi se acaba ahí (en 100.000, unos 400 $). Si esperas a +4%, cobras unos 1.600 $ y queda un 2%.
+- El cobro mínimo de E8 es de 100 $: en una cuenta de 25.000 basta con +1%; en una de 5.000 hace falta +5%.
+
+**Descartadas:** [Goat Funded Trader](https://help.goatfundedtrader.com/trading-rules.html), [Blueberry Funded](https://help.blueberryfunded.com/en/articles/9550892-do-you-allow-bots-and-ea-expert-advisor-trading) y [FundingPips](https://help.fundingpips.com/en/articles/8536000-what-are-the-forbidden-strategies) solo aceptan bots que hayas programado tú. BrightFunded los acepta, pero su examen es más largo que el de E8. [FundedNext](https://help.fundednext.com/en/articles/8020763-is-ea-allowed-in-fundednext) cobra aparte por usarlos y no los deja en cuentas de 50.000 o más.
 
 ## Reglas de FTMO que aplica
 
@@ -62,11 +92,10 @@ Comprobadas en [ftmo.com](https://ftmo.com/en/trading-objectives/) el 24 y 25/12
 - **Reinicio diario**: medianoche de Praga, que es la 01:00 del servidor, o las 02:00 durante unas 4 semanas al año (marzo y finales de octubre). La primera versión no tenía en cuenta esas semanas; esta sí.
 
 - **2-Step Swing comprada desde el 17/12/2026** (algunos países): objetivos 10% y 6%, diaria 3%. Usa **Personalizada**.
-- **Otra firma**: usa **Personalizada** y copia los valores de su web. No he podido comprobar las reglas oficiales de otras firmas.
-- **Si vives en EE. UU.**, FTMO funciona como FTMO US, con condiciones propias que no he comprobado. Mira antes sus reglas y si ofrece MT5.
-- FTMO puede denegar la cuenta si muchos usan el mismo EA. No compartas ni vendas este.
+- **Otra firma**: usa **Personalizada** y copia los valores de su web.
+- FTMO puede denegar la cuenta si muchos usan el mismo EA.
 
-El riesgo por operación es **1%** del balance inicial (en 100.000, unos 1.000). En la primera versión era 0,5%. No uses el bot en varios índices a la vez: se mueven juntos y el riesgo se suma.
+Con `InpRiesgo` en 0, el bot usa el riesgo recomendado para cada cuenta: 1,5% en E8 Pro y 1% en las demás. No lo uses en varios índices a la vez: se mueven juntos y el riesgo se suma.
 
 **Cuidado:** si salta un freno, el bot cierra **todas** las posiciones de la cuenta, también las manuales. Se cambia con `InpCerrarTodo`.
 
@@ -84,29 +113,34 @@ El código real del bot sobre futuros (Yahoo Finance), con velas de 1 hora, spre
 **Por qué no hay que fiarse del todo:**
 
 - La elegí entre unas 35 variantes mirando 2025 y la comprobé después en 2026. Aguantó, pero con tantas variantes alguna sale bien por suerte.
+- **Tres días hacen más de la mitad de la ganancia**: el 10 de octubre de 2025, el 9 de abril de 2025 y el 5 de junio de 2026. Sin ellos, la media baja de +0,14R a +0,06R.
 - Solo funciona en el Nasdaq. Una ventaja sólida debería notarse también en el S&P 500.
 - De agosto de 2024 a enero de 2025 quedó en cero (+0,01R).
 
-### ¿Cuánto tarda en aprobar y en pagar?
+### ¿Cuánto tarda en pagar?
 
-El bot en una 1-Step de 100.000, empezando el primer día de cada mes (24 inicios desde el 20 de enero de 2025):
+El bot real en cada cuenta, empezando el 20 de enero de 2025 y el día 1 de cada mes hasta noviembre de 2026 (23 inicios):
 
-| Riesgo | Aprueban | Se quedan sin margen | Aún en curso | Días hasta aprobar |
+| Cuenta y riesgo | Llegan a cobrar | Se quedan sin margen | Aún en curso | Días hasta poder cobrar |
 |---|---|---|---|---|
-| **1%** (por defecto) | 16 | 0 | 8 | de 68 a 510; la mitad, más de 280 |
-| 1,5% | 15 | 3 | 6 | de 33 a 339; la mitad, más de 144 |
+| **E8 Pro, 1,5%** | 18 | 1 | 4 | de 53 a 386; la mitad, más de 186 |
+| E8 Pro, 2% | 14 | 5 | 4 | de 41 a 288; la mitad, más de 69 |
+| **The5ers, 1%** | 8 | 0 | 15 | de 304 a 571 |
+| The5ers, 1,5% | 7 | 5 | 11 | de 115 a 343 |
+| FTMO 1-Step, 1% | 10 | 0 | 13 | de 115 a 571 |
 
-Tras aprobar faltan la revisión y 14 días más para pedir el pago.
+Los inicios se solapan, así que no son 23 pruebas independientes. Por eso también mezclé al azar las semanas del Nasdaq 8.000 veces:
 
-Probabilidad de cobrar al menos un 1%, mezclando al azar las semanas del Nasdaq (riesgo 1%):
-
-| Plazo | 1-Step | 2-Step | Instant | 1-Step si la ventaja fuera suerte |
+| Probabilidad de cobrar | E8 Pro 1,5% | E8 Pro 2% | The5ers 1% | FTMO 1-Step 1% |
 |---|---|---|---|---|
-| 2 meses | 0% | 0% | 12% | 0% |
-| 6 meses | 8% | 6% | 33% | 1% |
-| 12 meses | 38% | 34% | 56% | 4% |
+| 2 meses | 8% | 14% | 0% | 0% |
+| 4 meses | 29% | 41% | 1% | 2% |
+| 6 meses | 49% | 59% | 6% | 9% |
+| 12 meses | 73% | 73% | 37% | 39% |
+| **12 meses, si la ventaja fuera suerte** | 23% | 31% | 6% | 4% |
+| Pierde la cuenta sin cobrar nada (12 meses) | 19% | 24% | 6% | 14% |
 
-La **Instant** es la única con opciones en dos meses, pero cuesta 2.999 €: descontada la cuota, en ese plazo se pierde de media un 2,5% de la cuenta.
+No incluye los cierres por noticias ni las comisiones propias de cada firma, que no he podido comprobar.
 
 ### Corrección
 

@@ -6,7 +6,7 @@
 //| cierre diario. Sin martingala, sin grid, siempre con stop.       |
 //+------------------------------------------------------------------+
 #property copyright "Tres Niveles"
-#property version   "2.00"
+#property version   "2.10"
 #property description "Rotura o rebote con reglas de prop firm. Prueba siempre en demo antes."
 
 #include <Trade\Trade.mqh>
@@ -19,11 +19,16 @@ enum ENUM_CUENTA
    FTMO_1STEP,           // FTMO 1-Step (objetivo 10%, diaria 3%, total 10% móvil)
    PERSONALIZADA,        // Otra firma: usar los valores de "Personalizada"
    FTMO_1STEP_FONDEADA,  // FTMO 1-Step - Fondeada (sin objetivo, diaria 3%, total 10% móvil)
-   FTMO_INSTANT          // FTMO Instant (sin objetivo, diaria 3%, total 10% móvil al momento)
+   FTMO_INSTANT,         // FTMO Instant (sin objetivo, diaria 3%, total 10% móvil al momento)
+   E8_PRO,               // E8 Pro - Examen (objetivo 8%, diaria 2,5%, total 8%)
+   E8_PRO_FONDEADA,      // E8 Pro - Fondeada (tras el primer cobro no puede bajar del balance inicial)
+   THE5ERS_FASE1,        // The5ers Winter Plan - Fase 1 (objetivo 10%, diaria 3%, total 10%)
+   THE5ERS_FASE2,        // The5ers Winter Plan - Fase 2 (objetivo 5%, diaria 3%, total 10%)
+   THE5ERS_PRO           // The5ers Winter Plan - Pro, ya fondeada (diaria 3%, total 10%)
   };
 
 input group "=== Prop firm ==="
-input ENUM_CUENTA InpCuenta          = FTMO_1STEP; // Tipo de cuenta
+input ENUM_CUENTA InpCuenta          = E8_PRO; // Tipo de cuenta
 input double      InpBalanceInicial  = 0;     // Balance inicial (0 = detectarlo del historial)
 input group "=== Personalizada (solo si la eliges arriba) ==="
 input double      InpObjetivo        = 8.0;   // Objetivo de beneficio % (0 = sin objetivo)
@@ -35,7 +40,7 @@ input int         InpHoraReinicio    = 0;     // Hora del servidor en que se rei
 input double      InpTopeDia         = 0;     // Parar el día al ganar este % (0 = no)
 input bool        InpCerrarNoticias  = false; // Cerrar posiciones antes de noticias
 input group "=== Frenos propios (saltan antes que los de la firma) ==="
-input double      InpRiesgo          = 1.0;   // Riesgo por operación, % del balance inicial
+input double      InpRiesgo          = 0;     // Riesgo por operación, % del balance inicial (0 = el recomendado para la cuenta)
 input double      InpFrenoDiario     = 2.0;   // Parar el día al perder este %
 input double      InpFrenoTotal      = 8.0;   // Parar del todo al perder este %
 input int         InpMaxOpsDia       = 3;     // Máximo de operaciones al día
@@ -437,6 +442,9 @@ struct SReglas
    int               horaReinicio; // -1 = medianoche de Praga (FTMO)
    double            topeDia;
    bool              cerrarNoticias;
+   bool              retiroFija;   // tras el primer cobro, el límite total pasa al balance inicial
+   double            riesgo;       // riesgo por operación ya resuelto
+   bool              dosHoras;     // no abrir en las 2 horas previas a un cierre largo (regla de FTMO)
   };
 
 //--- Foto de la cuenta, reconstruida del historial (sobrevive a reinicios)
@@ -449,6 +457,7 @@ struct SCuenta
    int               diasOperados;
    int               opsHoy;
    int               perdidasHoy;
+   bool              retirado;    // ya hubo un cobro
   };
 
 enum ENUM_BLOQUEO { LIBRE=0, BLOQ_DIA=1, BLOQ_PERDIDA=2, BLOQ_OBJETIVO=3 };
@@ -475,7 +484,7 @@ datetime gUltimoPanel=0;
 int OnInit()
   {
    CargarReglas();
-   if(PeriodSeconds(InpMarco)>3600 || InpRiesgo<=0.0 || InpRiesgo>2.0 ||
+   if(PeriodSeconds(InpMarco)>3600 || InpRiesgo<0.0 || gR.riesgo>2.0 ||
       gR.diaria<=0.0 || gR.total<=0.0 || InpFrenoDiario<=0.0 || InpFrenoTotal<=0.0 ||
       InpHoraFin>InpHoraCierre || gR.horaReinicio<-1 || gR.horaReinicio>23)
      {
@@ -537,6 +546,9 @@ void CargarReglas()
    gR.horaReinicio=InpHoraReinicio;
    gR.topeDia=InpTopeDia;
    gR.cerrarNoticias=InpCerrarNoticias;
+   gR.retiroFija=false;
+   gR.dosHoras=true;
+   gR.riesgo=(InpRiesgo>0.0 ? InpRiesgo : 1.0);
    if(InpCuenta==PERSONALIZADA)
       return;
    gR.objetivo=10.0;
@@ -572,6 +584,30 @@ void CargarReglas()
       gR.movilYa=true;
       gR.topeDia=1.5;             // aquí el mejor día no puede pasar del 30%
      }
+   if(InpCuenta==E8_PRO || InpCuenta==E8_PRO_FONDEADA)
+     {
+      gR.objetivo=(InpCuenta==E8_PRO ? 8.0 : 0.0);
+      gR.diaria=2.5;
+      gR.total=8.0;
+      gR.diasMin=0;
+      gR.horaReinicio=0;
+      gR.topeDia=2.0;             // E8 no cuenta lo que se gane por encima del 2% en un día
+      gR.retiroFija=(InpCuenta==E8_PRO_FONDEADA);
+      gR.dosHoras=false;
+      if(InpRiesgo<=0.0)
+         gR.riesgo=1.5;           // el límite es fijo y el objetivo está cerca
+     }
+   if(InpCuenta==THE5ERS_FASE1 || InpCuenta==THE5ERS_FASE2 || InpCuenta==THE5ERS_PRO)
+     {
+      gR.objetivo=(InpCuenta==THE5ERS_FASE1 ? 10.0 : (InpCuenta==THE5ERS_FASE2 ? 5.0 : 0.0));
+      gR.diaria=3.0;
+      gR.diasMin=0;
+      gR.horaReinicio=0;
+      gR.dosHoras=false;
+      gR.cerrarNoticias=true;     // prohíbe ejecutar órdenes 2 minutos antes y después, también en el examen
+      if(InpCuenta==THE5ERS_PRO)
+         gR.topeDia=3.0;          // el mejor día debe quedar por debajo del 50% del beneficio
+     }
   }
 
 //+------------------------------------------------------------------+
@@ -597,6 +633,29 @@ int HoraReinicio(const datetime t)
    return(soloUSA ? 2 : 1);
   }
 
+//--- Hora del servidor en que abre Nueva York hoy según el reloj, para avisar si InpHoraNY no
+//--- corresponde a este bróker. -1 = no se puede saber (en el probador)
+int HoraRealNY()
+  {
+   if((bool)MQLInfoInteger(MQL_TESTER))
+      return(-1);
+   datetime gmt=TimeGMT();
+   MqlDateTime f;
+   TimeToStruct(gmt,f);
+   int domingo=f.day-f.day_of_week;
+   //--- horario de verano de EE. UU.: del 2º domingo de marzo al 1º de noviembre
+   bool verano=(f.mon>3 && f.mon<11) || (f.mon==3 && domingo>=8) || (f.mon==11 && domingo<1);
+   long desfase=(long)MathRound((double)(TimeTradeServer()-gmt)/1800.0)*1800;
+   long abre=(verano ? 13 : 14)*3600+1800+desfase;
+   return((int)(((abre%86400+86400)%86400)/3600));
+  }
+
+bool HoraNYMal()
+  {
+   int h=(InpEstrategia==ROTURA ? HoraRealNY() : -1);
+   return(h>=0 && h!=InpHoraNY);
+  }
+
 datetime InicioDiaFirma(const datetime t)
   {
    long d=(long)HoraReinicio(t)*3600;
@@ -613,8 +672,9 @@ void ReconstruirCuenta()
    gC.diasOperados=0;
    gC.opsHoy=0;
    gC.perdidasHoy=0;
+   gC.retirado=false;
 
-   double saldo=0.0,deposito=0.0,maximo=0.0,pico=0.0,saldoInicioHoy=0.0;
+   double saldo=0.0,mayorRetiro=0.0,deposito=0.0,maximo=0.0,pico=0.0,saldoInicioHoy=0.0;
    bool hayOperaciones=false,hoyMarcado=false;
    datetime diaPrevio=0,ultimoDiaOperado=0;
    if(HistorySelect(0,ahora+86400))
@@ -649,6 +709,8 @@ void ReconstruirCuenta()
            {
             if(!hayOperaciones && tipo==DEAL_TYPE_BALANCE)
                deposito+=neto;
+            if(hayOperaciones)
+               mayorRetiro=MathMax(mayorRetiro,-neto);
             if(dia>=hoy)
                saldoInicioHoy+=neto;           // un depósito o retiro no es ganancia ni pérdida
             continue;
@@ -685,6 +747,8 @@ void ReconstruirCuenta()
       gC.inicial=InpBalanceInicial;
    else
       gC.inicial=(deposito>0.0 ? deposito : balance);
+   //--- el cobro mínimo de E8 Pro es el 0,5%; un ajuste menor (exceso del tope diario) no es un cobro
+   gC.retirado=(mayorRetiro>=0.004*gC.inicial);
 
    //--- referencia diaria = balance al empezar el día, más el flotante positivo que ya venía abierto
    string kv=Clave("base"),kd=Clave("baseDia");
@@ -716,6 +780,8 @@ double SueloDiario(const bool propio)
 
 double SueloTotal(const bool propio)
   {
+   if(gR.retiroFija && gC.retirado)
+      return(gC.inicial*(propio ? 1.001 : 1.0));
    double pct=(propio ? MathMin(InpFrenoTotal,0.9*gR.total) : gR.total);
    return((gR.movil ? gC.maxCierre : gC.inicial)-pct/100.0*gC.inicial);
   }
@@ -944,9 +1010,11 @@ void Entrar(const SSenal &s)
    ulong tk;
    if(BuscarPosicion(false,tk))
      { Descartar(s,"ya hay una posición en el símbolo"); return; }
+   if(HoraNYMal())
+     { Descartar(s,StringFormat("la hora no cuadra: en este bróker InpHoraNY debe ser %d",HoraRealNY())); return; }
    //--- FTMO prohíbe abrir en las 2 horas previas a un cierre de mercado de 2 horas o más
    long queda=HastaCierre();
-   if(queda!=-1 && queda<=7260)
+   if(gR.dosHoras && queda!=-1 && queda<=7260)
      { Descartar(s,"faltan menos de 2 horas para el cierre del mercado"); return; }
    ReconstruirCuenta();
    if(gC.opsHoy>=InpMaxOpsDia)
@@ -1006,7 +1074,7 @@ double RiesgoAbierto()
 //--- Dinero a arriesgar sin poder tocar el suelo. 0 = no cabe ni la cuarta parte de lo normal
 double RiesgoQueCabe(const double suelo,const double abierto)
   {
-   double deseado=InpRiesgo/100.0*gC.inicial;
+   double deseado=gR.riesgo/100.0*gC.inicial;
    //--- 10% de reserva para deslizamiento
    double riesgo=MathMin(deseado,(AccountInfoDouble(ACCOUNT_EQUITY)-abierto-suelo)/1.1);
    return(riesgo<0.25*deseado ? 0.0 : riesgo);
@@ -1132,6 +1200,8 @@ void Panel()
       estado="PARADO: "+gMotivo;
    else if(AccountInfoDouble(ACCOUNT_BALANCE)<=0.0)
       estado="SIN CUENTA: conecta tu cuenta en MetaTrader";
+   else if(HoraNYMal())
+      estado=StringFormat("HORA MAL: pon InpHoraNY en %d para este bróker (no operará hasta entonces)",HoraRealNY());
    else if(PositionsTotal()==0 && RiesgoQueCabe(SueloTotal(true),0.0)<=0.0)
       estado="SIN MARGEN: demasiado cerca del freno total, no abrirá más operaciones";
    string t="TRES NIVELES  "+estado+"\n";

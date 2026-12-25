@@ -63,7 +63,7 @@ struct MqlCalendarValue { ulong id, event_id; datetime time; }; struct MqlCalend
 struct Deal { ulong tk; datetime t; long type, entry, magic; double profit, com, px, vol; ulong pos; string nota; };
 struct Pos { ulong tk; long magic; string sym; datetime t; int type; double open, sl, tp, vol; string nota; };
 struct News { datetime t; int imp; string cur; };
-struct Mundo {
+struct Mundo { int desfase = 0;
   std::map<int, std::vector<MqlRates>> tf; datetime now = 0; double bid = 0, ask = 0, spread = 0, tick = 0.01, valor = 1, comision = 0, desliz = 0; int digits = 2;
   double balance = 0; std::vector<Pos> pos; std::vector<Deal> deals; std::vector<News> news; bool continuo = false, calFalla = false, tester = true, mercado = true, algo = true; long finSesion = 0;
   std::map<std::string, double> gv; ulong tk = 1; int requests = 0; std::vector<std::string> log; int alertas = 0; std::string panel; size_t sel = 0; int err = 0;
@@ -85,6 +85,8 @@ inline int CopyRates(const string &, int tf, int s, int n, MArr<MqlRates> &o) { 
 inline int CopyRates(const string &, int tf, datetime a, datetime z, MArr<MqlRates> &o) { auto &v = TF(tf); auto c = [](const MqlRates &x, datetime t) { return x.time < t; }; auto b = std::lower_bound(v.begin(), v.end(), a, c), e = std::lower_bound(v.begin(), v.end(), z + 1, c); o.v.assign(b, e); return e - b; }
 inline int CopyClose(const string &y, int tf, int s, int n, MArr<double> &o) { MArr<MqlRates> r; int k = CopyRates(y, tf, s, n, r); o.v.clear(); for (auto &x : r.v) o.v.push_back(x.close); return k; }
 inline datetime TimeCurrent() { return W.now; } inline datetime TimeTradeServer() { return W.now; }
+// El servidor va 7 h por delante de Nueva York (como FTMO) mas W.desfase; el horario de verano lo pone la libreria de C
+inline datetime TimeGMT() { static bool z = (setenv("TZ", "EST5EDT,M3.2.0,M11.1.0", 1), tzset(), true); (void)z; time_t ny = W.now - (7 + W.desfase) * 3600; std::tm f{}; gmtime_r(&ny, &f); f.tm_isdst = -1; return (datetime)mktime(&f); }
 inline void Bitacora(const string &s) { W.log.push_back(s); }
 inline string ps(const string &s) { return s; } inline string ps(const char *s) { return s; } inline string ps(double x) { return DoubleToString(x, 2); } inline string ps(int x) { return IntegerToString(x); }
 template <class... A> void Print(const A &...a) { string s; ((s = s + ps(a)), ...); Bitacora(s); } template <class... A> void Alert(const A &...a) { W.alertas++; Print(a...); }
