@@ -43,7 +43,7 @@ static void posicion(int tipo, double vol, double sl, double tp, long magic) { d
 static std::map<std::string, double> porDefecto;
 static const double porDefectoRiesgo = InpRiesgo;
 static int escenarios() {
-  InpEstrategia = REBOTE; InpRiesgo = 0.5; InpCuenta = FTMO_2STEP_FASE1;
+  InpDiario = false; InpEstrategia = REBOTE; InpRiesgo = 0.5; InpCuenta = FTMO_2STEP_FASE1;
   auto base = azar(1, 130, 0.012, 4);
   { // 1. Estrés: muchos mercados inventados; nunca se cruza un límite de la firma
     int rotos = 0, tarde = 0, ops = 0, mo = 0, paradas = 0; double peor = 0;
@@ -131,16 +131,49 @@ static int escenarios() {
   { // 16. Hora de Nueva York: en un servidor como el de FTMO siempre son las 16; en otro avisa y no opera
     int mal = 0; mundo(); W.tester = false; for (datetime t = 1735689600; t < 1735689600 + 730L * 86400; t += 43200 + 3600) { if ((t / 86400 + 4) % 7 % 6 == 0) continue; W.now = t; W.desfase = 0; mal += HoraRealNY() != 16; W.desfase = -2; mal += HoraRealNY() != 14; W.desfase = 1; mal += HoraRealNY() != 17; } ok(!mal, "hora de apertura de Nueva York correcta en 2025 y 2026, verano e invierno (lunes a viernes)", StringFormat("(%d fallos)", mal));
     InpCuenta = E8_PRO; mundo(); W.tester = false; correr(nullptr); int n = entradas(); mundo(); W.tester = false; W.desfase = -1; correr(nullptr); gUltimoPanel = 0; tick(W.now + 1, W.bid, true); ok(n > 0 && entradas() == 0 && W.panel.find("InpHoraNY en 15") != std::string::npos && enLog("la hora no cuadra"), "si la hora del servidor no cuadra avisa y no opera"); }
+  InpDiario = true; InpEstrategia = ROTURA; InpRiesgo = 0; InpCuenta = E8_PRO_6;
+  const size_t LARGO = 135 * 276; auto base2 = azar(5, 400, 0.012, 4);   // el diario pide 120 días de historial
+  auto correr2 = [&](std::function<void(size_t)> f) { size_t i = arrancar(base2, LARGO); for (; i < base2.size(); i++) { if (f) f(i); barra(base2[i], 300, true); } };
+  { // 17. Sistema diario: horas, dirección, tamaño, convivencia con la rotura y límites de la firma
+    int rotos = 0, nd = 0, nr = 0, mal = 0, contra = 0, juntas = 0, noches = 0; double peor = 0, rmax = 0, rmin = 1e9, suma = 0;
+    for (int s = 0; s < 32; s++) { mundo(); W.desliz = 1; auto v = azar(700 + s, 520, 0.008 + 0.0004 * s, 3.0 + s % 3); size_t i = arrancar(v, LARGO), k0 = W.deals.size();
+      for (; i < v.size(); i++) { if (W.pos.empty()) { W.continuo = false; barra(v[i], 300, true); } else barraContinua(v[i], 300); int di = 0, ro = 0;   // con posición, el precio recorre la vela; los huecos entre velas y días se mantienen
+        if (W.pos.size() == 2) { double q = 0; for (auto &p : W.pos) q += (p.open - p.sl) * p.vol; suma = std::max(suma, q); } for (auto &p : W.pos) { bool d = p.magic == InpMagico + 1; (d ? di : ro)++; if (d && p.type) mal++; if (d && p.t / 86400 != W.now / 86400) noches++; } if (di > 1 || ro > 1) mal++; if (di && ro) { juntas++; for (auto &p : W.pos) contra += p.type; }
+        for (; k0 < W.deals.size(); k0++) { auto &d = W.deals[k0]; if (d.type > 1 || d.entry) continue; if (d.nota == "3N Diario") { nd++; long h = d.t % 86400; mal += h < 23 * 3600 || h >= 23 * 3600 + 3000; for (auto &p : W.pos) if (p.tk == d.pos) { double r = (p.open - p.sl) * p.vol; rmax = std::max(rmax, r); rmin = std::min(rmin, r); } } else nr++; } }
+      rotos += rotoFirma; peor = std::min(peor, peorDia); }
+    ok(nd > 150 && nr > 150 && !rotos, "diario + rotura: 32 mercados sin cruzar limites en E8 Pro de 6%", StringFormat("(%d diarias, %d roturas, peor dia %.2f%%)", nd, nr, peor));
+    ok(!mal && noches > 0, "diario: solo compra, una posicion, entra entre 23:00 y 23:50 y la mantiene varios dias"); ok(juntas > 0 && !contra, "rotura y diario coinciden, pero nunca en direcciones opuestas", StringFormat("(%d velas a la vez)", juntas)); ok(rmax <= 1515 && rmin >= 370, "diario: riesgo como mucho del 1,5%", StringFormat("(%.0f a %.0f de 100000)", rmin, rmax)); ok(suma > 1500 && suma <= 2275, "los dos stops juntos en el Nasdaq no llegan al 2,5% diario", StringFormat("(max %.0f)", suma)); }
+  auto diarias = [&] { std::string s; for (auto &d : W.deals) if (d.type < 2 && (d.nota == "3N Diario" || d.entry)) s += StringFormat("%ld %ld %.2f|", (long)d.t, d.entry, d.px); return s; };
+  auto nDia = [&] { int n = 0; for (auto &d : W.deals) n += d.type < 2 && !d.entry && d.nota == "3N Diario"; return n; };
+  { mundo(); correr2(nullptr); std::string r = diarias(); int n = nDia(); mundo(); correr2([&](size_t i) { if (i % 41 == 0) { tick(base2[i].t - 1, W.bid, true); OnDeinit(0); OnInit(); } }); ok(n > 0 && diarias() == r, "diario: reiniciar MT5 no cambia ninguna operacion", StringFormat("(%d)", n)); }
+  { // Las reglas del diario, con cierres hechos a mano y a mitad de mes
+    auto regla = [](std::vector<double> fin, bool oro, double deriva) { MArr<double> c; MArr<datetime> t; datetime d = 1747260000; int n = 0; std::reverse(fin.begin(), fin.end());   // 14/5/2025 a las 22:00
+      while (n < 250) { if ((d / 86400 + 4) % 7 % 6 && !FestivoUSA(d)) { c.v.push_back(n < (int)fin.size() ? fin[n] : 100 * (1 - deriva * n) + (n % 2 ? 0.1 : -0.1)); t.v.push_back(d); n++; } d -= 86400; } bool q; double sd; return CalcularDiario(c, t, 250, oro, q, sd) && sd > 0 && q; };
+    ok(regla({100, 99, 98}, false, 0) && regla({100, 99, 98, 98.2}, false, 0) && !regla({100, 101, 102}, false, 0) && !regla({100, 99, 98, 101}, false, 0) && !regla({}, false, 0), "diario en el Nasdaq: compra tras la caida, aguanta y vende sobre la media de 5 dias");
+    std::vector<double> baja; for (int i = 0; i < 22; i++) baja.push_back(103 - i * 0.5);
+    ok(regla({101, 102, 103}, true, 0.001) && regla({103, 102, 101.5}, true, 0.001) && !regla(baja, true, 0.001) && !regla({}, true, -0.001), "diario en el oro: compra en maximo de 55 dias y vende en minimo de 20"); }
+  { // Mercado plano: solo entra por cambio de mes, el último día hábil, y sale al cierre del tercero
+    std::string guia; mundo(); std::vector<Bar> v; datetime d = 1704067200; std::mt19937 g(3); std::normal_distribution<double> n; double x = 0; for (int k = 0; k < 560; k++, d += 86400) { int w = (d / 86400 + 4) % 7; if (w == 0 || w == 6) continue; x = k % 2 ? 0.002 : -0.002; for (int i = 12; i < 288; i++) { double p = 20000 * (1 - 0.0004 * k + x * (i - 12) / 276.0); v.push_back({d + i * 300, p, p + 1, p - 1, p}); } }
+    _Symbol = "XAUUSD"; W = Mundo(); mundo(); size_t i = arrancar(v, 260 * 276); for (; i < v.size(); i++) barra(v[i], 300, true); int mal = 0, e = 0; for (auto &q : W.deals) if (q.type < 2) { MqlDateTime f; TimeToStruct(q.t, f); if (!q.entry) { e++; if (!UltimoDelMes(q.t)) mal++; } else if (f.day < 3 || f.day > 7) mal++; guia += StringFormat("%d/%d%s ", f.day, f.mon, q.entry ? ")" : "("); }
+    ok(e >= 4 && !mal, "cambio de mes: compra el ultimo dia habil y vende en el tercero del siguiente", guia); }
+  { // Oro: solo el sistema diario; en otro símbolo o con otra cuenta, apagado y avisado
+    _Symbol = "GOLD"; mundo(); auto v = azar(12, 700, 0.01, 4, 0.004); size_t i = arrancar(v, 300 * 276); for (; i < v.size(); i++) barra(v[i], 300, true); W.tester = false; gUltimoPanel = 0; tick(W.now + 1, W.bid, true); ok(nDia() > 0 && nDia() == entradas() && W.panel.find("en el oro no se usa") != std::string::npos, "en el oro solo opera el sistema diario", StringFormat("(%d)", entradas()));
+    _Symbol = "NAS100"; InpCuenta = FTMO_1STEP; mundo(); correr2(nullptr); W.tester = false; gUltimoPanel = 0; tick(W.now + 1, W.bid, true); ok(!nDia() && entradas() > 0 && W.panel.find("no se usa con esta cuenta") != std::string::npos, "en FTMO y The5ers el diario queda apagado y lo dice");
+    InpCuenta = E8_PRO_6; _Symbol = "GER40"; mundo(); correr2(nullptr); ok(!nDia(), "en otros simbolos el diario no opera"); _Symbol = "NAS100"; W.cobertura = false; }
+  { mundo(); W.cobertura = false; bool doble = false; correr2([&](size_t) { doble |= W.pos.size() > 1; }); ok(!doble && nDia() > 0, "en una cuenta netting nunca hay dos posiciones en el simbolo"); }
+  { mundo(); arrancar(base); ok(fabs(SueloTotal(false) - 94000) < 1 && gR.objetivo == 6 && gR.riesgo == 1.5 && SueloTotal(true) > 94500, "E8 Pro de 6%: objetivo y limite del 6%"); tick(W.now + 60, 20000, true); W.balance = 106050; tick(W.now + 1, 20000, true); ok(gBloqueo == BLOQ_OBJETIVO, "E8 Pro de 6%: se para al llegar al objetivo"); InpCuenta = E8_PRO_6_FONDEADA; CargarReglas(); ok(gR.retiroFija && gR.objetivo == 0, "E8 Pro de 6% fondeada: sin objetivo y suelo fijo tras cobrar"); InpCuenta = E8_PRO_6; }
+  { // Freno con InpCerrarTodo apagado: cierra las dos posiciones propias y respeta la ajena
+    InpCerrarTodo = false; mundo(); arrancar(base); tick(W.now + 60, 20000, true); posicion(0, 5, 15000, 0, InpMagico); posicion(0, 5, 15000, 0, InpMagico + 1); posicion(0, 0.01, 15000, 0, 5); for (int k = 1; k < 400; k++) tick(W.now + 1, 20000 - k, true); ok(W.pos.size() == 1 && W.pos[0].magic == 5 && gBloqueo == BLOQ_DIA, "el freno cierra rotura y diario, y respeta la manual si se pide"); InpCerrarTodo = true; }
   printf("\n%d de %d pruebas correctas\n", total - malas, total); return malas ? 1 : 0;
 }
 int main(int c, char **a) {
   if (c < 2) return 2; std::string m = a[1]; if (m == "escenarios") return escenarios();
   if (m == "senales") { // lista de señales del bot sobre una serie aleatoria
-    InpMaxOpsDia = InpMaxPerdidasDia = 1000; InpRiesgo = 0.01; InpFrenoTotal = 90; InpFrenoDiario = 90; InpCuenta = PERSONALIZADA; InpObjetivo = 0; InpPerdidaDiaria = InpPerdidaTotal = 99; if (c > 3) InpEstrategia = (ENUM_ESTRATEGIA)atoi(a[3]); auto v = azar(atoi(a[2]), 260, 0.012, 4); mundo(); size_t i = arrancar(v); std::map<datetime, int> s; size_t l = W.log.size(), q = W.deals.size();
+    InpDiario = false; InpMaxOpsDia = InpMaxPerdidasDia = 1000; InpRiesgo = 0.01; InpFrenoTotal = 90; InpFrenoDiario = 90; InpCuenta = PERSONALIZADA; InpObjetivo = 0; InpPerdidaDiaria = InpPerdidaTotal = 99; if (c > 3) InpEstrategia = (ENUM_ESTRATEGIA)atoi(a[3]); auto v = azar(atoi(a[2]), 260, 0.012, 4); mundo(); size_t i = arrancar(v); std::map<datetime, int> s; size_t l = W.log.size(), q = W.deals.size();
     for (; i < v.size(); i++) { barra(v[i], 300, true); for (; l < W.log.size(); l++) if (W.log[l].find("descartada") != std::string::npos) s[v[i].t - 300] = W.log[l].find("compra") != std::string::npos ? 1 : -1; for (; q < W.deals.size(); q++) if (W.deals[q].entry == 0) s[v[i].t - 300] = W.deals[q].type == 0 ? 1 : -1; }
     for (auto &x : s) printf("%ld %d\n", (long)x.first, x.second); return 0; }
   auto cal = leer(a[2]), base = leer(a[3]); InpMarco = (ENUM_TIMEFRAMES)atoi(a[4]); double sp = 1.5, ds = 0.5; double dep = 100000;
-  for (int i = 5; i < c; i++) { std::string s = a[i]; size_t e = s.find('='); std::string k = s.substr(0, e); double x = atof(s.substr(e + 1).c_str()); if (k == "spread") sp = x; else if (k == "desliz") ds = x; else PonInput(k, x); }
+  for (int i = 5; i < c; i++) { std::string s = a[i]; size_t e = s.find('='); std::string k = s.substr(0, e); double x = atof(s.substr(e + 1).c_str()); if (k == "oro") _Symbol = "XAUUSD"; else if (k == "spread") sp = x; else if (k == "desliz") ds = x; else PonInput(k, x); }
   mundo(dep); W.deals.clear(); W.balance = 0; W.spread = sp; W.desliz = ds; if (!base.empty()) W.now = (cal.empty() ? base : cal)[0].t - 86400; W.deposito(dep);
   for (auto &b : cal) if (b.t < base[0].t) barra(b, 3600, false);
   size_t i = 0; if (cal.empty()) for (; i < base.size() && base[i].t < base[0].t + 45 * 86400; i++) barra(base[i], InpMarco * 60, false);
