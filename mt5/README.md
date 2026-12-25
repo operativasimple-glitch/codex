@@ -242,6 +242,16 @@ La rotura va en las dos, siempre en la misma dirección, y la noche del Nasdaq y
 
 No incluye saltos dentro del día ni las comisiones propias de E8, que no he podido comprobar.
 
+### La duda que falta por resolver
+
+Que la cifra sea 35% o 52% depende sobre todo de si la rotura tiene ventaja de verdad. Solo la he podido probar con velas de una hora desde agosto de 2024. Se puede comprobar en muchos más años con el historial de tu MT5, que trae además el spread real a la 01:05:
+
+1. En el ordenador, con la demo abierta: **Ver → Símbolos** (Ctrl+U) y elige el Nasdaq.
+2. Pestaña **Barras**, marco **H1**, desde el 1 de enero de 2012 hasta hoy. Pulsa **Solicitar** y luego **Exportar barras**.
+3. Repite con el oro.
+
+Según el bróker habrá más o menos años.
+
 ### Lo que probé y descarté
 
 - **Filtros para la rotura** (VIX, hueco de apertura, día de la semana, tendencia, día anterior). Ninguno aguanta en todas las épocas.
