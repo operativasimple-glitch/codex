@@ -34,13 +34,13 @@ ol{padding-left:22px;margin:0}li{margin:0 0 10px;max-width:68ch}
  <output id="r" for="maximo minimo cierre maximo2 minimo2 cierre2 saldo dato" aria-live="polite"></output>
 </div></section>
 <section id="menta"><div><h2>Cómo se hace</h2><ol>
- <li>Compra el <strong>Starter Challenge</strong> de 10 $ en topstep.com. Solo pueden hacerlo quienes nunca han pagado nada a Topstep.</li>
+ <li>Compra el <strong>Starter Challenge</strong> de 10 $ en topstep.com. Solo pueden hacerlo quienes nunca han pagado nada a Topstep. Hasta el 31 de diciembre de 2026, con el código de alguien que ya use Topstep la primera compra <a href="https://www.topstep.com/blog/friendsgiving-topstep-discount">baja un 50 %</a>. Antes de pagar, comprueba que el total sea 5 $.</li>
  <li>En TopstepX abre <strong>Settings → Risk Settings → Brackets</strong>, activa «Position Risk / Profit Brackets» y pon la ganancia y la pérdida que salen arriba. Cámbialas cada vez que cambie tu saldo.</li>
  <li>A las 18:05 de Nueva York compra a mercado <strong>1 contrato</strong> de lo que salga arriba: M2K (Russell) o MYM (Dow). Nunca los dos. Si la señal es del viernes, entra el domingo a esa hora.</li>
  <li>Si por la mañana sigue abierta, ciérrala a la hora que sale arriba, gane o pierda.</li>
  <li>Al llegar a +100 $ pasas a la segunda ronda, que empieza de cero. Otros +100 $ y pides el cobro.</li>
-</ol><p>Si llegas a −100 $ en la primera ronda, usa uno de tus dos reinicios gratis. En la segunda no hay reinicios: ahí se acaba.</p><p>No entres la noche antes de un festivo de EE. UU.</p></div></section>
-<section><div><h2>Probabilidad de cobrar en 60 días</h2><div id="b"></div><p><small>Número bajo: si las señales no valen nada. Número alto: si rinden como hasta ahora. Es una simulación, no una garantía. Pon solo 10 $ que puedas perder.</small></p>
+</ol><p>Si llegas a −100 $ en la primera ronda, usa uno de tus dos reinicios gratis. En la segunda no hay reinicios: ahí se acaba. Si te llega por correo el enlace al <strong>Launchpad Challenge</strong> (10 $), es un segundo intento con esta misma calculadora.</p><p>No entres la noche antes de un festivo de EE. UU.</p></div></section>
+<section><div><h2>Probabilidad de cobrar en 60 días</h2><div id="b"></div><p><small>Número bajo: si las señales no valen nada. Número alto: si rinden como hasta ahora. Es una simulación, no una garantía. Pon solo dinero que puedas perder.</small></p>
 <p><small>Reglas leídas en la <a href="https://help.topstep.com/en/articles/18482122-starter-challenge">ayuda de Topstep</a> el 25 de diciembre de 2026.</small></p></div></section>
 </main>
 <script>
@@ -62,7 +62,7 @@ const calc=()=>{const s=n('saldo'),i=rango(''),d=rango(2);$('dia').hidden=!(i>=.
  const [nom,k,con,v]=debil(i)?['IWM',i,'1 M2K (Russell)',5]:['DIA',d,'1 MYM (Dow)',.5],pt=x=>(x/v).toFixed(v<1?0:1)+' puntos';
  const g=Math.ceil(102-s),r=Math.floor(98+s);
  pinta('Hoy sí',nom+' cerró al '+pc(k)+' de su rango del día, cerca del mínimo.',[['Compra',con],['Entra a las',local(18,5)],['Ganancia (Profit)',g+' $ · '+pt(g)],['Pérdida (Risk)',r+' $ · '+pt(r)],['Cierra a las',$('dato').checked?local(8,15):local(9,25)]])};
-$('b').innerHTML=[['Topstep Starter, 10 $',42,51,'100 $'],['FTMO EE. UU. con el bot, 89 $',14,25,'unos 220 $'],['BrightFunded gratis, modo rápido',4,12,'unos 20 $']].map(([t,a,z,c])=>`<div class="fila"><span>${t}<br><small>Primer cobro: ${c}</small></span><b>${a} a ${z} %</b><i style="--a:${a}%;--z:${z}%"></i></div>`).join('');
+$('b').innerHTML=[['Topstep Starter',42,51,'100 $'],['Starter y, si falla, Launchpad',55,65,'100 $. Solo si te dan el enlace'],['FTMO EE. UU. con el bot, 89 $',14,25,'unos 220 $'],['BrightFunded gratis, modo rápido',4,12,'unos 20 $']].map(([t,a,z,c])=>`<div class="fila"><span>${t}<br><small>Primer cobro: ${c}</small></span><b>${a} a ${z} %</b><i style="--a:${a}%;--z:${z}%"></i></div>`).join('');
 $('f').addEventListener('submit',e=>e.preventDefault());
 const K='reto10';try{const g=JSON.parse(localStorage.getItem(K));if(g)$('saldo').value=g.saldo}catch{}
 $('f').addEventListener('input',()=>{calc();try{localStorage.setItem(K,JSON.stringify({saldo:$('saldo').value}))}catch{}});$('f').addEventListener('change',calc);calc()}

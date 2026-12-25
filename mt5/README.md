@@ -123,7 +123,23 @@ Hay que ganar 100 $ antes de perder 100 $, dos veces seguidas. La primera ronda 
 - **Fechas reales:** empezando cada lunes desde el 20/1/2025 (92 inicios), cobra 49 veces en 60 días, con 16 días de mediana; solo con el Russell, 45. Empezando cada día 1 de mes, 14 de 21; antes, 10. Los inicios se solapan, así que valen por muchos menos casos independientes. Con otras variantes salieron entre 26 y 52 de 92: toma ese margen como el error real.
 - **Lo que probé y no mejora:** comprar solo cuando el índice está por encima de su media de 200 días, solo con el VIX alto o solo tras dos días de bajada. Las noches son algo mejores sobre la media, pero hay menos y se cobra más tarde. Ese filtro de la media tampoco mejora al bot de MT5, así que no lo he cambiado.
 
-**Si lo fallas, puede haber un segundo intento de 10 $.** Topstep manda por correo un enlace al [Launchpad Challenge](https://help.topstep.com/en/articles/18466040-topstep-challenges), igual que el Starter pero sin reinicios gratis (uno cuesta 10 $). Es solo para quien nunca ha aprobado «un Trading Combine o un Challenge» y no tiene un Starter abierto. No sé si pasar la primera ronda del Starter ya cuenta como aprobar: pregúntalo a su soporte. Con los dos, cobrar al menos una vez en 60 días sube a un 55-65% por 20 $ en total. Si solo te lo dan cuando fallas la primera ronda, casi no cambia nada.
+**Cómo subir la probabilidad: dos intentos por 15 $.**
+
+1. **El Starter, a mitad de precio.** Hasta el 31/12/2026 a las 23:59 de Chicago, con el código de alguien que ya use Topstep, la primera compra [baja un 50%](https://www.topstep.com/blog/friendsgiving-topstep-discount) (el resto del año, un 15%). El Starter [acepta cualquier código](https://help.topstep.com/en/articles/18482122-starter-challenge): se quedaría en 5 $. Comprueba el total antes de pagar. Merece la pena comprarlo antes de esa fecha aunque ese día no haya señal: aguanta 30 días sin operar.
+2. **Si lo fallas, el Launchpad, 10 $.** Es [igual que el Starter](https://help.topstep.com/en/articles/18466040-topstep-challenges), pero sin reinicios gratis (uno cuesta 10 $). Solo se compra con un enlace que mandan por correo.
+
+| Cobrar 100 $ al menos una vez | En 60 días | Lunes desde el 20/1/2025 | Días 1 de mes |
+|---|---|---|---|
+| Solo el Starter | 42% a 51% | 49 de 92 | 14 de 21 |
+| Con Launchpad, si lo dan solo al fallar la primera ronda | 45% a 53% | 52 de 92 | 15 de 21 |
+| **Con Launchpad, si lo dan tras cualquier fallo** | **55% a 65%** | **63 de 92** | **17 de 21** |
+| Lo mismo, pagando su reinicio (25 $ en total) | 62% a 72% | 67 de 92 | 17 de 21 |
+
+**No sé cuál de las dos filas del Launchpad es la buena.** La [ayuda](https://help.topstep.com/en/articles/18466040-topstep-challenges) lo limita a quien nunca ha aprobado «un Trading Combine o un Challenge»; [otra página suya](https://help.topstep.com/en/articles/15520357-topstep-labs) habla solo del Trading Combine. Pregunta a su soporte si pasar la primera ronda del Starter ya cuenta como aprobar. La simulación supone que el enlace llega a los pocos días.
+
+**Si no te convence**, Topstep [devuelve la primera compra](https://help.topstep.com/en/articles/8284117-topstep-refund-policies) durante 14 días, siempre que no hayas pasado la primera ronda.
+
+**También probé, sin mejora:** reservar para la segunda ronda solo las noches más fuertes. Con ningún filtro sube más de un punto en 60 días. Con un solo reto, el techo está en torno al 51%.
 
 **Reglas que hay que respetar:**
 
