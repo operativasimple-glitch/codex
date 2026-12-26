@@ -57,6 +57,12 @@ def mapa():
         if t<AHORA-timedelta(hours=1): G.setdefault((t.year,t.month),{}).setdefault(t.hour,[]).append((h-l)*5)
     H=[*range(18,24),*range(17)]; ms=[m for m in sorted(G) if sum(len(v)>=8 for v in G[m].values())>=22]
     return dict(h=H,m=[f'{a}-{b:02d}-01' for a,b in ms],v=[[round(sum(x)/len(x)) if (x:=G[m].get(h)) else None for h in H] for m in ms])
+def concurso():
+    """Orden del oro para el concurso gratis: direccion de los ultimos 20 dias y stop al 35 % del rango medio de 14 dias, con velas de una hora"""
+    D={}
+    for t,o,h,l,c in baja('GC=F','1h',60):
+        if t.weekday()<5 and hecha(t.date()): D.setdefault(t.date(),[]).append((h,l,c))
+    v=[D[d] for d in sorted(D) if len(D[d])>=12]; r=[max(x[0] for x in w)-min(x[1] for x in w) for w in v[-14:]]; return dict(o='Compra' if v[-1][-1][2]>=v[-21][-1][2] else 'Vende',d=round(.35*sum(r)/len(r)))
 def main():
     with ThreadPoolExecutor(5) as ex: P=dict(zip([s for s,_,_ in LISTA],ex.map(diario,[s for s,_,_ in LISTA])))
     i=P['IWM'][-1]; ses=i[0].date(); d=next((x for x in P['DIA'] if x[0].date()==ses),None)
@@ -68,7 +74,7 @@ def main():
         v=P[s]; c=[x[4] for x in v]; M.append(dict(s=a,n=n,c=c[-1],v=(c[-1]/c[-2]-1)*100,h=v[-1][2],l=v[-1][3],p=round(pos(v[-1]),4),m=round((c[-1]/(sum(c[-200:])/len(c[-200:]))-1)*100,1),d=v[-1][0].date().isoformat(),y=[float(f'{x:.6g}') for x in c[-60:]]))
     J=dict(sesion=ses.isoformat(),hecho=AHORA.strftime('%Y-%m-%dT%H:%M'),proxima=sigue(ses).isoformat(),senal=k,noche=entrada(ses),
         bot=[dict(n='Nasdaq',s=pos(q)<.3 or rsi2(P['QQQ'])<30,p=round(pos(q),3),r=round(rsi2(P['QQQ']))),dict(n='Oro',s=pos(g)<.3 or rsi2(P['GC=F'])<30,p=round(pos(g),3),r=round(rsi2(P['GC=F'])))],
-        mercados=M,mapa=mapa(),historial=historial(P['IWM'][-140:],P['DIA'][-140:]),
+        mercados=M,mapa=mapa(),concurso=concurso(),historial=historial(P['IWM'][-140:],P['DIA'][-140:]),
         agenda=sorted([dict(f=x.isoformat(),n=n,t='dato') for x,n in DATOS.items() if x>ses]+[dict(f=x.isoformat(),n=n,t='festivo') for x,n in FESTIVOS.items() if x>ses],key=lambda e:e['f'])[:9])
     if any(isinstance(x,float) and not math.isfinite(x) for m in M for x in m.values()): raise SystemExit('Hay un precio que no es un numero')
     Path(__file__).with_name('datos.json').write_text(json.dumps(J,ensure_ascii=False,separators=(',',':')),encoding='utf-8'); print(ses,'senal:',k or 'ninguna',f'IWM {pi:.0%} DIA {pd:.0%}',J['noche'],'| bot:',J['bot'],'| noches:',len(J['historial']),'suma',round(sum(x['r'] for x in J['historial'])),'ganadas',sum(x['r']>0 for x in J['historial']))

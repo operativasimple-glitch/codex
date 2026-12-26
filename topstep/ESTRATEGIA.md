@@ -50,6 +50,16 @@ La diferencia va en puntos y es la media por años, así que puede no coincidir 
 - **La mejor decisión posible en cada momento** (programación dinámica: operar o esperar según saldo, ronda y días que quedan) gana 1 punto en fechas reales. Aun así hace trampa, porque conoce de antemano cuánto rinde cada tipo de noche.
 - **En el bot de MT5**, filtrar las noches del Nasdaq con la media de los cuatro modelos sube la probabilidad alrededor de 1 punto. No compensa la complicación, así que el bot no cambia.
 
+## Más ideas descartadas
+
+Probadas el 25 de diciembre de 2026 con velas de una hora de 2025 y 2026:
+
+- **Cerrar la operación de noche a otra hora.** Entre las 22:00 y las 9:00, el reto se cobra en 40 a 52 de 92 lunes, según la hora. Con la regla guardada, en unos 50. No hay una mejora clara.
+- **Seguir al mercado en la última media hora.** Los estudios dicen que continúa el movimiento del día. En 2025 y 2026 los cuatro índices hicieron lo contrario, entre 1 y 3 centésimas de punto porcentual. No lo uso al revés: sería elegir la regla después de ver el resultado.
+- **Buscar entre 5.616 reglas por horas en 13 mercados.** Elegidas con 2025 y comprobadas en 2026, las 20 mejores ganan el 50% de las veces, y el 20% tras los costes. Con reglas al azar sale entre el 40% y el 75%.
+
+Lo que sí añade opciones es otro intento sin pagar: el [concurso gratis de enero](../concurso/README.md).
+
 ## Midnight Open, la estrategia de un vídeo
 
 El 24/12/2026, @trader42 enseña en TikTok una prueba de esta idea en el Nasdaq, con velas de 1 minuto de mayo de 2017 a abril de 2020. **Su propio resultado: 950 operaciones, −3.915 $ y «sin ventaja clara».**
