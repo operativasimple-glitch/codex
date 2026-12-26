@@ -4,9 +4,12 @@ Panel propio para el [reto de Topstep](../topstep/ESTRATEGIA.md) y el [bot de MT
 
 ## Página web
 
+**https://operativasimple-glitch.github.io/codex/**
+
 `.github/workflows/terminal.yml` baja los precios y actualiza la página cada 15 minutos con la bolsa abierta, de lunes a viernes, y algunas veces más por la noche. GitHub puede retrasarse unos minutos. La página abierta busca datos nuevos cada 5 minutos.
 
-- El horario solo funciona si ese archivo está en la rama principal del repositorio, y la web, si en **Settings → Pages → Source** se elige **GitHub Actions**.
+- En la rama principal solo está el archivo del horario, que GitHub exige tener ahí. La página y los datos salen de la rama `claude/elegant-hypatia-4923p9`: no la borres.
+- En **Settings → Pages → Source** tiene que estar elegido **GitHub Actions**.
 - La página es pública. El saldo y los puntos se guardan solo en el navegador de quien los escribe.
 - GitHub apaga los horarios tras 60 días sin cambios en el repositorio. Se vuelven a encender en la pestaña **Actions**.
 - Si Yahoo no responde, la página se queda con los datos anteriores y enseña su hora.
