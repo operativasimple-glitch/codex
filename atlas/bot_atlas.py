@@ -14,7 +14,7 @@ from datetime import date,datetime,time as hora,timedelta,timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-VERSION='1.1'
+VERSION='1.2'
 NY=ZoneInfo('America/New_York'); UTC=timezone.utc
 CARPETA=Path.home()/'BotAtlas'
 SEGURO=ssl.create_default_context()
@@ -23,7 +23,7 @@ SITIOS=('https://demo.tradelocker.com/backend-api','https://live.tradelocker.com
 
 # Todo en % del saldo inicial. 'limite' y 'diario' son los de Atlas; el bot frena antes.
 PRUEBA=dict(nombre='prueba',meta=3.1,stop=2.2,freno=4.0,diario=5.0,limite=10.0,k=1.6,palanca=4.0)
-FONDEADA=dict(nombre='fondeada',tope=.56,stop=1.35,freno=2.2,diario=3.0,limite=6.0,k=1.0,palanca=4.0,minimo=2.3,dias=3)
+FONDEADA=dict(nombre='fondeada',tope=.56,stop=1.8,freno=2.2,diario=3.0,limite=6.0,k=1.0,palanca=4.0,minimo=2.3,dias=3)
 # Datos de las 8:30 que Atlas trata como noticia fuerte (BLS): esos días la noche se cierra a las 8:20. Los jueves, siempre
 DATOS={date(2027,1,8),date(2027,1,13),date(2027,1,14),date(2027,2,5),date(2027,2,11),date(2027,2,12),date(2027,3,5),date(2027,3,10),date(2027,3,12),date(2027,4,2),date(2027,4,13),date(2027,4,14)}
 ULTIMO_DATO=max(DATOS)

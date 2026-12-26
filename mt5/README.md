@@ -83,7 +83,7 @@ Leído el 26/12/2026. En todas hace falta un ordenador encendido: el móvil no e
 | Firma | Plataforma | Coste | Cobra en 60 días | Qué falta |
 |---|---|---|---|---|
 | **Topstep Starter** con su [API](https://help.topstep.com/en/articles/11187768-topstepx-api-access) | TopstepX | 10 $ + 14,50 $ al mes | 42% a 51%, igual que a mano | Hacer el bot. Confirmar que la API vale para los retos |
-| **[Atlas Access](https://www.atlasfunded.com/access), 5.000** | TradeLocker | 5 $ + 52 $ solo si apruebas | 21% a 43% | Nada: [bot hecho para Mac](../atlas/README.md). Hay quejas de cobros rechazados |
+| **[Atlas Access](https://www.atlasfunded.com/access), 5.000** | TradeLocker | 5 $ + 52 $ solo si apruebas | 37% a 48% | Nada: [bot hecho para Mac](../atlas/README.md). Hay quejas de cobros rechazados |
 | [E8 Pro de 6%](https://help.e8markets.com/en/articles/10751503-how-do-you-log-in-to-your-tradelocker-account), 5.000 | TradeLocker | 28 $ (18 $ con la oferta del 25/12) | 12% a 24% | Hacer el bot |
 | **FTMO con OANDA** | MT5 | prueba gratis; 89 $ la de verdad | 14% a 25% | Nada: el bot sirve tal cual |
 

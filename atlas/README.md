@@ -42,18 +42,18 @@ Los avisos salen en la ventana y se guardan en la carpeta `BotAtlas` de tu usuar
 Con el código del bot sobre velas reales de una hora, empezando en 60 fechas entre mayo de 2025 y octubre de 2026:
 
 - Aprueba la prueba el 90%.
-- **Cobra en 60 días el 43%** (50% en la primera mitad de las fechas, 37% en la segunda). Las fechas se solapan, así que el margen de error es grande.
+- **Cobra en 60 días el 48%** (57% en la primera mitad de las fechas, 40% en la segunda). Desde la versión 1.2 el stop con la cuenta fondeada es del 1,8%; con el 1,35% de antes salía el 43%. Las fechas se solapan, así que el margen de error es grande.
 - Si las señales dejaran de tener ventaja, cobraría entre el 21% y el 29%.
 
 Cuentas con todo incluido (5 $ por intento, 52 $ por aprobado, 90% de la ganancia para ti), con un cálculo más rápido sobre las mismas velas. El primer número es sin ninguna ventaja; el segundo, con las señales:
 
 | Plazo | Cobra algo | Cobrado de media | Gastado de media | Te queda de media |
 |---|---|---|---|---|
-| 2 meses | 29% a 47% | 43 a 67 $ | 65 a 72 $ | −29 a +2 $ |
-| 3 meses | 44% a 70% | 74 a 119 $ | 77 a 91 $ | −17 a +43 $ |
-| 6 meses | 73% a 96% | 173 a 317 $ | 117 a 155 $ | +19 a +200 $ |
+| 2 meses | 37% a 46% | 57 a 69 $ | 68 a 75 $ | −18 a +1 $ |
+| 3 meses | 56% a 72% | 101 a 130 $ | 81 a 96 $ | +6 a +49 $ |
+| 6 meses | 84% a 99% | 241 a 318 $ | 130 a 164 $ | +77 a +188 $ |
 
-El primer cobro sale entre 125 y 150 $. Supone volver a empezar cada vez que se rompe la cuenta y que Atlas paga siempre. Hay quejas de cobros rechazados, así que lee sus [reglas](https://www.atlasfunded.com/trading-rules) antes de pagar los 52 $.
+El primer cobro sale entre 125 y 150 $. Supone volver a empezar cada vez que se rompe la cuenta y que **Atlas paga siempre, cosa que no se puede asegurar**: [Prop Firm Match no la tiene verificada](https://propfirmmatch.com/unlisted-prop-firms/atlas-funded) y no está regulada. Hay quejas de cobros rechazados, así que lee sus [reglas](https://www.atlasfunded.com/trading-rules) antes de pagar los 52 $.
 
 ## Lo que no he podido comprobar
 
