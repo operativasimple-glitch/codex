@@ -2,12 +2,13 @@
 //| Apertura_Indicador.mq5                                           |
 //| Primera vela de 5 minutos de Nueva York en el S&P 500, para      |
 //| operar a mano: precio de la orden, stop, objetivo y tamaño.      |
+//| Dice también si la rotura es buena o parece un Judas swing.      |
 //| Con el botón PRACTICAR se repasan días pasados, uno a uno.       |
 //| No opera. No repinta: decide solo con velas de 5 minutos         |
 //| cerradas.                                                        |
 //+------------------------------------------------------------------+
 #property copyright "Tres Niveles"
-#property version   "1.10"
+#property version   "1.20"
 #property description "Rotura de la primera vela de 5 minutos de Nueva York, a favor de su color y con volumen en VTI. No opera."
 #property description "Botón PRACTICAR: backtesting a mano con los precios de tu bróker."
 #property indicator_chart_window
@@ -34,7 +35,7 @@ input color  InpColorVela  = clrSteelBlue;   // Color de la primera vela
 #define ABRE 570                   // 9:30 de Nueva York
 #define CADUCA 600                 // 10:00 de Nueva York: la orden que no ha entrado se borra
 #define CIERRA 900                 // 15:00 de Nueva York: se cierra lo que siga abierto
-#define LINEAS 8                   // líneas del panel (MetaTrader corta cada una a 63 letras)
+#define LINEAS 9                   // líneas del panel (MetaTrader corta cada una a 63 letras)
 #define F_VTI "Apertura_VTI.csv"            // lo que escribes en el panel
 #define F_DIARIO "Apertura_diario.csv"      // todos los días con dato de VTI, con su resultado
 #define F_PRACTICA "Apertura_practica.csv"  // lo que decides en la práctica
@@ -487,6 +488,38 @@ void Simular(const MqlRates &r[],const int p,const int fin,const int abierta,con
       o.g=s*(o.sale-o.entrada)/o.dist;
   }
 
+//--- ¿Ruptura o Judas swing? Con las velas ya cerradas, desde la primera (p) hasta antes de fin. Solo informa: la orden no cambia
+string Lectura(const MqlRates &r[],const int p,const int fin)
+  {
+   int lado=0;
+   bool fuera=false;
+   string t="";
+   for(int k=p+1; k<fin; k++)
+     {
+      int m=Minuto(r[k].time);
+      if(m>=ABRE+60 || (lado==0 && m>=CADUCA))
+         break;
+      bool sube=(r[k].high>r[p].high),baja=(r[k].low<r[p].low);
+      if(lado==0)
+        {
+         if(sube && baja)
+            return("Rompió los dos lados a la vez: no se puede saber");
+         if(sube || baja)
+           {
+            lado=(sube ? 1 : -1);
+            t=(sube ? "al alza" : "a la baja");
+            fuera=(sube ? r[k].close>r[p].high : r[k].close<r[p].low);
+           }
+        }
+      else
+         if(lado>0 ? baja : sube)
+            return("Judas swing: rompió "+t+" y luego al revés");
+     }
+   if(lado==0)
+      return("Aún no ha roto la primera vela");
+   return(fuera ? "Ruptura "+t+": la vela cerró fuera" : "Posible Judas "+t+": la vela cerró dentro");
+  }
+
 //--- Velas desde el 1 de enero de hace InpAnios años
 int Cargar(MqlRates &r[])
   {
@@ -551,7 +584,7 @@ bool Analizar()
       if(si>0 && desde==0)
          desde=r[p].time;
       if(pinta && hoy-d<InpDibuja)
-         Caja(PRE+"D"+IntegerToString(d),r[p].time,alto,r[p].time+(CADUCA-ABRE)*60,bajo,InpColorVela,"Primera vela de Nueva York: "+Precio(bajo)+" a "+Precio(alto));
+         Caja(PRE+"D"+IntegerToString(d),r[p].time,alto,r[p].time+(CADUCA-ABRE)*60,bajo,InpColorVela,"Primera vela de Nueva York: "+Precio(bajo)+" a "+Precio(alto)+". "+Lectura(r,p,(eshoy ? n-1 : fin)));
       if(o.e>=0)
         {
          string id=PRE+"N"+IntegerToString(d);
@@ -579,6 +612,7 @@ bool Analizar()
       //--- el panel de hoy
       x[1]="Vela de las "+Reloj(ABRE)+": "+Precio(bajo)+" a "+Precio(alto)+(s==0 ? ", plana" : ", "+Color(s));
       x[2]=(veces<=0.0 ? "Falta VTI: escribe su volumen y pulsa su color" : StringFormat("VTI: %.2f, ",veces)+(c==0 ? "falta su color" : Color(c)));
+      x[8]=Lectura(r,p,n-1);
       if(!o.vale)
         {
          titulo="HOY NO SE OPERA";
@@ -865,6 +899,7 @@ void Pintar()
    x[1]="Vela de las "+Reloj(ABRE)+": "+Precio(gR[gP].low)+" a "+Precio(gR[gP].high)+", "+Color(gLado);
    x[2]=StringFormat("VTI: %.2f, ",veces)+Color(c);
    x[7]=Llevas();
+   x[8]=(gModo==1 ? "" : Lectura(gR,gP,gVisto));
    ObjectsDeleteAll(0,PRE+"R");
    if(gModo==1)
      {

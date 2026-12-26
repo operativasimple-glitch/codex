@@ -1,7 +1,8 @@
 //@version=6
 // Apertura de Nueva York en el S&P 500, para TradingView (también en el móvil).
 // Ponlo en un gráfico del S&P 500 de 5 minutos: trae él solo el volumen de VTI. No opera.
-indicator("Apertura de Nueva York", overlay = true, max_lines_count = 500, max_boxes_count = 500)
+// También dice si la primera vela se ha roto con una ruptura buena o si parece un Judas swing (ruptura falsa).
+indicator("Apertura de Nueva York", overlay = true, max_lines_count = 500, max_boxes_count = 500, max_labels_count = 500)
 
 string fondo  = input.symbol("AMEX:VTI", "Volumen de")
 float  minimo = input.float(1.3, "Volumen mínimo, en veces lo normal", minval = 0, step = 0.1)
@@ -27,6 +28,7 @@ vela() =>
 [veces, ladoV, cuandoV] = request.security(fondo, "5", vela())
 
 reloj(int m) => str.tostring((math.floor(m / 60) + tuHora + 24) % 24) + ":" + str.format("{0,number,00}", m % 60)
+lados(int s) => s > 0 ? "al alza" : "a la baja"
 tono(int s) => s > 0 ? "verde" : s < 0 ? "roja" : "sin color"
 
 bool cinco  = timeframe.isminutes and timeframe.multiplier == 5
@@ -42,6 +44,8 @@ var bool  entra = false
 var float orden = na
 var float parada = na
 var float meta  = na
+var int   rompe = 0      // lado que se rompe primero antes de las 10:00 de Nueva York: 1, -1, o 2 si son los dos en la misma vela
+var int   lee   = 0      // 1 ruptura (cierra fuera), 2 posible Judas (cierra dentro), 3 Judas (cruza el otro lado antes de las 10:30)
 if cinco and minuto == 570
     t0 := time
     alto := high
@@ -49,6 +53,9 @@ if cinco and minuto == 570
     lado := close > open ? 1 : close < open ? -1 : 0
     visto := false
     entra := false
+    rompe := 0
+    lee := 0
+    box.new(t0, alto, t0 + 60 * 60000, bajo, xloc = xloc.bar_time, border_color = color.new(color.gray, 40), bgcolor = color.new(color.gray, 90))
 
 if t0 > 0 and time > t0 and cuandoV == t0 and not visto
     visto := true
@@ -58,13 +65,28 @@ if t0 > 0 and time > t0 and cuandoV == t0 and not visto
     meta := orden + lado * doble * (alto - bajo)
     if entra
         int fin = t0 + 330 * 60000
-        box.new(t0, alto, t0 + 30 * 60000, bajo, xloc = xloc.bar_time, border_color = color.blue, bgcolor = color.new(color.blue, 85))
         line.new(t0, orden, fin, orden, xloc = xloc.bar_time, color = color.blue, width = 2)
         line.new(t0, parada, fin, parada, xloc = xloc.bar_time, color = color.red, width = 2)
         line.new(t0, meta, fin, meta, xloc = xloc.bar_time, color = color.green, width = 2)
 
+// ¿Ruptura o Judas? Se decide cuando cierra la vela
+bool hora1 = t0 > 0 and time > t0 and time - t0 < 60 * 60000
+bool sube  = hora1 and high > alto
+bool baja  = hora1 and low < bajo
+marca(string s, bool arriba, color k) => label.new(time, arriba ? high : low, s, xloc = xloc.bar_time, style = arriba ? label.style_label_down : label.style_label_up, color = k, textcolor = color.white, size = size.small)
+if barstate.isconfirmed and hora1
+    if rompe == 0 and minuto < 600 and (sube or baja)
+        rompe := sube and baja ? 2 : sube ? 1 : -1
+        lee := rompe == 2 ? 0 : (sube ? close > alto : close < bajo) ? 1 : 2
+        if lee > 0
+            marca(lee == 1 ? "Ruptura" : "¿Judas?", sube, lee == 1 ? color.teal : color.orange)
+    else if (rompe == 1 and baja) or (rompe == -1 and sube)
+        if lee < 3
+            lee := 3
+            marca("Judas", rompe == -1, color.purple)
+
 // El panel
-var table panel = table.new(position.top_right, 1, 5, bgcolor = color.new(color.black, 10), frame_color = color.gray, frame_width = 1)
+var table panel = table.new(position.top_right, 1, 6, bgcolor = color.new(color.black, 10), frame_color = color.gray, frame_width = 1)
 if barstate.islast
     bool hoy = t0 > 0 and dayofmonth(time, "America/New_York") == dayofmonth(t0, "America/New_York") and time - t0 < 86400000
     string titulo = "ESPERA A LAS " + reloj(575)
@@ -72,6 +94,7 @@ if barstate.islast
     string uno = ""
     string dos = ""
     string tres = ""
+    string cuatro = ""
     color  fuerte = color.white
     if not cinco
         titulo := "PON VELAS DE 5 MINUTOS"
@@ -92,9 +115,24 @@ if barstate.islast
             fuerte := lado > 0 ? color.lime : color.red
             uno := (lado > 0 ? "Buy Stop " : "Sell Stop ") + str.tostring(orden, format.mintick)
             dos := "Stop " + str.tostring(parada, format.mintick) + ", objetivo " + str.tostring(meta, format.mintick)
-            tres := minuto < 600 ? "La orden caduca a las " + reloj(600) : minuto < 900 ? "Si no entró, borra la orden. Cierra a las " + reloj(900) : "Cierra lo que siga abierto"
+            int  va = rompe != 0 or minuto >= 600 ? rompe : sube and not baja ? 1 : baja and not sube ? -1 : 0
+            if va == -lado or va == 0 and minuto >= 600
+                titulo := minuto < 600 ? "ANULA LA ORDEN" : "HOY NO HA ENTRADO"
+                fuerte := color.orange
+                tres := va == 0 ? "Si la orden sigue puesta, bórrala" : "Rompió antes por el otro lado"
+            else if va == 0
+                tres := "La orden caduca a las " + reloj(600)
+            else
+                tres := minuto < 900 ? "Mira si ha entrado. Cierra a las " + reloj(900) : "Cierra lo que siga abierto"
+        if rompe == 2
+            cuatro := "Rompió los dos lados a la vez: sin lectura"
+        else if lee > 0
+            cuatro := lee == 1 ? "RUPTURA " + lados(rompe) + ": cerró fuera" : lee == 2 ? "POSIBLE JUDAS " + lados(rompe) + ": cerró dentro" : "JUDAS SWING: primero " + lados(rompe) + ", luego al revés"
+        else if (sube or baja) and minuto < 600
+            cuatro := "Rompiendo " + lados(sube ? 1 : -1) + ": espera a que cierre la vela"
     table.cell(panel, 0, 0, titulo, text_color = fuerte, text_size = size.large, text_halign = text.align_left)
     table.cell(panel, 0, 1, dato, text_color = color.white, text_halign = text.align_left)
     table.cell(panel, 0, 2, uno, text_color = color.white, text_halign = text.align_left)
     table.cell(panel, 0, 3, dos, text_color = color.white, text_halign = text.align_left)
     table.cell(panel, 0, 4, tres, text_color = color.white, text_halign = text.align_left)
+    table.cell(panel, 0, 5, cuatro, text_color = lee == 1 ? color.teal : lee == 2 ? color.orange : lee == 3 ? color.fuchsia : color.white, text_halign = text.align_left)

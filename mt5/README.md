@@ -5,7 +5,7 @@
 | `TresNiveles_Indicador.mq5` | Dibuja la banda de ruido, L1/L2/L3 y las flechas de señal. No opera. |
 | `TresNiveles_Bot.mq5` | Opera esas mismas señales con control de riesgo de prop firm. |
 | `Noche_Indicador.mq5` | Para operar a mano una sola estrategia: dice si esta noche se compra el Nasdaq, con qué stop y qué tamaño. [Guía](a-mano.md). |
-| `Apertura_TradingView.pine` | **Para operar a mano la apertura de Nueva York en el S&P 500, desde el móvil:** dice en TradingView si se compra, se vende o no se opera. [Guía](mi-estrategia.md). |
+| `Apertura_TradingView.pine` | **Para operar a mano la apertura de Nueva York en el S&P 500, desde el móvil:** dice en TradingView si se compra, se vende o no se opera, y si la ruptura parece un Judas swing. [Guía](mi-estrategia.md). |
 | `Apertura_Indicador.mq5` | Lo mismo para MetaTrader en el Mac, con lotes, diario y práctica con días pasados. [Guía](mi-estrategia.md#el-indicador-para-el-mac-opcional). |
 | `Oro_Indicador.mq5` | Para operar a mano swing en oro: ruptura del máximo de 20 velas de 4 horas, a favor de la tendencia. Lo que mejor ha ido desde enero de 2025. [Guía](oro.md). |
 | `Judas_Indicador.mq5` | Para operar a mano el Nasdaq dentro del día: Judas Swing y Power of Three juntos, con una sola decisión a las 6:00 centrales. Prueba débil, solo demo. [Guía](nasdaq.md). |

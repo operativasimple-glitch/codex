@@ -59,6 +59,14 @@ def sigue(B, i, s, sp, ult=None, vale=2):
         if 'fin' not in op: op.update(sale=B[-1][vale if ult else 5] + (0 if s > 0 else sp), t2=ult or B[-1][1] + 300, fin='' if ult else 'corta')
         op['g'] = s * (op['sale'] - op['e']) / op['r']; que = op['fin'] or 'abierta'
     return que, op, av
+def lectura(B, i, ult=None):
+    """¿Ruptura o Judas? Solo con velas cerradas: rotura antes de las 10:00 y cruce del otro lado antes de las 10:30 de Nueva York"""
+    _, _, _, h, l, _, _ = B[i]; C = [x for x in B[i + 1:] if x[1] != ult and x[0] < 630]; k = next((n for n, x in enumerate(C) if x[0] < 600 and (x[3] > h or x[4] < l)), None)
+    if k is None: return 'Aún no ha roto'
+    a, b = C[k][3] > h, C[k][4] < l; t = 'al alza' if a else 'a la baja'
+    if a and b: return 'Rompió los dos lados'
+    if any(x[4] < l if a else x[3] > h for x in C[k + 1:]): return f'Judas swing: rompió {t}'
+    return f'Ruptura {t}: la vela cerró fuera' if (C[k][5] > h if a else C[k][5] < l) else f'Posible Judas {t}: la vela cerró dentro'
 def referencia(v, off, sp, E={}, minimo=1.3, vale=2):
     """Operaciones, avisos, estado de hoy, velas dibujadas y diario con todas las velas de v; la última aún está abierta"""
     dia = dias(v, off); ult = v[-1][0]; hoy = max(dia); R = dict(ops=[], avisos=[], cajas={}, hoy=hoy, diario=[], est=dict(que='antes')); A = R['avisos']; tarde = dia[hoy][-1][0] >= 900
@@ -67,7 +75,7 @@ def referencia(v, off, sp, E={}, minimo=1.3, vale=2):
         if P and B[P[0]][1] == ult: R['est'] = dict(que='formando')
         if not P or B[P[0]][1] == ult or (d + 4) % 7 in (0, 6): continue
         i = P[0]; _, t0, o, h, l, c, _ = B[i]; s = (c > o) - (c < o); es = d == hoy; si, x, cv = regla(d, s, E, minimo); R['cajas'][d] = (h, l)
-        nivel, stop = (h + sp, l) if s > 0 else (l, h + sp); r = h + sp - l; q = dict(s=s, h=h, l=l, nivel=nivel, stop=stop, meta=nivel + 2 * s * r, r=r, si=si, x=x, c=cv, op=None); bien = s and r > 4e-4 * nivel
+        nivel, stop = (h + sp, l) if s > 0 else (l, h + sp); r = h + sp - l; q = dict(s=s, h=h, l=l, nivel=nivel, stop=stop, meta=nivel + 2 * s * r, r=r, si=si, x=x, c=cv, op=None, lee=lectura(B, i, ult if es else None)); bien = s and r > 4e-4 * nivel
         if bien:
             q['que'], op, av = sigue(B, i, s, sp, ult if es else None, vale); q['op'] = op
             if si >= 0: A += [(B[i + 1][1], ('Buy' if s > 0 else 'Sell') + ' Stop en', f'{nivel:.2f}', si)] * (i + 1 < len(B)) + av
@@ -88,7 +96,8 @@ def panel(q, P, minimo=1.3):
     if no: e += ['no tiene color' if que == 'plana' else 'pequeña' if que == 'pequeña' else f'VTI no llega a {minimo:.2f}' if q['x'] < minimo - 1e-9 else 'distinto color', ' ', ' ']
     elif op: e += [f"Entró a {op['e']:.2f}", f"Stop (S/L) {op['stop']:.2f}, objetivo (T/P) {op['meta']:.2f}", f"{op['g']:+.1f}R"]
     else: e += [('Buy' if s > 0 else 'Sell') + f" Stop en {q['nivel']:.2f}", f"Stop (S/L) {q['stop']:.2f}, objetivo (T/P) {q['meta']:.2f}", f"{math.floor(100 / q['r'] / .01 + 1e-9) * .01:.2f} lotes"]
-    return [f'panel ({que}): «{P[i]}», debía decir «{x}»' for i, x in enumerate(e) if (P[i] != x if i == 0 or x == ' ' else x not in P[i])]
+    if not P[8].startswith(q['lee']): m.append(f"lectura: «{P[8]}», debía decir «{q['lee']}»")
+    return m + [f'panel ({que}): «{P[i]}», debía decir «{x}»' for i, x in enumerate(e) if (P[i] != x if i == 0 or x == ' ' else x not in P[i])]
 def corre(prog, v, off, sp, minimo, E, extra=()):
     with tempfile.TemporaryDirectory() as t:
         open(t + '/v', 'w').writelines(','.join(map(str, x)) + '\n' for x in v); open(t + '/e', 'w').writelines(f'{FECHA(d)};{x:.2f};{COLOR[c]}\r\n' for d, (x, c) in E.items())
@@ -121,11 +130,12 @@ def practica(nombre, prog, v, off, sp=50, minimo=1.3, E=None, clics='CSN' * 25):
     """Botón PRACTICAR: cada día sale una vez, sin enseñar el futuro, y el resultado es el del cálculo aparte"""
     v = [(t + (off - 7) * 3600, *x) for t, *x in v]; E = escrito(v, off, len(v)) if E is None else E; r, L = corre(prog, v, off, sp, minimo, E, [clics])
     if r.returncode or not L: print(f'FALLA  {nombre}: el programa se cae {r.stderr[-200:]}'); return False
-    mal = cola(L, off); dia = dias(ano(v, D(v[-1][0]).year), off); T = [int(x.split()[1]) for x in L if x.startswith('DIAP ')]; A, R = grupo(L, 'A'), grupo(L, 'R'); F = [x[9:].split(';') for x in L if x.startswith('PRACTICA ')]; suma = bien = opera = 0
+    mal = cola(L, off); dia = dias(ano(v, D(v[-1][0]).year), off); T = [int(x.split()[1]) for x in L if x.startswith('DIAP ')]; A, R = grupo(L, 'A'), grupo(L, 'R'); F = [x[9:].split(';') for x in L if x.startswith('PRACTICA ')]; vistas = [int(x.split()[1]) for x in L if x.startswith('VISTAS ')]; suma = bien = opera = 0
     if not len(T) == len(set(T)) == len(F) == len(clics): mal.append(f'días: {len(T)} preguntados, {len(set(T))} distintos, {len(F)} guardados y {len(clics)} pedidos')
     for n, (t, x, k) in enumerate(zip(T, F, clics)):
         d = (t - off * 3600) // 86400; B = dia[d]; i = next(j for j, y in enumerate(B) if y[0] == 570); _, _, o, h, l, c, _ = B[i]; s = (c > o) - (c < o); si, xv, cv = regla(d, s, E, minimo); toca = s if si > 0 else 0; opera += toca != 0
-        yo = {'C': 1, 'S': -1, 'N': 0}[k]; que, op, _ = sigue(B, i, yo or s, sp / 100); g = op['g'] if yo and op else 0.; suma += g; bien += yo == toca; a, z = A[8 * n:8 * n + 8], R[8 * n:8 * n + 8]
+        yo = {'C': 1, 'S': -1, 'N': 0}[k]; que, op, _ = sigue(B, i, yo or s, sp / 100); g = op['g'] if yo and op else 0.; suma += g; bien += yo == toca; a, z = A[9 * n:9 * n + 9], R[9 * n:9 * n + 9]; le = lectura(B[:i + vistas[n]], i)
+        if a[8].strip() or not z[8].startswith(le): mal.append(f'lectura «{z[8]}», debía ser «{le}»; al preguntar, «{a[8]}»')
         if x[0] != FECHA(d) or x[2:6] != [COLOR[cv] or 'sin color', COLOR[s], DECIDE[yo], DECIDE[toca]] or abs(float(x[1]) - xv) > .0051 or abs(float(x[6]) - g) > .0051: mal.append(f'guardado {x}, debía ser {FECHA(d), xv, COLOR[cv], COLOR[s], DECIDE[yo], DECIDE[toca], round(g, 2)}')
         if a[0] != 'PRÁCTICA: ¿QUÉ HACES?' or f'{l:.2f} a {h:.2f}, {COLOR[s]}' not in a[1] or COLOR[cv] not in a[2] or f'{h + sp / 100:.2f}' not in a[3] or f'{l:.2f}' not in a[4] or FECHA(d) in ''.join(a): mal.append(f'pregunta {a}')
         if not z[0].startswith('BIEN: ' if yo == toca else 'MAL: ') or (('NO OPERASTE' if not yo else f'{g:+.1f}R' if op else 'NO ENTRÓ') not in z[0]) or f'Era el {FECHA(d)}' != z[6] or f'Llevas {n + 1} ' + ('días' if n else 'día') + f', {bien} bien' not in z[7] or abs(float(re.search(r'suman ([+-][\d.]+)R', z[7])[1]) - suma) > .06 + .005 * n or ('no operar' if not toca else 'comprar' if toca > 0 else 'vender') not in z[4]: mal.append(f'respuesta {z}, debía ser {yo, toca, que, g}')

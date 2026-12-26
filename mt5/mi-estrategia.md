@@ -47,7 +47,7 @@ La app de MetaTrader del móvil no admite indicadores propios. Por eso se repart
 4. Pulsa **Guardar** y luego **Añadir al gráfico**.
 5. En el móvil, entra con la misma cuenta. Está en **Indicadores → Mis scripts**.
 
-Dice **COMPRA**, **VENDE** o **HOY NO SE OPERA**, y dibuja la orden, el stop y el objetivo.
+Dice **COMPRA**, **VENDE** o **HOY NO SE OPERA**, y dibuja la orden, el stop y el objetivo. También marca si la ruptura es buena o parece un [Judas swing](#ruptura-o-judas-swing).
 
 - **Sin avisos:** el plan gratis no suele incluir avisos de indicadores. Pon alarmas en el iPhone a las **8:35, 9:00 y 14:00**.
 - **El volumen puede variar:** el gratis de TradingView [es solo el de la bolsa Cboe](https://www.tradingview.com/support/solutions/43000473924), no el de todo el mercado. Por eso hay un mes de demo: lo apuntas y lo comparamos.
@@ -60,6 +60,26 @@ Dice **COMPRA**, **VENDE** o **HOY NO SE OPERA**, y dibuja la orden, el stop y e
 3. **Pon la orden** en MetaTrader: S&P 500 → **Nueva orden** → **Buy Stop** o **Sell Stop**.
 4. **9:00.** Si no ha entrado, borra la orden.
 5. **14:00.** Cierra lo que siga abierto.
+
+## ¿Ruptura o Judas swing?
+
+Se sabe cuando **cierra la vela de 5 minutos que rompe** la primera vela. TradingView, la página y el indicador del Mac lo dicen solos:
+
+| Lo que ves | Qué es | Acaba en Judas en la primera hora |
+|---|---|---|
+| Cierra **fuera** | Ruptura | 36% de los días; 34% si hay señal |
+| Asoma y cierra **dentro** | Posible Judas | 58% de los días; 49% si hay señal |
+| Rompe un lado y luego cruza el otro | Judas confirmado | |
+
+**Sirve para entender el gráfico, no para cambiar la orden:**
+
+| Qué haces los días de señal | Media |
+|---|---|
+| **La regla tal cual** | **+0,21R** |
+| Salirse si parece un Judas | +0,11R |
+| Esperar a que cierre fuera y entrar ahí | +0,12R |
+
+**Y operar el Judas no gana.** Ir contra la mecha pierde 0,23R de media (1.484 veces). Esperar a que se confirme y entrar al otro lado sale a −0,04R (1.961 veces). Se repite con [`pruebas/ruptura_o_judas.py`](pruebas/ruptura_o_judas.py).
 
 ## Tu cuenta de prueba
 
@@ -89,6 +109,7 @@ Dura 14 días y se puede repetir, de una en una. La cuenta `MetaQuotes-Demo` que
 3. En el **Navegador**, clic derecho en **Indicadores → Actualizar**.
 4. Abre el S&P 500 en **M5** y arrastra `Apertura_Indicador`.
 
+- **Dice si la rotura es buena o parece un Judas**, en la última línea del panel y al pasar el ratón por la primera vela de cada día.
 - **Escribe el volumen de VTI** en la casilla y pulsa **VERDE** o **ROJA**. Te dice si hay que poner la orden.
 - **Los días pasados ya los trae:** lleva dentro el volumen y el color de VTI desde 2008. Así mide la regla exacta con los precios de tu bróker.
 - **Guarda un diario** en `MQL5/Files/Apertura_diario.csv`, que se abre con Numbers o Excel.
