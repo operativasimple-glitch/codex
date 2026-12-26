@@ -18,4 +18,5 @@ int main(int c, char **a) {
   vivo = flechas(); size_t obj = gObj.size(); prev = 0; calc(0); auto golpe = flechas(); int dif = 0; datetime ini = v[corte].t;
   for (auto &x : golpe) if (x.first >= ini && !vivo.count(x.first)) dif++; for (auto &x : vivo) if (x.first >= ini && !golpe.count(x.first)) dif++;
   fprintf(stderr, "%s  indicador %s semilla %s: %zu flechas, %d cambian al recalcular, %zu objetos\n", dif || vivo.empty() ? "FALLA" : "OK   ", InpEstrategia == ROTURA ? "rotura" : "rebote", a[1], vivo.size(), dif, obj);
+  if (gLargo > 63) { fprintf(stderr, "FALLA  un texto de %d letras: MetaTrader lo corta a 63\n", gLargo); return 1; }
   for (auto &x : vivo) if (x.first >= ini) printf("%ld %d\n", (long)x.first, x.second); return dif || vivo.empty(); }

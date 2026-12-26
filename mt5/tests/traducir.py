@@ -4,9 +4,10 @@ import re, sys
 src = open(sys.argv[1], encoding='utf-8-sig').read()
 src = re.sub(r'^\s*#(property|include).*$', '', src, flags=re.M)
 src = re.sub(r'^\s*input\s+group\s+.*$', '', src, flags=re.M)
+src = re.sub(r'^#define\s+(\w+)\s+("[^"]*")', r'#define \1 string(\2)', src, flags=re.M)   # para poder sumarlo a otro texto
 ins = re.findall(r'^\s*input\s+(\w+)\s+(\w+)\s*=', src, flags=re.M)
 src = re.sub(r'^\s*input\s+(\w+)\s+(\w+)\s*=', r'\1 \2 =', src, flags=re.M)
-T = r'(double|int|long|datetime|string|MqlRates|MqlCalendarValue)'
+T = r'(double|int|long|datetime|string|MqlRates|MqlCalendarValue|SSesion)'
 src = re.sub(r'\b' + T + r'\s*&\s*(\w+)\s*\[\s*\]', r'MArr<\1> &\2', src)          # parámetros
 def decl(m):
     return m.group(1) + 'MArr<' + m.group(2) + '> ' + re.sub(r'\[\s*\]', '', m.group(3)) + ';'

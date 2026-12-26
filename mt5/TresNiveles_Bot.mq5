@@ -356,7 +356,7 @@ string TextoRotura(const SDia &d,const datetime ahora)
    double techo,suelo;
    if(!BandaRotura(d,(int)MathMax(h-1,0),techo,suelo))
       return("Sin banda");
-   return("Compra si la hora cierra sobre "+DoubleToString(techo,_Digits)+"; venta si cierra bajo "+DoubleToString(suelo,_Digits));
+   return("Compra si la hora cierra sobre "+DoubleToString(techo,_Digits)+"; vende bajo "+DoubleToString(suelo,_Digits));
   }
 
 //--- Primera hora del día que cierra fuera de la banda: se entra a favor

@@ -4,6 +4,7 @@
 |---|---|
 | `TresNiveles_Indicador.mq5` | Dibuja la banda de ruido, L1/L2/L3 y las flechas de señal. No opera. |
 | `TresNiveles_Bot.mq5` | Opera esas mismas señales con control de riesgo de prop firm. |
+| `Noche_Indicador.mq5` | Para operar a mano una sola estrategia: dice si esta noche se compra el Nasdaq, con qué stop y qué tamaño. [Guía](a-mano.md). |
 
 **Léelo antes de pagar nada:** con la mejor combinación que he encontrado, la probabilidad de cobrar en 60 días está **entre el 35% y el 52%** con una cuenta, más o menos 1 de cada 2. No es seguro: entre 4 y 6 de cada 10 cuentas se pierden sin cobrar. Con varias cuentas sube, pero pagando más ([tabla](#cómo-subir-la-probabilidad-pagando-más-cuentas)). Pruébalo primero en demo.
 
@@ -457,8 +458,8 @@ Prueba tú mismo con los datos de tu bróker: **Ver → Probador de estrategias*
 
 En MetaTrader 5 real (build 6416), sin cuenta conectada:
 
-- Los dos archivos compilan con 0 errores y 0 avisos.
+- Los tres archivos compilan con 0 errores y 0 avisos.
 - El indicador dibuja la banda, los niveles, el panel y las flechas. Sus 22 señales de rotura sobre datos del Nasdaq son idénticas a las del emulador.
 - **Sin probar**: órdenes reales y el Probador de estrategias, porque ambos exigen una cuenta. Hazlo en demo antes que nada.
 
-`tests/probar.sh` compila los `.mq5` reales con un emulador de MQL5 y ejecuta 115 pruebas (10 de ellas con dos copias del bot, Nasdaq y oro, en la misma cuenta): frenos, objetivo, parada para cobrar, noticias, festivos, cambios de hora, reinicios, tamaño, las noches (comparadas una a una con un cálculo aparte), el sistema diario, que el indicador no repinta y que sus flechas coinciden con las señales del bot. El motor de niveles se edita en `tests/motor.inc` y se copia a los dos archivos con `tests/montar.py`. En un backtest con velas de 1 hora usa `InpMinutoCierre=59` e `InpMinutoNoche=0`, para que las salidas caigan al final o al principio de una vela.
+`tests/probar.sh` compila los `.mq5` reales con un emulador de MQL5 y ejecuta más de 130 pruebas (10 de ellas con dos copias del bot, Nasdaq y oro, en la misma cuenta): frenos, objetivo, parada para cobrar, noticias, festivos, cambios de hora, reinicios, tamaño, las noches (comparadas una a una con un cálculo aparte), el sistema diario, que el indicador no repinta y que sus flechas coinciden con las señales del bot. El motor de niveles se edita en `tests/motor.inc` y se copia a los dos archivos con `tests/montar.py`. En un backtest con velas de 1 hora usa `InpMinutoCierre=59` e `InpMinutoNoche=0`, para que las salidas caigan al final o al principio de una vela.
