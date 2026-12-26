@@ -7,13 +7,14 @@ Señales, las mismas del bot de MT5 y siempre con stop y objetivo:
   - Noche, Nasdaq: compra si la última sesión fue débil.
   - Noche, oro: compra si viene fuerte y el Nasdaq no dio señal.
   - Rotura, Nasdaq: a favor, si una hora cierra fuera de lo normal del día.
-Una operación abierta como mucho. La contraseña no se guarda: se pide cada vez que arranca."""
-import base64,getpass,json,math,os,re,ssl,subprocess,sys,time,urllib.error,urllib.parse,urllib.request
+Una operación abierta como mucho. La contraseña se pide cada vez, salvo que elijas el arranque
+automático: entonces la guarda el Llavero del Mac, nunca un archivo."""
+import base64,getpass,json,math,os,plistlib,re,shlex,shutil,ssl,subprocess,sys,time,urllib.error,urllib.parse,urllib.request
 from datetime import date,datetime,time as hora,timedelta,timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-VERSION='1.0'
+VERSION='1.1'
 NY=ZoneInfo('America/New_York'); UTC=timezone.utc
 CARPETA=Path.home()/'BotAtlas'
 SEGURO=ssl.create_default_context()
@@ -129,7 +130,7 @@ class TradeLocker:
         for s in ((self.base,) if self.base else self.sitios):
             self.base=s
             try: j=self._http('POST','/auth/jwt/token',cuerpo=self.cred); self.token,self.refresco=j['accessToken'],j['refreshToken']; self.visto=time.time(); return
-            except (Rechazo,SinRed,KeyError) as e: fallo=fallo or e; self.base=None if len(self.sitios)>1 and not self.cuenta else s
+            except (Rechazo,SinRed,KeyError) as e: fallo=e if fallo is None or isinstance(e,SinRed) else fallo; self.base=None if len(self.sitios)>1 and not self.cuenta else s
         raise fallo
 
     def _renueva(self):
@@ -388,6 +389,9 @@ class Bot:
             except (SinRed,Rechazo) as x:
                 fallos+=1; s=min(30*fallos,300)
                 if fallos in (1,5) or fallos%20==0: self.log('Sin conexión con TradeLocker, lo sigo intentando. El stop y el objetivo siguen puestos en su servidor.',x)
+            except Exception as x:  # un fallo del programa no debe dejar sola una operación abierta
+                fallos+=1; s=60
+                if fallos in (1,5) or fallos%60==0: self.log('Error inesperado, sigo en marcha. Mándale a Claude una captura.',repr(x))
             self.duerme(s)
 
 
@@ -400,8 +404,71 @@ def pregunta(t,opciones):
         r=input('Escribe el número y pulsa Intro: ').strip()
         if r.isdigit() and 1<=int(r)<=len(opciones): return int(r)
 
+# El arranque automático: la contraseña va al Llavero del Mac y, al iniciar sesión, se abre una ventana de Terminal con el bot
+LLAVE='BotAtlas'; AGENTE=Path.home()/'Library/LaunchAgents/com.botatlas.arranque.plist'
+
+def llavero_lee(email):
+    r=subprocess.run(['security','find-generic-password','-a',email,'-s',LLAVE,'-w'],capture_output=True,text=True)
+    try: return base64.b64decode(r.stdout.strip(),validate=True).decode() if r.returncode==0 else None
+    except ValueError: return None
+def llavero_guarda(email,clave):
+    """Por la entrada estándar, para que la contraseña no aparezca en la lista de procesos"""
+    if not re.fullmatch(r'[^\s"\\\\]+',email): return False
+    subprocess.run(['security','-i'],input=f'add-generic-password -U -a "{email}" -s {LLAVE} -w "{base64.b64encode(clave.encode()).decode()}"\n',capture_output=True,text=True); return llavero_lee(email)==clave
+
+def pon_arranque(tl,cuenta,opera):
+    if not llavero_guarda(tl.cred['email'],tl.cred['password']): return False
+    prog=CARPETA/'bot_atlas.py'; orden=CARPETA/'Bot Atlas.command'
+    if Path(__file__).resolve()!=prog.resolve(): shutil.copyfile(__file__,prog)
+    (CARPETA/'auto.json').write_text(json.dumps(dict(email=tl.cred['email'],servidor=tl.cred['server'],sitio=tl.base,cuenta=str(cuenta),opera=opera)),encoding='utf-8')
+    orden.write_text(f'#!/bin/bash\n# Si el bot se cae, lo vuelve a arrancar. Con Control + C se para de verdad\nuntil {shlex.quote(sys.executable)} {shlex.quote(str(prog))} --auto; do echo "Se ha parado. Lo arranco otra vez en 1 minuto."; sleep 60 || exit; done\n',encoding='utf-8'); orden.chmod(0o755)
+    AGENTE.parent.mkdir(parents=True,exist_ok=True); AGENTE.write_bytes(plistlib.dumps(dict(Label='com.botatlas.arranque',ProgramArguments=['/usr/bin/open','-a','Terminal',str(orden)],RunAtLoad=True))); return True
+def quita_arranque():
+    f=CARPETA/'auto.json'
+    try: subprocess.run(['security','delete-generic-password','-a',json.loads(f.read_text(encoding='utf-8'))['email'],'-s',LLAVE],capture_output=True)
+    except (OSError,ValueError,KeyError): pass
+    for x in (AGENTE,f,CARPETA/'Bot Atlas.command'):
+        try: x.unlink()
+        except OSError: pass
+
+def cerrojo(a):
+    """Un solo bot por cuenta en este Mac. Hay que conservar lo que devuelve"""
+    import fcntl
+    f=open(a.with_suffix('.cerrojo'),'w')
+    try: fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB); return f
+    except OSError: f.close(); return None
+
+def marcha(b):
+    if sys.platform=='darwin':
+        try: subprocess.Popen(['caffeinate','-i','-w',str(os.getpid())])
+        except OSError: pass
+    print('\nEn marcha. Deja esta ventana abierta, el Mac enchufado y la tapa abierta. Para pararlo: Control + C.\n')
+    try: b.corre()
+    except KeyboardInterrupt: print('\nParado. Si hay una operación abierta, su stop y su objetivo siguen puestos, pero no se cerrará a su hora: ciérrala tú o vuelve a arrancar el bot.')
+
+def automatico():
+    """Arranque sin preguntas. Solo termina si hace falta la persona; si no hay red, espera"""
+    print(f'\nBOT ATLAS {VERSION}, arranque automático\n'); otra='Pega otra vez la línea de instalación en Terminal.'
+    try: g=json.loads((CARPETA/'auto.json').read_text(encoding='utf-8')); clave=llavero_lee(g['email'])
+    except (OSError,ValueError,KeyError): g=clave=None
+    if not clave: print('No encuentro la contraseña en el Llavero.',otra); return
+    a=CARPETA/f"{'' if g['opera'] else 'mirar_'}cuenta_{g['cuenta']}.json"; llave=cerrojo(a)
+    if not llave: print('El bot ya está en marcha en otra ventana. Puedes cerrar esta.'); return
+    if not a.exists(): print('Falta el archivo de la cuenta.',otra); return
+    n=0
+    while True:
+        try:
+            tl=TradeLocker(g['email'],clave,g['servidor'],(g['sitio'],)); tl.entra(); c=next((x for x in tl.cuentas() if str(x['id'])==g['cuenta']),None)
+            if not c: print('Esa cuenta ya no aparece en TradeLocker.',otra); return
+            tl.elige(c); b=Bot(tl,g['opera'],a); b.empieza(); break
+        except (SinRed,Rechazo,KeyError) as x:
+            if getattr(x,'codigo',0) in (400,401) and not tl.token: print('TradeLocker no acepta la contraseña guardada.',otra); return
+            n+=1; n%20!=1 or print('Todavía no puedo conectar, lo sigo intentando.',x); time.sleep(30)
+    print('Operando de verdad.' if g['opera'] else 'Solo mirando: no manda órdenes.'); marcha(b)
+
 def main():
-    print(f'\nBOT ATLAS {VERSION}\nTus datos solo se mandan a TradeLocker. La contraseña no se ve al escribirla y no se guarda.\n'); CARPETA.mkdir(exist_ok=True); f=CARPETA/'acceso.json'
+    if '--auto' in sys.argv: return automatico()
+    print(f'\nBOT ATLAS {VERSION}\nTus datos solo se mandan a TradeLocker. La contraseña no se ve al escribirla.\n'); CARPETA.mkdir(exist_ok=True); f=CARPETA/'acceso.json'
     try: g=json.loads(f.read_text(encoding='utf-8'))
     except (OSError,ValueError): g={}
     pon=lambda t,k:(input(f"{t}{' ['+g[k]+']' if g.get(k) else ''}: ").strip() or g.get(k,''))
@@ -416,6 +483,8 @@ def main():
     c=cs[0] if len(cs)==1 else cs[pregunta('¿Qué cuenta uso?',[f"{x['name']}  n.º {x['id']}  saldo {x.get('accountBalance')}" for x in cs])-1]; tl.elige(c); a=CARPETA/f"cuenta_{c['id']}.json"
     opera=pregunta('¿Qué hago?',['Solo mirar: digo lo que haría, sin mandar órdenes (empieza por aquí)','Operar de verdad en esta cuenta'])==2; fase=ini=None
     if not opera: a=a.with_name('mirar_'+a.name)
+    llave=cerrojo(a)
+    if not llave: print('\nEl bot ya está en marcha en otra ventana con esta cuenta. Páralo allí con Control + C y vuelve a probar.'); return
     if a.exists():
         n=json.loads(a.read_text(encoding='utf-8')); r=pregunta(f"Esta cuenta ya la conozco: {'prueba' if n['fase']==1 else 'fondeada'} de {n['inicial']:g} $.",['Seguir donde estaba','Empezar de cero con ella','Acabo de cobrar: empezar otra ronda'])
         if r==2: a.unlink()
@@ -425,10 +494,10 @@ def main():
         if abs(ini/s-1)>.12 or pregunta(f'¿Es una cuenta de {ini:,} $?'.replace(',','.'),['Sí','No'])==2: ini=float(input('Escribe el tamaño de la cuenta, sin puntos: ').strip())
     b=Bot(tl,opera,a); b.empieza(fase,ini)
     if sys.platform=='darwin':
-        try: subprocess.Popen(['caffeinate','-i','-w',str(os.getpid())])
-        except OSError: pass
-    print('\nEn marcha. Deja esta ventana abierta, el Mac enchufado y la tapa abierta. Para pararlo: Control + C.\n')
-    try: b.corre()
-    except KeyboardInterrupt: print('\nParado. Si hay una operación abierta, su stop y su objetivo siguen puestos, pero no se cerrará a su hora: ciérrala tú o vuelve a arrancar el bot.')
+        r=pregunta('¿Que arranque solo cada vez que enciendas el Mac?',['Sí. La contraseña se guarda en el Llavero de este Mac','No'])
+        if r==2: quita_arranque()
+        elif pon_arranque(tl,c['id'],opera): print('\nHecho. Al iniciar sesión en el Mac se abrirá una ventana con el bot, con lo que has elegido ahora.')
+        else: print('\nEl Llavero no me ha dejado guardar la contraseña, así que no arrancará solo. Mándale a Claude una captura. Por ahora sigo en marcha.')
+    marcha(b)
 
 if __name__=='__main__': main()

@@ -12,11 +12,16 @@ Programa que opera solo en la cuenta **Access** de Atlas, que en EE. UU. va por 
    ```
 
    Si el Mac dice que faltan las «herramientas de línea de comandos», acepta, espera a que se instalen y pega la línea otra vez.
-3. Te pide el correo, el servidor y la contraseña de TradeLocker. Vienen en el correo que te manda Atlas. La contraseña no se ve al escribirla y no se guarda: la pide cada vez.
+3. Te pide el correo, el servidor y la contraseña de TradeLocker. Vienen en el correo que te manda Atlas. La contraseña no se ve al escribirla.
 4. La primera noche elige **1. Solo mirar**. Dice lo que haría y no manda nada. Si todo sale normal, páralo con Control + C, vuelve a pegar la línea y elige **2. Operar de verdad**.
-5. Deja la ventana abierta, el Mac enchufado y la tapa abierta. No hace falta estar delante.
+5. Te pregunta si quieres que **arranque solo**. Si dices que sí, al iniciar sesión en el Mac se abre una ventana con el bot, con lo último que elegiste. Para eso la contraseña se guarda en el Llavero del Mac, nunca en un archivo.
+6. Deja la ventana abierta, el Mac enchufado y la tapa abierta. No hace falta estar delante.
 
-Si se corta internet o se apaga el Mac, el stop y el objetivo siguen puestos en TradeLocker, pero la operación no se cierra a su hora. Vuelve a arrancarlo: sigue donde estaba. No operes a mano en esa cuenta mientras funciona.
+Si solo bajas la tapa, el bot se queda en pausa y sigue al abrirla. Si apagas el Mac, arranca al volver a iniciar sesión; si no elegiste el arranque automático, pega la línea otra vez. Para quitarlo, pega la línea y contesta «No» a esa pregunta: borra también la contraseña del Llavero.
+
+**Horas en que tiene que estar abierto** (Nueva York): de domingo a jueves, de 19:00 a 9:30 del día siguiente. De 11:00 a 15:45, de lunes a viernes, también conviene.
+
+Si se corta internet o se apaga el Mac, el stop y el objetivo siguen puestos en TradeLocker, pero la operación no se cierra a su hora. Al arrancar de nuevo sigue donde estaba. Solo deja funcionar un bot por cuenta en ese Mac. No operes a mano en esa cuenta mientras funciona.
 
 ## Qué hace
 
@@ -54,6 +59,7 @@ El primer cobro sale entre 125 y 150 $. Supone volver a empezar cada vez que se 
 
 - **No lo he probado en una cuenta de TradeLocker de verdad**, solo contra un servidor de mentira hecho con su [documentación oficial](https://public-api.tradelocker.com/). Por eso la primera noche es «Solo mirar».
 - Un usuario avisó en público de que, tras un cambio de bróker, la demo de Atlas rechazaba órdenes mandadas por programa. Si te pasa, el bot lo dice y no opera.
+- El arranque automático lo he probado con un Mac y un Llavero simulados, no en un Mac de verdad.
 - Las fechas de los datos económicos están puestas hasta abril de 2027. Después sale todos los días a las 8:20.
 
 ## Pruebas

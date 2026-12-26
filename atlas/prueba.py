@@ -3,7 +3,7 @@
 
     python3 atlas/prueba.py            prueba corta, un minuto
 Baja las velas de Yahoo la primera vez y las guarda en la carpeta temporal."""
-import base64,contextlib,io,json,os,random,sys,tempfile,threading,time,urllib.parse,urllib.request
+import base64,contextlib,gc,io,json,os,random,sys,tempfile,threading,time,urllib.parse,urllib.request
 from concurrent.futures import ProcessPoolExecutor
 from datetime import date,datetime,timedelta
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
@@ -129,15 +129,17 @@ def comprueba(f,e,fase,averias):
 def tarea(a):
     V,desde,dias,fase,av,sem=a; f,e,reg=recorre(V,desde,dias,fase,av,sem,reinicia=.002 if av else 0,ruta_mala=bool(sem%2)); return a[1:],comprueba(f,e,fase,av),len(f.ordenes),f.saldo,e.get('parado'),e,reg
 
-def por_red(V):
-    """main() entero, por HTTP de verdad, con las respuestas que escribiría una persona"""
-    f=Falso(V,datetime(2026,12,2,0,4,tzinfo=UTC).timestamp()); vistos=[]
+def servidor(f,vistos):
     class H(BaseHTTPRequestHandler):
         def z(self):
             u=urllib.parse.urlparse(self.path); n=int(self.headers.get('Content-Length') or 0); b=json.loads(self.rfile.read(n)) if n else None; c,j=f.pide(self.command,u.path,dict(urllib.parse.parse_qsl(u.query)),b,dict(Authorization=self.headers.get('Authorization'),accNum=self.headers.get('accNum') or self.headers.get('Accnum'))); vistos.append((self.command,u.path)); x=json.dumps(j).encode(); self.send_response(c); self.send_header('Content-Length',str(len(x))); self.end_headers(); self.wfile.write(x)
         do_GET=do_POST=do_DELETE=do_PATCH=z
         def log_message(self,*a): pass
-    s=ThreadingHTTPServer(('127.0.0.1',0),H); threading.Thread(target=s.serve_forever,daemon=True).start(); url=f'http://127.0.0.1:{s.server_port}'; claves=iter(['mala','clave']); r2=iter(['yo@x.com','ATLAS','','','2','1','1']); vueltas=[0]
+    s=ThreadingHTTPServer(('127.0.0.1',0),H); threading.Thread(target=s.serve_forever,daemon=True).start(); return s,f'http://127.0.0.1:{s.server_port}'
+
+def por_red(V):
+    """main() entero, por HTTP de verdad, con las respuestas que escribiría una persona"""
+    f=Falso(V,datetime(2026,12,2,0,4,tzinfo=UTC).timestamp()); vistos=[]; s,url=servidor(f,vistos); claves=iter(['mala','clave']); r2=iter(['yo@x.com','ATLAS','','','2','1','1']); vueltas=[0]
     class Reloj(datetime):
         @classmethod
         def now(cls,tz=None): return datetime.fromtimestamp(f.t,tz)
@@ -152,10 +154,48 @@ def por_red(V):
         guardado=''.join(p.read_text(encoding='utf-8') for p in (Path(d)/'BotAtlas').iterdir())
     s.shutdown(); return t.getvalue(),guardado,f,vistos
 
+LLAVERO='''#!/usr/bin/env python3
+import json,os,shlex,sys
+f=os.environ['LLAVERO_FALSO']; d=json.load(open(f)) if os.path.exists(f) else {}
+if any(len(x)>40 or 'clave' in x for x in sys.argv[1:]): sys.exit('contrasena a la vista')
+a=shlex.split(sys.stdin.read()) if sys.argv[1]=='-i' else sys.argv[1:]; o=lambda k:a[a.index(k)+1]; k=o('-a')+'|'+o('-s')
+if a[0]=='add-generic-password': d[k]=o('-w')
+elif k not in d: sys.exit(44)
+elif a[0]=='find-generic-password': print(d[k])
+else: del d[k]
+json.dump(d,open(f,'w'))
+'''
+def arranque(V):
+    """Arranque automático con un Mac y un Llavero de mentira. Devuelve la lista de comprobaciones"""
+    f=Falso(V,datetime(2026,12,3,0,4,tzinfo=UTC).timestamp()); s,url=servidor(f,[]); R=[]; ini=B.Bot.__init__; tl=B.TradeLocker.__init__; malos=[0]; visto=[]
+    def duerme(x):
+        f.avanza(x); visto.append(x)
+        if len(visto)>40: raise KeyboardInterrupt
+    def corre(args,entradas=(),plat='darwin'):
+        r=iter(entradas); visto.clear(); t=io.StringIO()
+        with mock.patch.object(sys,'argv',['bot']+args),mock.patch.object(sys,'platform',plat),mock.patch('builtins.input',lambda *_:next(r)),mock.patch.object(B.getpass,'getpass',lambda *_:'clave'),contextlib.redirect_stdout(t): B.main()
+        gc.collect(); return t.getvalue()  # suelta el cerrojo, como al terminar el programa
+    with tempfile.TemporaryDirectory() as d:
+        d=Path(d); (d/'bin').mkdir(); (d/'bin/security').write_text(LLAVERO); (d/'bin/security').chmod(0o755); C=d/'BotAtlas'; ag=d/'Library/LaunchAgents/com.botatlas.arranque.plist'
+        def http(self,*a,**k):
+            if malos[0]: malos[0]-=1; raise B.SinRed('sin wifi todavía')
+            return real(self,*a,**k)
+        real=B.TradeLocker._http
+        with mock.patch.dict(os.environ,{'no_proxy':'127.0.0.1','NO_PROXY':'127.0.0.1','PATH':f"{d/'bin'}:{os.environ['PATH']}",'LLAVERO_FALSO':str(d/'llaves.json')}),mock.patch.object(B,'SITIOS',(url,)),mock.patch.object(B,'CARPETA',C),mock.patch.object(B,'AGENTE',ag),mock.patch.object(B.time,'sleep',duerme),mock.patch.object(B.TradeLocker,'_http',http),mock.patch.object(B.TradeLocker,'__init__',lambda s,a,b,c,w=(url,):tl(s,a,b,c,w,duerme)),mock.patch.object(B.Bot,'__init__',lambda s,t,o,a:ini(s,t,o,a,lambda:datetime.fromtimestamp(f.t,UTC),duerme)):
+            t=corre([],['yo@x.com','ATLAS','2','1','1','1']); R.append(('se instala','Hecho.' in t and ag.exists() and os.access(C/'Bot Atlas.command',os.X_OK)))
+            R.append(('la contraseña no está en ningún archivo',all(x not in p.read_text(encoding='utf-8') for p in [ag,*(q for q in C.iterdir() if q.suffix!='.py')] for x in ('"clave"','=clave',base64.b64encode(b'clave').decode()))))
+            R.append(('la orden es válida',os.system(f"bash -n '{C/'Bot Atlas.command'}'")==0 and B.plistlib.loads(ag.read_bytes())['RunAtLoad'] is True))
+            malos[0]=3; t=corre(['--auto']); R.append(('arranca solo, aunque tarde la wifi','Operando de verdad' in t and 'Parado.' in t))
+            a=C/'cuenta_777.json'; llave=B.cerrojo(a); t=corre(['--auto']); R.append(('no arranca dos veces','ya está en marcha' in t)); t=corre([],['yo@x.com','ATLAS','2']); R.append(('ni a mano','ya está en marcha' in t)); llave.close()
+            b={k:v for k,v in json.loads((d/'llaves.json').read_text()).items()}; (d/'llaves.json').write_text(json.dumps({k:base64.b64encode(b'vieja').decode() for k in b})); t=corre(['--auto']); R.append(('avisa si la contraseña ya no vale','no acepta la contraseña' in t))
+            t=corre([],['yo@x.com','ATLAS','2','1','2']); R.append(('se quita entero','En marcha' in t and not ag.exists() and not (C/'auto.json').exists() and json.loads((d/'llaves.json').read_text())=={})); t=corre(['--auto']); R.append(('sin contraseña guardada, lo dice','No encuentro la contraseña' in t))
+    s.shutdown(); return R
+
 if __name__=='__main__':
     V={101:baja('NQ=F'),102:baja('GC=F')}; V[103]=V[101]; mal=0; t0=time.time()
     texto,guardado,f,vistos=por_red(V); ok='En marcha' in texto and 'clave' not in guardado and 'clave' not in texto.replace('contraseña','') and len(f.ordenes)<=2; print('Arranque completo por red:','BIEN' if ok else 'MAL',f'({len(vistos)} peticiones, {len(f.ordenes)} órdenes)'); mal+=not ok
     if '-v' in sys.argv: print(texto)
+    for q,ok in arranque(V): print('Arranque automático,',q+':','BIEN' if ok else 'MAL'); mal+=not ok
     f,e,reg=recorre(V,date(2026,11,2),20,1,opera=False); ok=not f.ordenes and any('SOLO MIRO' in x for x in reg); print('Solo mirar no manda órdenes:','BIEN' if ok else 'MAL'); mal+=not ok
     r=random.Random(4); T=[(V,date(2025,5,5)+timedelta(days=r.randrange(0,520)),45,fa,av,k) for k,(fa,av) in enumerate([(1,0),(2,0),(1,.02),(2,.02)]*(6 if '-l' not in sys.argv else 30))]
     with ProcessPoolExecutor(4) as ex:
