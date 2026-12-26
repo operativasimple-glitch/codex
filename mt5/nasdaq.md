@@ -4,6 +4,8 @@
 
 ![El indicador en MetaTrader 5 con precios reales del Nasdaq, el 11 de diciembre de 2026 a las 6:00](nasdaq.png)
 
+**Cómo encaja en tu día, junto con el oro:** [Tu estrategia](mi-estrategia.md).
+
 **Lo primero, claro:**
 
 - **Power of Three solo pierde en el Nasdaq.** Judas solo queda casi en cero. Juntas sí han ganado desde enero de 2025.
@@ -31,7 +33,7 @@ Horas centrales de EE. UU. Gráfico de 1 hora.
    - Barrió **por arriba** y volvió abajo: **vende**.
    - Si barrió los dos lados antes de volver, **nada**.
 6. **Stop** en el extremo de la barrida. Suele estar a unos 145 puntos.
-7. **Sin objetivo.** Cierra a las 15:00 si no ha saltado el stop.
+7. **Sin objetivo.** Cierra a las 15:00 si no ha saltado el stop. Si a esa hora no puedes, a las 14:00 sale casi igual: pon `InpCierre` en 14 y te avisará entonces.
 8. **Riesgo:** 1% por operación.
 
 Hay señal **una vez cada 6 días** de mercado, más o menos: 3 o 4 al mes.
@@ -89,6 +91,7 @@ La última fila importa: ponerse del lado de la línea sin que haya habido enga�
 | Objetivo a 1 vez el riesgo | +0,15R |
 | Objetivo a 2 veces | +0,42R |
 | Objetivo a 3 veces | +0,45R |
+| Cerrar a las 14:00 | +0,57R |
 | Cerrar a las 11:00 | +0,46R |
 | Subir el stop a la entrada al ganar 1R | +0,59R |
 | Costes el triple | +0,55R |

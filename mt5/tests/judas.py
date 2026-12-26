@@ -19,7 +19,7 @@ def azar(sem, n, vol=.0025, huecos=0., raro=False):
             v.append((t, *(round(x, 2) for x in (q[0], max(q), min(q), p))))
         t += 3600
     return v
-def referencia(v, off, sp, aleja=.1):
+def referencia(v, off, sp, F=22, aleja=.1):
     """Operaciones, avisos y estado con todas las velas de v; la última aún está abierta."""
     dia = {}; [dia.setdefault((x[0] + (6 - off) * 3600) // 86400, {}).__setitem__((x[0] + (6 - off) * 3600) % 86400 // 3600, x) for x in v]; ult = v[-1][0]; hoy = max(dia); tr = []; prev = None; ops = []; estado = {}; cajas = {}
     for d in sorted(dia):
@@ -33,11 +33,11 @@ def referencia(v, off, sp, aleja=.1):
                 if up and dn: dos = True; break
                 if up and c < o: s, stop = -1, xh
                 elif dn and c > o: s, stop = 1, xl
-            lado = s and s * (B[cerradas[-1]][4] - o) > 0; E = [k for k in range(13, 22) if k in B]; est = dict(que='dos' if dos else 'nada' if not s and not barre else 'sin vuelta' if not s else 'roto' if roto else 'otro lado' if not lado else 'posible', s=s, hi=hi, lo=lo, o=o)
+            lado = s and s * (B[cerradas[-1]][4] - o) > 0; E = [k for k in range(13, F) if k in B]; est = dict(que='dos' if dos else 'nada' if not s and not barre else 'sin vuelta' if not s else 'roto' if roto else 'otro lado' if not lado else 'posible', s=s, hi=hi, lo=lo, o=o)
             if E and s and not dos and not roto and lado and cerradas[-1] == 12:
                 e = B[E[0]][1] + (sp if s > 0 else 0); r = s * (e - stop)
                 if r > .03 * a:
-                    fin = t2 = None; C = [k for k in (22, 23) if k in B]
+                    fin = t2 = None; C = [k for k in range(F, 24) if k in B]
                     for k in E:
                         t, p, h, l, c = B[k]; gira = 0 if s > 0 else sp
                         if (l <= stop) if s > 0 else (h + sp >= stop): fin = p + gira if k != E[0] and s * (p + gira - stop) <= 0 else stop; t2 = t + 3600; break
@@ -50,12 +50,12 @@ def referencia(v, off, sp, aleja=.1):
     return ops, estado, cajas, (max(B) if B else 0), hoy
 def ano(v, y): ini = datetime(y - 2, 1, 1, tzinfo=timezone.utc).timestamp(); return [x for x in v if x[0] >= ini and D(x[0]).year <= y]
 MOTIVO = {'dos': 'los dos lados', 'nada': 'No ha barrido', 'sin vuelta': 'no ha vuelto', 'roto': 'tocó el stop', 'otro lado': 'otra vez de lado'}
-def prueba(nombre, prog, v, off, sp=30):
-    v = [(t + (off - 7) * 3600, *x) for t, *x in v]
+def prueba(nombre, prog, v, off, sp=30, cierre=15):
+    F = cierre + 7 if 9 <= cierre <= 15 else 22; v = [(t + (off - 7) * 3600, *x) for t, *x in v]   # F: la misma hora, contada desde las 17:00 centrales
     with tempfile.NamedTemporaryFile('w', suffix='.csv', delete=False) as f: f.writelines(','.join(map(str, x)) + '\n' for x in v)
-    r = subprocess.run([prog, f.name, str(off - 7), str(sp)], capture_output=True, text=True); os.unlink(f.name); L = r.stdout.splitlines(); mal = []
+    r = subprocess.run([prog, f.name, str(off - 7), str(sp), str(cierre)], capture_output=True, text=True); os.unlink(f.name); L = r.stdout.splitlines(); mal = []
     if r.returncode or not L: print(f'FALLA  {nombre}: el programa se cae {r.stderr[-200:]}'); return False
-    w = ano(v, D(v[-1][0]).year); ops, est, cajas, hora, hoy = referencia(w, off, sp / 100); A = sorted(tuple(map(float, x.split()[1:])) for x in L if x.startswith('OP ')); R = sorted((n['t1'], n['e'], n['t2'], n['sale'], n['stop']) for n in ops)
+    w = ano(v, D(v[-1][0]).year); ops, est, cajas, hora, hoy = referencia(w, off, sp / 100, F); A = sorted(tuple(map(float, x.split()[1:])) for x in L if x.startswith('OP ')); R = sorted((n['t1'], n['e'], n['t2'], n['sale'], n['stop']) for n in ops)
     if len(A) != len(R) or len(R) < 10 or any(abs(p - q) > .011 for x, z in zip(A, R) for p, q in zip(x, z)): mal.append(f'operaciones distintas: {len(A)} y {len(R)} {[(x, z) for x, z in zip(A, R) if max(abs(p - q) for p, q in zip(x, z)) > .011][:2]}')
     fin = L[-1].split()
     if fin[1] != '0': mal.append(f'{fin[1]} operaciones cerradas cambiaron')
@@ -66,12 +66,13 @@ def prueba(nombre, prog, v, off, sp=30):
     # avisos: entrar en la primera vela de la decisión; cerrar en la de salida, si no saltó el stop
     ini = float(L[-2].split()[1]); esp = []; T = {x[0] for x in v}
     for y in sorted({D(x[0]).year for x in v if x[0] > ini}):
-        for n in referencia(ano(v, y), off, sp / 100)[0]:
-            if D(n['t1']).year == y: esp += ([(n['t1'], 'compra ahora' if n['s'] > 0 else 'vende ahora', n['stop'])] if n['t1'] > ini else []) + ([(n['t2'], 'cierra la operación', None)] if n['cerrada'] and n['t2'] > ini and n['t2'] in T and (n['t2'] + (6 - off) * 3600) % 86400 // 3600 >= 22 and abs(n['sale'] - n['stop']) > .011 else [])
+        for n in referencia(ano(v, y), off, sp / 100, F)[0]:
+            if D(n['t1']).year == y: esp += ([(n['t1'], 'compra ahora' if n['s'] > 0 else 'vende ahora', n['stop'])] if n['t1'] > ini else []) + ([(n['t2'], 'cierra la operación', None)] if n['cerrada'] and n['t2'] > ini and n['t2'] in T and (n['t2'] + (6 - off) * 3600) % 86400 // 3600 >= F and abs(n['sale'] - n['stop']) > .011 else [])
     dado = [(int(x.split()[1]), x) for x in L if x.startswith('AVISO ')]
     if len(dado) != len(esp) or any(t != u or q not in x or z and f'stop {z:.2f}' not in x for (t, x), (u, q, z) in zip(dado, sorted(esp, key=lambda k: k[0]))): mal.append(f'avisos distintos: {len(dado)} y {len(esp)} {[(x, z) for x, z in zip(dado, esp) if x[0] != z[0]][:2]}')
     P = {x[:2]: x[3:] for x in L if x[0] == 'P' and x[1].isdigit()}; Z = [n for n in ops if n['cerrada']]; q = est['que']; op = est.get('op')
     titulo = {'entra': 'COMPRA AHORA, A MERCADO' if est.get('s') == 1 else 'VENDE AHORA, A MERCADO', 'abierta': 'COMPRA ABIERTA' if est.get('s') == 1 else 'VENTA ABIERTA', 'stop': 'HOY YA HA SALTADO EL STOP', 'cierra': 'CIERRA SI SIGUE ABIERTA'}.get(q, 'HOY NO SE OPERA' if q != 'antes' and hora >= 13 else 'ESPERA: SE DECIDE A LAS 6:00')
+    if f'cierra a las {F - 7}:00' not in P['P6']: mal.append(f'hora de cierre: {P["P6"]}')
     if P['P0'] != titulo: mal.append(f'título: {P["P0"]}, debía ser {titulo}')
     if q == 'antes': ok = 'Aún no' in P['P1']
     else: ok = f"{est['lo']:.2f} a {est['hi']:.2f}" in P['P1'] and f"{est['o']:.2f}" in P['P2'] and (f"{op['e']:.2f}" in P['P3'] and f"{op['stop']:.2f}" in P['P4'] and (('lotes' in P['P5']) if q == 'entra' else f"{op['r']:+.1f}R" in P['P5']) if op else ('posible ' + ('compra' if est['s'] > 0 else 'venta') if q == 'posible' and hora < 13 else MOTIVO.get(q, '')) in P['P3'])
@@ -85,7 +86,7 @@ def hasta(v, que, lado=None, noche=False):
         _, e, _, h, _ = referencia(ano(v[:n], D(v[n - 1][0]).year)[-900:], 7, .3)
         if e['que'] == que and (lado is None or e['s'] == lado) and (que == 'antes' or 'op' in e or (h < 13) == noche): return v[:n]
 if __name__ == '__main__':
-    prog = os.path.abspath(sys.argv[1]); u = azar(1, 9000); C = [('Judas azar 1, servidor a +7', u, 7), ('Judas azar 2, servidor a +5', azar(2, 7000), 5), ('Judas azar 3, servidor en hora de Nueva York', azar(3, 7000), 0), ('Judas azar 4, faltan velas', azar(4, 7000, huecos=.04), 7), ('Judas azar 5, muy movido y sin comisión', azar(5, 7000, vol=.006), 7, 0), ('Judas azar 6, saltos, medias sesiones y noches sin una vela', azar(6, 9000, raro=True), 7)]
+    prog = os.path.abspath(sys.argv[1]); u = azar(1, 9000); C = [('Judas azar 1, servidor a +7', u, 7), ('Judas azar 2, servidor a +5', azar(2, 7000), 5), ('Judas azar 3, servidor en hora de Nueva York', azar(3, 7000), 0), ('Judas azar 4, faltan velas', azar(4, 7000, huecos=.04), 7), ('Judas azar 5, muy movido y sin comisión', azar(5, 7000, vol=.006), 7, 0), ('Judas azar 6, saltos, medias sesiones y noches sin una vela', azar(6, 9000, raro=True), 7), ('Judas azar 7, cierre a las 14:00', azar(7, 8000, raro=True), 7, 30, 14), ('Judas azar 8, cierre a las 9:00 y servidor a +5', azar(8, 7000), 5, 30, 9), ('Judas azar 9, hora de cierre imposible', azar(9, 6000), 7, 30, 16), ('Judas azar 10, hora de cierre demasiado temprana', azar(10, 5000), 7, 30, 8)]
     E = [('entra', 1), ('entra', -1), ('abierta', 1), ('abierta', -1), ('stop', None), ('cierra', None), ('dos', None), ('nada', None), ('sin vuelta', None), ('roto', None), ('otro lado', None), ('antes', None)]; N = [('posible', 1), ('posible', -1), ('nada', None), ('sin vuelta', None)]
     with ThreadPoolExecutor(os.cpu_count()) as ex:
         C += [(f'Judas, panel en «{q}»' + (' de noche' if n else '') + ('' if s is None else ', compra' if s > 0 else ', venta'), hasta(u, q, s, n), 7) for q, s, n in [(q, s, False) for q, s in E] + [(q, s, True) for q, s in N]]

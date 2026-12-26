@@ -9,6 +9,8 @@
 | `Judas_Indicador.mq5` | Para operar a mano el Nasdaq dentro del día: Judas Swing y Power of Three juntos, con una sola decisión a las 6:00 centrales. Prueba débil, solo demo. [Guía](nasdaq.md). |
 | `ICT_Indicador.mq5` | Para operar a mano swing con lectura ICT en oro y Bitcoin: sesgo, ruptura y FVG en velas de 4 horas. [Guía](ict.md). |
 
+**Hay dos cosas separadas.** El bot opera solo, en su cuenta. Lo que operas tú a mano, con tu horario, está en [Tu estrategia](mi-estrategia.md).
+
 **Para ir de una cuenta a varias:** [plan para crecer](crecer.md), con lo que cuesta, lo que deja y lo que tarda.
 
 **Léelo antes de pagar nada:** con la mejor combinación que he encontrado, la probabilidad de cobrar en 60 días está **entre el 35% y el 52%** con una cuenta, más o menos 1 de cada 2. No es seguro: entre 4 y 6 de cada 10 cuentas se pierden sin cobrar. Con varias cuentas sube, pero pagando más ([tabla](#cómo-subir-la-probabilidad-pagando-más-cuentas)). Pruébalo primero en demo.
@@ -73,12 +75,12 @@ Ningún sistema usa martingala ni grid. El rebote se elige con `InpEstrategia`.
 - **Para cobrar** hace falta ser [residente legal](https://ftmo.oanda.com/faq/who-can-join-ftmo-us/), tener número fiscal (como el SSN) y una cuenta en un banco normal: no aceptan Chime ni Wise. El [primer cobro](https://ftmo.oanda.com/faq/how-do-i-withdraw-my-reward/) se pide desde el día 14, y te quedas el 90%.
 - **En el bot:** «FTMO 1-Step» y, al aprobar, «FTMO 1-Step - Fondeada». Los símbolos llevan `.sim` al final; el bot los reconoce. La hora del servidor es la misma que en FTMO.
 
-| FTMO 1-Step de 10.000 (89 $) | Cobra en 60 días | En 90 días | En 12 meses | Sin ninguna ventaja (60 días / 12 meses) | Primer cobro |
+| FTMO 1-Step de 10.000 (89 $) | Cobra en 60 días | En 90 días | En 6 meses | En 12 meses | Sin ninguna ventaja (60 días / 12 meses) |
 |---|---|---|---|---|---|
-| `InpRiesgo` en 0 (1% por operación) | 4% a 7% | 10% a 20% | 47% a 84% | 2% / 25% | unos 170 $ |
-| `InpRiesgo` en 2 en el examen y 1,5 después | 14% a 25% | 25% a 45% | 38% a 67% | 9% / 23% | unos 220 $ |
+| **`InpRiesgo` en 0** (1% por operación) | 1% a 2% | 3% a 8% | 16% a 36% | **30% a 58%** | 0% / 10% |
+| `InpRiesgo` en 2 en el examen y 1,5 después | 2% a 6% | 7% a 17% | 19% a 39% | 21% a 43% | 1% / 7% |
 
-El número bajo supone que la rotura no tiene ventaja; el alto, que rinde como en 2025-2026. Es una aproximación: no incluye el cierre antes de noticias ni la regla del mejor día.
+**Corregido el 26/12/2026.** Antes ponía aquí de 14% a 25% en 60 días, y estaba mal: no contaba la regla del mejor día, que obliga a que ningún día pase de la mitad de la ganancia. Con ella, arriesgar más ya no compensa: **deja `InpRiesgo` en 0**. El número bajo supone la mitad de la ventaja medida; el alto, toda. No incluye el cierre antes de noticias. Sale de [`pruebas/cuentas.py`](pruebas/cuentas.py).
 
 **Orden que seguiría con 18 $:** la prueba gratis de FTMO con el bot, y a la vez el reto de 10 $ de Topstep a mano (justo debajo). Si cobras esos 100 $, pagan la FTMO de 89 $.
 
@@ -91,7 +93,7 @@ Leído el 26/12/2026. En todas hace falta un ordenador encendido: el móvil no e
 | **Topstep Starter** con su [API](https://help.topstep.com/en/articles/11187768-topstepx-api-access) | TopstepX | 10 $ + 14,50 $ al mes | 42% a 51%, igual que a mano | Hacer el bot. Confirmar que la API vale para los retos |
 | **[Atlas Access](https://www.atlasfunded.com/access), 5.000** | TradeLocker | 5 $ + 52 $ solo si apruebas | 37% a 48% | Nada: [bot hecho para Mac](../atlas/README.md). Hay quejas de cobros rechazados |
 | [E8 Pro de 6%](https://help.e8markets.com/en/articles/10751503-how-do-you-log-in-to-your-tradelocker-account), 5.000 | TradeLocker | 28 $ (18 $ con la oferta del 25/12) | 12% a 24% | Hacer el bot |
-| **FTMO con OANDA** | MT5 | prueba gratis; 89 $ la de verdad | 14% a 25% | Nada: el bot sirve tal cual |
+| **FTMO con OANDA** | MT5 | prueba gratis; 89 $ la de verdad | 1% a 6% (30% a 58% en 12 meses) | Nada: el bot sirve tal cual |
 
 - **Topstep** permite bots propios, pero tienen que correr en tu ordenador: prohíbe VPS, VPN y servidores. Es un programa nuevo en Python con la [regla guardada](../topstep/ESTRATEGIA.md), no este EA.
 - **Atlas** permite [EAs en todas las fases](https://www.atlasfunded.com/trading-rules). A residentes de EE. UU. no les da MT5. Prueba: +3% sin perder un 10% desde el máximo ni un 5% en un día. Después: 6% y 3%, tres días de +0,5%, ningún día con más del 20% de la ganancia, mínimo 100 $ y primer cobro a los 28 días. La probabilidad baja es sin ninguna ventaja; la alta, con las señales de este bot sobre velas reales.

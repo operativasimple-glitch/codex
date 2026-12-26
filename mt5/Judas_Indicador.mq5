@@ -6,7 +6,7 @@
 //| No repinta: decide solo con velas de 1 hora cerradas.            |
 //+------------------------------------------------------------------+
 #property copyright "Tres Niveles"
-#property version   "1.00"
+#property version   "1.10"
 #property description "Asia, barrida y vuelta a la apertura de medianoche de Nueva York. No opera."
 #property indicator_chart_window
 #property indicator_buffers 0
@@ -17,6 +17,7 @@ input double InpAleja    = 0.1;    // Cuánto debe alejarse de la medianoche, en
 input int    InpAnios    = 2;      // Años pasados que se repasan
 input int    InpDibuja   = 30;     // Días en los que se dibujan Asia y la medianoche
 input int    InpDesfase  = 99;     // Horas del gráfico por delante de Nueva York (99 = automático)
+input int    InpCierre   = 15;     // Hora a la que cierras, en tu reloj (de 9 a 15)
 input int    InpTuHora   = -1;     // Tu hora respecto a Nueva York (hora central de EE. UU.: -1)
 input bool   InpAviso    = true;   // Avisar en pantalla cuando haya que hacer algo
 input bool   InpPush     = false;  // Avisar también en el móvil
@@ -32,11 +33,11 @@ input color  InpColorMedia = clrGoldenrod;   // Color de la apertura de medianoc
 #define ASIA 2                     // 20:00 de Nueva York: empieza el rango de Asia
 #define MEDIANOCHE 6               // 0:00 de Nueva York
 #define DECIDE 13                  // 7:00 de Nueva York, 6:00 centrales
-#define CIERRA 22                  // 16:00 de Nueva York, 15:00 centrales
 #define DIASATR 14
 #define LINEAS 8                   // líneas del panel (MetaTrader corta cada una a 63 letras)
 
 int      gDesfase=7;
+int      gCierra=22;               // 16:00 de Nueva York, 15:00 centrales
 long     gCuarto=0;                // último cuarto de hora analizado
 datetime gAviso=0;                 // última vela avisada
 
@@ -162,6 +163,9 @@ bool Analizar()
    color letra=(InpColorTexto==clrNONE ? (color)ChartGetInteger(0,CHART_COLOR_FOREGROUND) : InpColorTexto);
    Fondo();
    gDesfase=BuscarDesfase();
+   gCierra=(InpCierre-InpTuHora+30)%24;
+   if(gCierra<DECIDE+3 || gCierra>22)
+      gCierra=22;                    // más tarde el mercado ya está cerrando
    MqlDateTime f;
    TimeToStruct(TimeCurrent(),f);
    int anio=f.year-InpAnios;
@@ -222,7 +226,7 @@ bool Analizar()
            {
             string id=PRE+"D"+IntegerToString(d);
             Caja(id+"F",t0-(MEDIANOCHE-ASIA)*VELA,hi,t0,lo,InpColorAsia,"Rango de Asia: "+Precio(lo)+" a "+Precio(hi));
-            Linea(id+"M",t0,medio,t0+(CIERRA-MEDIANOCHE)*VELA,medio,InpColorMedia,2,"Apertura de medianoche de Nueva York: "+Precio(medio));
+            Linea(id+"M",t0,medio,t0+(gCierra-MEDIANOCHE)*VELA,medio,InpColorMedia,2,"Apertura de medianoche de Nueva York: "+Precio(medio));
            }
          //--- la noche: barrida de un lado y primera vela que cierra de vuelta
          int s=0,ultima=-1;          // s: 1 compra, -1 vende
@@ -257,7 +261,7 @@ bool Analizar()
            }
          //--- la decisión, con la vela que cierra a las 7:00 de Nueva York
          int e=-1;
-         for(int k=DECIDE; k<CIERRA && e<0; k++)
+         for(int k=DECIDE; k<gCierra && e<0; k++)
             e=v[k];
          bool lado=(s!=0 && s*(r[v[ultima]].close-medio)>0.0),abierta=false,vale=false;
          if(e>=0 && !dos && !roto && lado && ultima==DECIDE-1)
@@ -268,7 +272,7 @@ bool Analizar()
               {
                int z=e;
                bool toca=false;
-               for(int k=Hora(r[e].time); k<CIERRA && !toca; k++)
+               for(int k=Hora(r[e].time); k<gCierra && !toca; k++)
                  {
                   if(v[k]<0)
                      continue;
@@ -278,7 +282,7 @@ bool Analizar()
                   sale=(!toca ? (s>0 ? r[z].close : r[z].close+c) : z>e && s*(o-stop)<=0.0 ? o : stop);
                  }
                int c=-1;
-               for(int k=CIERRA; k<24 && c<0; k++)
+               for(int k=gCierra; k<24 && c<0; k++)
                   c=v[k];
                if(!toca && c>=0)
                   sale=r[c].open+(s>0 ? 0.0 : r[c].spread*_Point);
@@ -303,14 +307,14 @@ bool Analizar()
                      titulo=(s>0 ? "COMPRA AHORA, A MERCADO" : "VENDE AHORA, A MERCADO");
                      x[5]=(l>0.0 ? StringFormat("Para arriesgar el %.1f %%: %.2f lotes",InpRiesgo,l)
                            : AccountInfoDouble(ACCOUNT_BALANCE)<=0.0 ? "Entra en tu cuenta para que calcule los lotes" : "Con ese riesgo, tu saldo no llega al tamaño mínimo");
-                     aviso=StringFormat("%s ahora, a mercado: stop %s, %.2f lotes. Cierra a las %s",(s>0 ? "compra" : "vende"),Precio(stop),l,Reloj(CIERRA));
+                     aviso=StringFormat("%s ahora, a mercado: stop %s, %.2f lotes. Cierra a las %s",(s>0 ? "compra" : "vende"),Precio(stop),l,Reloj(gCierra));
                     }
                   else
                     {
                      titulo=(abierta ? (s>0 ? "COMPRA ABIERTA" : "VENTA ABIERTA") : toca ? "HOY YA HA SALTADO EL STOP" : "CIERRA SI SIGUE ABIERTA");
                      x[5]=StringFormat("%s %+.1fR",(abierta ? "Va" : "Resultado:"),g);
                      if(!toca && c==n-1)
-                        aviso="son las "+Reloj(CIERRA)+": cierra la operación";
+                        aviso="son las "+Reloj(gCierra)+": cierra la operación";
                     }
                   if(abierta)
                      tono=(s>0 ? InpColorSi : InpColorNo);
@@ -347,7 +351,7 @@ bool Analizar()
      }
    if(x[1]=="")
       x[1]="Aún no ha llegado la medianoche de Nueva York";
-   x[6]="Entra a las "+Reloj(DECIDE)+" y cierra a las "+Reloj(CIERRA)+", en tu reloj";
+   x[6]="Entra a las "+Reloj(DECIDE)+" y cierra a las "+Reloj(gCierra)+", en tu reloj";
    x[7]=(cerradas>0 ? StringFormat("Desde %d: %d cerradas, gana %.0f %%, suma %+.1fR",anio,cerradas,100.0*ganadas/cerradas,suma)
                     : "Aún no hay operaciones pasadas para medir");
    Texto(0,titulo,tono);

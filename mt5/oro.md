@@ -4,6 +4,8 @@
 
 ![El indicador en MetaTrader 5 con precios reales del oro, el 21 de agosto de 2026](oro.png)
 
+**Cómo encaja en tu día, junto con el Nasdaq:** [Tu estrategia](mi-estrategia.md).
+
 **Lo primero, claro:**
 
 - **Ahora mismo no toca comprar.** El 24 de diciembre de 2026 el oro cerró cerca de 3.647, por debajo de su media de 200 velas (3.752). La última señal fue el 3 de septiembre. Hasta que vuelva a subir, se practica con el pasado.
@@ -51,15 +53,16 @@ Me quedo con esta por tres razones:
 
 - Gana en los dos años, y también si cambias los números un poco (tabla de abajo).
 - En oro a 4 horas ganó casi cualquier regla: la media de las 208 que probé fue +0,24R en 2025 y +0,16R en 2026. Lo que paga es la tendencia del oro.
-- La misma idea en velas de un día gana desde 2001: +0,21R en 234 operaciones, aunque con años malos seguidos entre 2014 y 2018.
+- La misma idea en velas de un día gana desde 2001: +0,21R en 234 operaciones, aunque con años malos seguidos entre 2014 y 2018. Ojo: ahí, comprar al azar mientras el oro está sobre su media da +0,13R. **La mayor parte la pone la tendencia del oro, no la ruptura.**
 
-**Cuenta con la mitad**, unos +0,25R, y no con +0,49R.
+**Cuenta con menos de la mitad**, unos +0,2R, y no con +0,49R.
 
 ## Perfeccionarla es no estropearla
 
 | Media por operación | |
 |---|---|
 | **La regla tal cual** | **+0,49R** |
+| Mirar solo a las 8:00 y a las 20:00 | +0,47R |
 | Entrar 1 hora tarde | +0,41R |
 | Entrar 2 horas tarde | +0,29R |
 | Recoger a 1 vez el riesgo | +0,22R |

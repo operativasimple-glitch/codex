@@ -49,6 +49,18 @@ def ruptura(d, horas=(8, 12, 20), n=20, media=200, stop=1.5, obj=2., coste=.0002
         dias = (I[k] - I[j]) / pd.Timedelta(days=1); R.append((I[j], (s * ((c1[k] if x is None else x) - e) - coste * e - swap * e * dias * (s > 0)) / r, dias, r / e)); libre = I[k] + pd.Timedelta(hours=1)
     return pd.DataFrame(R, columns=['t', 'r', 'dias', 'stop'])
 
+def diaria(d, azar=None):
+    """La misma regla en velas de un día desde 2000. azar: compra uno de cada cinco días, al azar, con la misma media, stop y objetivo"""
+    o, h, l, c = (d[k].values for k in 'ohlc'); pc = d.c.shift(1); a = (np.maximum(d.h, pc) - np.minimum(d.l, pc)).rolling(20).mean().values; hh = d.h.rolling(20).max().shift(1).values; ma = d.c.rolling(200).mean().values; g = np.random.default_rng(azar); R = []; i = 201
+    while i < len(d) - 1:
+        if not (c[i] > ma[i] and (c[i] > hh[i] if azar is None else g.random() < .2)): i += 1; continue
+        e = o[i + 1]; r = 1.5 * a[i]; x = None
+        for k in range(i + 1, len(d)):
+            x = o[k] if k > i + 1 and o[k] <= e - r else e - r if l[k] <= e - r else e + 2 * r if h[k] >= e + 2 * r else None
+            if x is not None: break
+        R.append((d.index[i + 1], ((c[k] if x is None else x) - e - .0002 * e - .00018 * e * (d.index[k] - d.index[i + 1]).days) / r)); i = k
+    return pd.DataFrame(R, columns=['t', 'r'])
+
 def dias(m):
     """Matriz día x hora; el día empieza a las 18:00 de Nueva York"""
     d = lee(m); d = d[d.index >= '2024-10-01']; dia = (d.index + pd.Timedelta(hours=6)).normalize(); k = (d.index.hour - 18) % 24; u, ix = np.unique(dia.values, return_inverse=True); A = {}
@@ -102,7 +114,7 @@ def ficha(n, x):
     e = x.r.cumsum().values; m = p = 0; mes = x.r.groupby(x.t.dt.to_period('M')).agg(['sum', 'size']).reindex(pd.period_range(INICIO + pd.Timedelta(days=30), x.t.max() if AHORA < x.t.max().timestamp() else pd.Timestamp(AHORA, unit='s'), freq='M'), fill_value=0)
     for v in x.r: m = m + 1 if v <= 0 else 0; p = max(p, m)
     return f'{n}: {res(x)}; suma {e[-1]:+.0f}R, peor caída {(np.maximum.accumulate(np.maximum(e, 0)) - e).max():.0f}R, racha {p}, dura {x.dias.median():.1f} días (media {x.dias.mean():.1f}), stop {100 * x.stop.median():.1f}%, sin las 3 mejores {x.r.sort_values()[:-3].mean():+.2f}R\n     por mes: ' + ' '.join(f'{k.strftime("%m/%y")}:{v:+.0f}({q})' for k, v, q in zip(mes.index, mes['sum'], mes['size']))
-CAMBIOS = {'La regla tal cual': {}, 'Entrar 1 hora tarde': dict(tarde=1), 'Entrar 2 horas tarde': dict(tarde=2), 'Recoger a 1 vez el riesgo': dict(obj=1.), 'Recoger a 1,5 veces': dict(obj=1.5), 'Recoger a 3 veces': dict(obj=3.), 'Stop a la entrada al ganar 1 riesgo': dict(cero=1.), 'Stop más corto, 1 ATR': dict(stop=1.), 'Stop más largo, 2 ATR': dict(stop=2.), 'Media de 100 velas': dict(media=100), 'Media de 300 velas': dict(media=300), 'Casi sin media (20 velas)': dict(media=20), 'Máximo de 10 velas': dict(n=10), 'Máximo de 40 velas': dict(n=40), 'Mirar en cada vela, 6 al día': dict(horas=range(24)), 'Mirar solo a las 8:00 y 20:00': dict(horas=(8, 20)), 'Costes dobles': dict(coste=.0004, swap=.00036), 'Ventas, la regla al revés': dict(lado=-1)}
+CAMBIOS = {'La regla tal cual': {}, 'Mirar solo a las 8:00 y a las 20:00': dict(horas=(8, 20)), 'Entrar 1 hora tarde': dict(tarde=1), 'Entrar 2 horas tarde': dict(tarde=2), 'Recoger a 1 vez el riesgo': dict(obj=1.), 'Recoger a 1,5 veces': dict(obj=1.5), 'Recoger a 3 veces': dict(obj=3.), 'Stop a la entrada al ganar 1 riesgo': dict(cero=1.), 'Stop más corto, 1 ATR': dict(stop=1.), 'Stop más largo, 2 ATR': dict(stop=2.), 'Media de 100 velas': dict(media=100), 'Media de 300 velas': dict(media=300), 'Casi sin media (20 velas)': dict(media=20), 'Máximo de 10 velas': dict(n=10), 'Máximo de 40 velas': dict(n=40), 'Mirar en cada vela, 6 al día': dict(horas=range(24)), 'Mirar solo a las 8:00 y 20:00': dict(horas=(8, 20)), 'Costes dobles': dict(coste=.0004, swap=.00036), 'Ventas, la regla al revés': dict(lado=-1)}
 def fila(a): n, k, d = a; return f'{n:38s} {res(ruptura(d, **k))}'
 def azar(a): return ruptura(a[1], azar=a[0]).r.mean()
 def otro(m): return f'{m:9s} {res(ruptura(lee(m), coste=COSTE[m], swap=.0007 if m == "BTC-USD" else .00022))}'
@@ -111,6 +123,7 @@ if __name__ == '__main__':
     with ThreadPoolExecutor(6) as ex: list(ex.map(baja, MS + ['GLD']))
     G = contado(); print('RUPTURA DEL ORO en 4 h, solo compras, con costes y swap'); print(ficha('Oro al contado', ruptura(G))); print(ficha('Futuro del oro', ruptura(lee('GC=F'))))
     with ProcessPoolExecutor(4) as ex:
+        baja('GC=F', '1d', 9620); L = lee('GC=F', '1d'); L = L[(L > 0).all(axis=1)]; tr = lambda x: ' '.join(f'{p}-{q - 1}: {x.r[(x.t >= str(p)) & (x.t < str(q))].mean():+.2f}' for p, q in ((2000, 2007), (2007, 2013), (2013, 2019), (2019, 2025), (2025, 2027))); u = diaria(L); z = pd.concat([diaria(L, s) for s in range(30)]); print(f'\nEn velas de un día desde {L.index[0].date()}: {u.r.mean():+.2f}R en {len(u)} ({tr(u)})\n   comprando al azar con la misma media, stop y objetivo: {z.r.mean():+.2f}R ({tr(z)})')
         fd = ex.map(mercado, MS); fa = ex.map(azar, [(s, G) for s in range(24)]); fc = ex.map(fila, [(n, k, G) for n, k in CAMBIOS.items()]); fo = ex.map(otro, ['SI=F', 'NQ=F', 'ES=F', 'YM=F', 'CL=F', 'BTC-USD'])
         print('\nSi cambias algo (oro al contado)'); print(*fc, sep='\n'); q = np.array(list(fa)); print(f'Compras al azar con las mismas horas, media, stop y objetivo: {q.mean():+.2f}R (la mejor de {len(q)} tandas: {q.max():+.2f}R)'); print('\nLa misma regla en otros mercados'); print(*fo, sep='\n'); D = dict(fd)
     T = lambda x: x.r.mean() / x.r.std() * len(x) ** .5 if len(x) > 14 else -9
