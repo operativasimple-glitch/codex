@@ -80,7 +80,7 @@ Las líneas verdes son noches ganadas; las rojas, perdidas; la de puntos es el s
 
 **De cada señal apunta:** fecha, hora de entrada, precio, stop, precio de salida, resultado en R y si seguiste la regla (sí o no).
 
-**Para pasar a dinero:** 20 señales seguidas cumpliendo la regla. No mires si ganaste: con 20, una de cada cuatro veces vas perdiendo aunque lo hagas perfecto. El primer paso barato es el [reto de 10 $ de Topstep](README.md#el-reto-de-10--de-topstep), que usa la misma idea en el Russell y el Dow.
+**Para pasar a dinero:** 20 señales seguidas cumpliendo la regla. No mires si ganaste: con 20, una de cada cuatro veces vas perdiendo aunque lo hagas perfecto. El primer paso barato es el [reto de 10 $ de Topstep](README.md#el-reto-de-10--de-topstep), que usa la misma idea en el Russell y el Dow. Lo que viene después está en el [plan para crecer](crecer.md).
 
 ## Comprobado
 

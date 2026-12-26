@@ -6,6 +6,8 @@
 | `TresNiveles_Bot.mq5` | Opera esas mismas señales con control de riesgo de prop firm. |
 | `Noche_Indicador.mq5` | Para operar a mano una sola estrategia: dice si esta noche se compra el Nasdaq, con qué stop y qué tamaño. [Guía](a-mano.md). |
 
+**Para ir de una cuenta a varias:** [plan para crecer](crecer.md), con lo que cuesta, lo que deja y lo que tarda.
+
 **Léelo antes de pagar nada:** con la mejor combinación que he encontrado, la probabilidad de cobrar en 60 días está **entre el 35% y el 52%** con una cuenta, más o menos 1 de cada 2. No es seguro: entre 4 y 6 de cada 10 cuentas se pierden sin cobrar. Con varias cuentas sube, pero pagando más ([tabla](#cómo-subir-la-probabilidad-pagando-más-cuentas)). Pruébalo primero en demo.
 
 ![El indicador en MetaTrader 5](indicador.png)
