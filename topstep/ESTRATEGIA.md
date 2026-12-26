@@ -4,6 +4,8 @@ Versión 1, del 25 de diciembre de 2026. Las reglas quedan fijas. Si algún día
 
 ## Reglas
 
+Todas las horas de esta lista son de Nueva York. En hora central es una menos: decides a las 15:00, entras a las 17:05 y cierras a las 8:25 (7:15 los días de datos).
+
 1. Después de las 16:00 de Nueva York, mira **IWM**: (cierre − mínimo) ÷ (máximo − mínimo).
 2. Si sale **menos de 0,30**, compra **1 M2K** a las 18:05 de Nueva York.
 3. Si no, haz la misma cuenta con **DIA**. Si sale menos de 0,30, compra **1 MYM**.

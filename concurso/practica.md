@@ -28,6 +28,8 @@ Cada mes, los 50 primeros de la cuenta de práctica ganan **crédito para operar
 
 ## Plan
 
+Las horas son de Nueva York; en hora central es una menos (el mes acaba a las 16:00).
+
 1. EUR/USD, a mano, en la cuenta de práctica. Una sola operación abierta. Tamaño: 35 veces el saldo; con 10.000 $ son unos 3 lotes. La [terminal](../terminal/README.md) da el número.
 2. Objetivo: lo que falte para la meta. **Meta de diciembre: +10%. De enero en adelante: +20%.** Si el puesto 50 se acerca, la terminal sube la meta.
 3. Stop: perder el 25% del saldo. Si salta, se repite con el saldo que quede.

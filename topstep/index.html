@@ -24,31 +24,31 @@ ol{padding-left:22px;margin:0}li{margin:0 0 10px;max-width:68ch}
 #menta{background:var(--menta)}a{color:inherit}
 </style></head><body><main>
 <section id="uso"><div>
- <form id="f"><h1>¿Toca comprar esta noche?</h1><p>Después de las 16:00 de Nueva York, busca <strong>IWM</strong> en la app Bolsa o en Google y copia tres números del día.</p>
+ <form id="f"><h1>¿Toca comprar esta noche?</h1><p>Después de las 15:00, busca <strong>IWM</strong> en la app Bolsa o en Google y copia tres números del día.</p>
   <div class="campos"><label for="maximo">Máximo<input id="maximo" type="text" inputmode="decimal" value="268.88"></label><label for="minimo">Mínimo<input id="minimo" type="text" inputmode="decimal" value="266.73"></label><label for="cierre">Cierre<input id="cierre" type="text" inputmode="decimal" value="268.07"></label></div>
   <div id="dia" hidden><p>IWM no da señal. Haz lo mismo con <strong>DIA</strong>.</p>
   <div class="campos"><label for="maximo2">Máximo<input id="maximo2" type="text" inputmode="decimal" value="504.79"></label><label for="minimo2">Mínimo<input id="minimo2" type="text" inputmode="decimal" value="501.62"></label><label for="cierre2">Cierre<input id="cierre2" type="text" inputmode="decimal" value="504.53"></label></div></div>
   <small>Al abrir la página salen los del 24 de diciembre de 2026.</small>
   <label class="ancho" for="saldo">Saldo de tu cuenta del reto, en dólares<input id="saldo" type="text" inputmode="text" value="0"></label>
-  <label class="marca" for="dato"><input id="dato" type="checkbox"><span>Mañana a las 8:30 sale IPC, IPP o empleo</span></label></form>
+  <label class="marca" for="dato"><input id="dato" type="checkbox"><span>Mañana a las 7:30 sale IPC, IPP o empleo</span></label></form>
  <output id="r" for="maximo minimo cierre maximo2 minimo2 cierre2 saldo dato" aria-live="polite"></output>
 </div></section>
 <section id="menta"><div><h2>Cómo se hace</h2><ol>
  <li>Compra el <strong>Starter Challenge</strong> de 10 $ en topstep.com. Solo pueden hacerlo quienes nunca han pagado nada a Topstep. Hasta el 31 de diciembre de 2026, con el código de alguien que ya use Topstep la primera compra <a href="https://www.topstep.com/blog/friendsgiving-topstep-discount">baja un 50 %</a>. Antes de pagar, comprueba que el total sea 5 $.</li>
  <li>En TopstepX abre <strong>Settings → Risk Settings → Brackets</strong>, activa «Position Risk / Profit Brackets» y pon la ganancia y la pérdida que salen arriba. Cámbialas cada vez que cambie tu saldo.</li>
- <li>A las 18:05 de Nueva York compra a mercado <strong>1 contrato</strong> de lo que salga arriba: M2K (Russell) o MYM (Dow). Nunca los dos. Si la señal es del viernes, entra el domingo a esa hora.</li>
+ <li>A las 17:05 compra a mercado <strong>1 contrato</strong> de lo que salga arriba: M2K (Russell) o MYM (Dow). Nunca los dos. Si la señal es del viernes, entra el domingo a esa hora.</li>
  <li>Si por la mañana sigue abierta, ciérrala a la hora que sale arriba, gane o pierda.</li>
  <li>Al llegar a +100 $ pasas a la segunda ronda, que empieza de cero. Otros +100 $ y pides el cobro.</li>
-</ol><p>Si llegas a −100 $ en la primera ronda, usa uno de tus dos reinicios gratis. En la segunda no hay reinicios: ahí se acaba. Si te llega por correo el enlace al <strong>Launchpad Challenge</strong> (10 $), es un segundo intento con esta misma calculadora.</p><p>No entres la noche antes de un festivo de EE. UU.</p></div></section>
+</ol><p>Si llegas a −100 $ en la primera ronda, usa uno de tus dos reinicios gratis. En la segunda no hay reinicios: ahí se acaba. Si te llega por correo el enlace al <strong>Launchpad Challenge</strong> (10 $), es un segundo intento con esta misma calculadora.</p><p>No entres la noche antes de un festivo de EE. UU. Todas las horas son centrales, una menos que en Nueva York.</p></div></section>
 <section><div><h2>Probabilidad de cobrar en 60 días</h2><div id="b"></div><p><small>Número bajo: si las señales no valen nada. Número alto: si rinden como hasta ahora. Es una simulación, no una garantía. Pon solo dinero que puedas perder.</small></p>
 <p><small>Reglas leídas en la <a href="https://help.topstep.com/en/articles/18482122-starter-challenge">ayuda de Topstep</a> el 25 de diciembre de 2026.</small></p></div></section>
 </main>
 <script>
 {const $=i=>document.getElementById(i),n=i=>{const t=$(i).value.trim().replace(/[−–]/g,'-').replace(/[$\s]/g,'').replace(',','.');return t===''?NaN:Number(t)};
-const local=(h,m)=>{ // hora de Nueva York pasada a la del teléfono
+const local=(h,m)=>{ // hora de Nueva York pasada a la central (siempre una menos) y, si es otra, a la del aparato
  const d=new Date(),p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(d).map(x=>[x.type,+x.value]));
  const dif=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-Math.floor(d/6e4)*6e4,x=new Date(Date.UTC(p.year,p.month-1,p.day,h,m)-dif),q=v=>String(v).padStart(2,'0');
- const ny=q(h)+':'+q(m),mi=q(x.getHours())+':'+q(x.getMinutes());return ny+(mi===ny?'':' ('+mi+' en tu hora)')};
+ const ny=q(h-1)+':'+q(m),mi=q(x.getHours())+':'+q(x.getMinutes());return ny+(mi===ny?'':' ('+mi+' en este aparato)')};
 const pinta=(t,s,filas)=>{const o=$('r');o.replaceChildren();const b=document.createElement('b');b.textContent=t;const p=document.createElement('p');p.textContent=s;o.append(b,p);if(filas){const l=document.createElement('dl');for(const[a,c]of filas){const x=document.createElement('dt'),y=document.createElement('dd');x.textContent=a;y.textContent=c;l.append(x,y)}o.append(l)}};
 const rango=x=>{const h=n('maximo'+x),l=n('minimo'+x),c=n('cierre'+x);return h>l&&c>=l&&c<=h?(c-l)/(h-l):NaN},debil=k=>k<.3-1e-9;
 const calc=()=>{const s=n('saldo'),i=rango(''),d=rango(2);$('dia').hidden=!(i>=.3-1e-9);

@@ -14,7 +14,7 @@ int main(int c, char **a) {
     T.v.push_back(t); for (auto x : {&O, &H, &L, &C}) x->v.push_back(b[1]);
     for (int k = 0; k < 4; k++) { W.precio(t + k * 599, p[k]); W.tf[30].back().spread = 150; size_t av = W.log.size(); prev = OnCalculate(T.v.size(), prev, T, O, H, L, C, V, V, S);
       for (; av < W.log.size(); av++) printf("AVISO %ld %s\n", (long)W.now, W.log[av].c_str());
-      if (gObj["NOCHE_P0"] + "|" + gObj["NOCHE_P3"] + "|" + gObj["NOCHE_P6"] != titulo) { titulo = gObj["NOCHE_P0"] + "|" + gObj["NOCHE_P3"] + "|" + gObj["NOCHE_P6"]; printf("PANEL %ld %s\n", (long)W.now, titulo.c_str()); } }
+      std::string x = gObj["NOCHE_P0"]; for (int j : {2, 3, 4, 6}) x += "|" + gObj["NOCHE_P" + std::to_string(j)]; if (x != titulo) { titulo = x; printf("PANEL %ld %s\n", (long)W.now, titulo.c_str()); } }
     // una noche ya cerrada no puede cambiar ni desaparecer mientras siga entre las que se dibujan
     auto m = cerradas(); for (auto &x : antes) if (m.count(x.first) && m[x.first] != x.second && vistas.count(x.first)) cambios++; for (auto &x : m) if (T.v.back() > (datetime)gGeo[x.first][4] + 1800) vistas.insert(x.first); antes = m; }
   for (auto &x : antes) printf("NOCHE %s\n", x.second.c_str()); printf("CAMBIOS %d DESFASE %d LARGO %d RESUMEN %s\n", cambios, gDesfase, gLargo, gObj["NOCHE_P7"].c_str()); return 0; }

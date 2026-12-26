@@ -72,6 +72,8 @@ def prueba(nombre, prog, v, off, vivo=22):
     ini = N[0]['dia'] if not debe else debe[0]; ent = [t for t, x in av if 'toca comprar' in x]; sal = [t for t, x in av if 'cierra la compra' in x]; E1 = [n['entra'] for n in N if n['i'] >= vivo]
     if [t.date() for t in ent if t.date() >= ini] != E1 or any((t.hour, t.minute) != (18, 0) for t in ent): mal.append('avisos de entrada')
     if [t.date() - timedelta(1) for t in sal if t.date() > ini] != [e for e in E1 if e + timedelta(1) <= ny(v[-1][0] + off * 3600).date()] or any(t.hour != 9 or t.minute < 25 for t in sal): mal.append('avisos de salida')
+    ch = lambda h, m: f'{(h + off) % 24:02d}:{m:02d} en el gráfico'
+    if any(f'17:05 ({ch(18, 5)})' not in x or f'Cierra a las 08:25 ({ch(9, 25)})' not in x or ('EL DOMINGO' in x) != ('el domingo' in x) or ('EL DOMINGO' in x) != (t.weekday() in (4, 6)) for t, x in P if ': COMPRA|' in x): mal.append('horas del panel')
     if any('lotes' not in x for t, x in P if ': COMPRA|' in x or x.startswith('COMPRADO')): mal.append('falta el tamaño')
     print(('FALLA  ' if mal else 'OK     ') + f'{nombre}: {len(N)} noches, {len(compra)} días con COMPRA, {len(ent)} avisos de entrada y {len(sal)} de salida' + ''.join('\n         ' + m for m in mal)); return not mal
 if __name__ == '__main__':

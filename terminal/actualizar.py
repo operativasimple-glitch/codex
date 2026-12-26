@@ -36,6 +36,9 @@ def rsi2(v):
     u=w=0.
     for a,b in zip(v,v[1:]): d=b[4]-a[4]; u=(u+max(d,0))/2; w=(w+max(-d,0))/2
     return 100*u/(u+w) if u+w else 50.
+def normal(v,n=20):
+    """Movimiento diario normal: desviacion tipica de los ultimos n cambios de cierre a cierre, en tanto por uno"""
+    r=[b[4]/a[4]-1 for a,b in zip(v[-n-1:],v[-n:])]; m=sum(r)/n; return math.sqrt(sum((x-m)**2 for x in r)/(n-1))
 def bolsa(d): return d.weekday()<5 and d not in FESTIVOS
 def sigue(d):
     d+=timedelta(1)
@@ -90,6 +93,7 @@ def main():
         v=P[s]; c=[x[4] for x in v]; M.append(dict(s=a,n=n,c=c[-1],v=(c[-1]/c[-2]-1)*100,h=v[-1][2],l=v[-1][3],p=round(pos(v[-1]),4),m=round((c[-1]/(sum(c[-200:])/len(c[-200:]))-1)*100,1),d=v[-1][0].date().isoformat(),y=[float(f'{x:.6g}') for x in c[-60:]],**ahora(s,(v[-1][0].date().isoformat(),c[-1]))))
     J=dict(sesion=ses.isoformat(),hecho=AHORA.strftime('%Y-%m-%dT%H:%M'),proxima=sigue(ses).isoformat(),senal=k,noche=entrada(ses),va={k:round(pos(HOY[k]),4) for k in('IWM','DIA') if k in HOY and bolsa(AHORA.date())},
         bot=[dict(n='Nasdaq',s=pos(q)<.3 or rsi2(P['QQQ'])<30,p=round(pos(q),3),r=round(rsi2(P['QQQ']))),dict(n='Oro',s=pos(g)<.3 or rsi2(P['GC=F'])<30,p=round(pos(g),3),r=round(rsi2(P['GC=F'])))],
+        nasdaq=dict(p=round(pos(q),4),d=round(normal(P['QQQ']),5)),
         mercados=M,mapa=mapa(),concurso=concurso(),practica=practica(),historial=historial(P['IWM'][-140:],P['DIA'][-140:]),
         agenda=sorted([dict(f=x.isoformat(),n=n,t='dato') for x,n in DATOS.items() if x>ses]+[dict(f=x.isoformat(),n=n,t='festivo') for x,n in FESTIVOS.items() if x>ses],key=lambda e:e['f'])[:9])
     if any(isinstance(x,float) and not math.isfinite(x) for m in M for x in m.values()): raise SystemExit('Hay un precio que no es un numero')

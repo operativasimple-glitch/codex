@@ -6,6 +6,8 @@
 
 # FundedFast, enero de 2027
 
+**Las horas de esta guía son de Nueva York.** En hora central es una menos: el oro se opera a las 7:00. La [terminal](https://operativasimple-glitch.github.io/codex/) ya las da en hora central.
+
 Cuenta virtual de 100.000 $ durante un mes. Los 20 primeros cobran dinero real: 500, 250, 175, 125 y 100 $ los cinco primeros, 70 $ del 6.º al 10.º y 50 $ del 11.º al 20.º. Leído el 25 de diciembre de 2026 en las [reglas oficiales](https://app.fundedfast.com/legal/rules) y en la [página del concurso](https://fundedfast.com/trading-competition).
 
 ## Lo que hay que saber

@@ -6,10 +6,12 @@
 
 ## La regla
 
-1. **16:00 de Nueva York.** Mira dónde ha cerrado el Nasdaq dentro de su recorrido del día (de 9:30 a 16:00). Si está en el 30% más bajo, esta noche se compra. Si no, no se hace nada.
-2. **18:05 de Nueva York.** Compra. El viernes se entra el domingo a esa hora.
+**Todas las horas son centrales de EE. UU.** (la de Chicago), siempre una menos que en Nueva York. El cambio de hora no altera nada.
+
+1. **15:00.** Mira dónde ha cerrado el Nasdaq dentro de su recorrido del día (de 8:30 a 15:00). Si está en el 30% más bajo, esta noche se compra. Si no, no se hace nada.
+2. **17:05.** Compra. Si la señal es del viernes, se entra el domingo a esa hora.
 3. **Stop** a un movimiento diario normal por debajo de tu entrada (el indicador da el número). No se mueve.
-4. **9:25 de Nueva York del día siguiente.** Cierra, vaya como vaya. Sin objetivo de ganancia.
+4. **8:25 del día siguiente.** Cierra, vaya como vaya. Sin objetivo de ganancia.
 5. **Riesgo:** 1% por operación. No se entra si la sesión siguiente es festiva o corta.
 
 ## Qué esperar
@@ -32,16 +34,16 @@ Desde 1999, aproximado con datos diarios y ya con costes. R es lo que arriesgas 
 
 ## Perfeccionarla es no estropearla
 
-He medido lo que suele hacer la gente, en 507 noches del Nasdaq, S&P 500, Dow y Russell, de enero de 2025 a diciembre de 2026 (con velas de una hora, cerrando a las 9:00):
+He medido lo que suele hacer la gente, en 507 noches del Nasdaq, S&P 500, Dow y Russell, de enero de 2025 a diciembre de 2026 (con velas de una hora, cerrando a las 8:00):
 
 | | Media por operación |
 |---|---|
 | **La regla tal cual** | **+0,12R** |
 | Recoger la ganancia pronto, a +0,3R | +0,02R |
 | Recogerla a +0,5R | +0,04R |
-| Entrar tarde, a las 22:00 | +0,02R |
-| Entrar a las 3:00 | +0,05R |
-| Cerrar antes, a las 8:00 | +0,07R |
+| Entrar tarde, a las 21:00 | +0,02R |
+| Entrar a las 2:00 | +0,05R |
+| Cerrar una hora antes, a las 7:00 | +0,07R |
 | Stop corto, a un tercio | +0,06R |
 | Mover el stop a la entrada al ir ganando | +0,09R |
 
@@ -53,8 +55,10 @@ Ninguno de esos «arreglos» mejora la regla. Recoger pronto sube el acierto al 
 
 **MetaTrader 5 en el ordenador basta.** Trae gráficos, dibujo, indicadores propios y cuenta demo, todo gratis. No hace falta pagar TradingView.
 
-- **Necesitas el Nasdaq.** En MetaTrader, abre *Observación del mercado* y busca `100` (`US100`, `NAS100`, `USTEC`). Si no sale, tu bróker no lo da: abre una demo gratis de otro que sí lo tenga, en *Archivo → Abrir una cuenta*. La demo de MetaQuotes, la que viene por defecto, [parece que no lo trae](https://www.mql5.com/en/forum/428491).
-- **En el móvil** la app sirve para comprar y cerrar con la misma cuenta, pero no enseña este indicador.
+- **Necesitas una demo con el Nasdaq.** La de MetaQuotes, la que viene por defecto, [parece que no lo trae](https://www.mql5.com/en/forum/428491), y los brókers de EE. UU. con MetaTrader suelen dar solo divisas.
+- **Viviendo en EE. UU., usa la [prueba gratis de FTMO con OANDA](https://ftmo.oanda.com/ftmo-free-trial/).** Es para residentes en EE. UU. mayores de 18, va en MetaTrader 5, dura 14 días y se puede repetir sin límite, una cada vez. El Nasdaq se llama [`US100.sim`](https://ftmo.oanda.com/simulated-assets/). No paga dinero y no hace falta comprar nada.
+- **Al acabar los 14 días,** abre otra y vuelve a poner el indicador. Tu cuaderno es el que lleva la cuenta de las señales.
+- **En el móvil**, la app de MetaTrader sirve para comprar y cerrar con la misma cuenta, pero no enseña este indicador. La señal, el stop y las horas también salen en [tu terminal](https://operativasimple-glitch.github.io/codex/).
 
 ## Instalar el indicador
 
@@ -64,7 +68,7 @@ Ninguno de esos «arreglos» mejora la regla. Recoger pronto sube el acierto al 
 4. Vuelve a MetaTrader, abre el Nasdaq en **M30** y arrastra `Noche_Indicador` desde el Navegador.
 5. Si dice que baja el historial, espera un minuto.
 
-Las líneas verdes son noches ganadas; las rojas, perdidas; la de puntos es el stop. La hora de tu bróker la detecta solo.
+Las líneas verdes son noches ganadas; las rojas, perdidas; la de puntos es el stop. La hora de tu bróker la detecta solo, y enseña cada hora en la tuya (central) y en la del gráfico. Si te mudas, cambia `InpTuHora`: es tu diferencia con Nueva York.
 
 ## Plan
 

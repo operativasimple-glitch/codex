@@ -17,6 +17,7 @@ input double InpStop     = 1.0;    // Stop, en movimientos diarios normales
 input double InpRiesgo   = 1.0;    // Riesgo por operación, en % del saldo
 input int    InpNoches   = 60;     // Noches pasadas que se dibujan
 input int    InpDesfase  = 99;     // Horas del gráfico por delante de Nueva York (99 = automático)
+input int    InpTuHora   = -1;     // Tu hora respecto a Nueva York (hora central de EE. UU.: -1)
 input bool   InpAviso    = true;   // Avisar en pantalla al entrar y al salir
 input bool   InpPush     = false;  // Avisar también en el móvil
 input int    InpLetra    = 11;     // Tamaño de letra del panel
@@ -219,6 +220,13 @@ string Hora(const int minutos)
    return(StringFormat("%02d:%02d",m/60,m%60));
   }
 
+//--- La misma hora de Nueva York en tu reloj y en el gráfico
+string TuHora(const int minutos)
+  {
+   int m=((minutos+InpTuHora*60)%1440+1440)%1440;
+   return(StringFormat("%02d:%02d (%s en el gráfico)",m/60,m%60,Hora(minutos)));
+  }
+
 void Texto(const int linea,const string txt,const color c)
   {
    string id=PRE+"P"+IntegerToString(linea);
@@ -393,7 +401,7 @@ bool Analizar()
       titulo="Espera al cierre de Nueva York";
       x[1]=StringFormat("Hoy va por el %.0f %% de su rango",Posicion(s[k]));
       x[2]=StringFormat("Si cierra por debajo del %.0f %%, la próxima noche se compra",InpCorte);
-      x[3]="Vuelve a mirar a las "+Hora(CIERRA)+" del gráfico (16:00 de Nueva York)";
+      x[3]="Vuelve a mirar a las "+TuHora(CIERRA);
      }
    else if(toca && (antes || dentro) && !(u.hay && u.cerrada))
      {
@@ -402,10 +410,10 @@ bool Analizar()
       tono=InpColorSi;
       x[1]=cerro;
       x[2]=(dentro ? "Entrada a "+DoubleToString(precio,_Digits)
-                   : "Entra a las "+Hora(NOCHE+5)+" del gráfico ("+(viernes ? "domingo " : "")+"18:05 de Nueva York)");
+                   : (viernes ? (NOCHE+5+InpTuHora*60>=1440 ? "Entra el lunes a las " : "Entra el domingo a las ") : "Entra a las ")+TuHora(NOCHE+5));
       x[3]=(dentro ? "Stop en "+DoubleToString(precio-dist,_Digits)
                    : "Pon el stop "+DoubleToString(dist,_Digits)+" por debajo de tu entrada");
-      x[4]="Cierra a las "+Hora(ABRE-5)+" del gráfico (9:25 de Nueva York)";
+      x[4]="Cierra a las "+TuHora(ABRE-5);
       x[5]="Sin objetivo de ganancia y sin mover el stop";
       x[6]=(l>0.0 ? StringFormat("Para arriesgar el %.1f %%: %.2f lotes",InpRiesgo,l)
                   : "Con ese riesgo, tu saldo no llega al tamaño mínimo");
@@ -423,7 +431,7 @@ bool Analizar()
    if(dentro && !(u.hay && u.cerrada) && hoy==entra && minuto<NOCHE+60 && gAvisoEntra!=entra)
      {
       gAvisoEntra=entra;
-      Avisar("toca comprar. Stop "+DoubleToString(dist,_Digits)+" por debajo de tu entrada");
+      Avisar("toca comprar. Cierra a las "+TuHora(ABRE-5)+". Stop "+DoubleToString(dist,_Digits)+" por debajo de tu entrada");
      }
    return(true);
   }
@@ -434,7 +442,7 @@ int OnInit()
    gVela=0;
    gAvisoEntra=0;
    gAvisoSale=0;
-   if(InpNoches<5 || InpNoches>400 || InpStop<=0.0 || InpCorte<=0.0 || InpCorte>100.0)
+   if(InpTuHora<-12 || InpTuHora>20 || InpNoches<5 || InpNoches>400 || InpStop<=0.0 || InpCorte<=0.0 || InpCorte>100.0)
       return(INIT_PARAMETERS_INCORRECT);
    return(INIT_SUCCEEDED);
   }

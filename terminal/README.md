@@ -2,6 +2,8 @@
 
 Panel propio para el [reto de Topstep](../topstep/ESTRATEGIA.md) y el [bot de MT5](../mt5/README.md): señal de esta noche, diez mercados, resultado de las últimas noches con señal, agenda, la orden del día para los [concursos gratis](../concurso/README.md) y un laboratorio con un mapa 3D del movimiento por horas y las ideas ya probadas.
 
+La página enseña todas las horas en **hora central de EE. UU.**, siempre una menos que en Nueva York. Si el aparato está en otra zona, pone también la suya.
+
 ## Página web
 
 **https://operativasimple-glitch.github.io/codex/**
