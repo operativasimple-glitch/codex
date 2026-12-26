@@ -76,6 +76,21 @@ El número bajo supone que la rotura no tiene ventaja; el alto, que rinde como e
 
 **Orden que seguiría con 18 $:** la prueba gratis de FTMO con el bot, y a la vez el reto de 10 $ de Topstep a mano (justo debajo). Si cobras esos 100 $, pagan la FTMO de 89 $.
 
+### Dónde puede entrar un bot viviendo en EE. UU.
+
+Leído el 26/12/2026. En todas hace falta un ordenador encendido: el móvil no ejecuta bots.
+
+| Firma | Plataforma | Coste | Cobra en 60 días | Qué falta |
+|---|---|---|---|---|
+| **Topstep Starter** con su [API](https://help.topstep.com/en/articles/11187768-topstepx-api-access) | TopstepX | 10 $ + 14,50 $ al mes | 42% a 51%, igual que a mano | Hacer el bot. Confirmar que la API vale para los retos |
+| **[Atlas Access](https://www.atlasfunded.com/access), 5.000** | TradeLocker | 5 $ + 52 $ solo si apruebas | 27% a 38%, con un modo nuevo | Hacer el bot. Hay quejas de cobros rechazados |
+| [E8 Pro de 6%](https://help.e8markets.com/en/articles/10751503-how-do-you-log-in-to-your-tradelocker-account), 5.000 | TradeLocker | 28 $ (18 $ con la oferta del 25/12) | 12% a 24% | Hacer el bot |
+| **FTMO con OANDA** | MT5 | prueba gratis; 89 $ la de verdad | 14% a 25% | Nada: el bot sirve tal cual |
+
+- **Topstep** permite bots propios, pero tienen que correr en tu ordenador: prohíbe VPS, VPN y servidores. Es un programa nuevo en Python con la [regla guardada](../topstep/ESTRATEGIA.md), no este EA.
+- **Atlas** permite [EAs en todas las fases](https://www.atlasfunded.com/trading-rules). A residentes de EE. UU. no les da MT5. Prueba: +3% sin perder un 10% desde el máximo ni un 5% en un día. Después: 6% y 3%, tres días de +0,5%, ningún día con más del 20% de la ganancia, mínimo 100 $ y primer cobro a los 28 días. La probabilidad es a cara o cruz, con costes la baja y sin costes la alta (`pruebas/atlas.py`).
+- **ThinkCapital:** las fuentes se contradicen sobre si da MT5 en EE. UU. **ForRealFunding** da MT5 y dice admitir todos los países (9,99 $ y 68 $ al aprobar), pero sigue siendo dudosa por lo que se explica abajo.
+
 **Las que no sirven con este bot:** ni [E8](https://help.e8markets.com/en/articles/9799834-available-trading-platforms) ni [BrightFunded](https://help.brightfunded.com/en/articles/10855521-what-trading-platform-does-brightfunded-offer) dan MT5 a residentes. BrightFunded gratis se puede llevar a mano en DXtrade, que no admite programas: pon el bot en una demo de MT5 de 1.000 $, activa los avisos en **Herramientas → Opciones → Notificaciones** y copia cada operación. E8 permite [conectar por API](https://help.e8markets.com/en/articles/10751503-how-do-you-log-in-to-your-tradelocker-account) en TradeLocker y Match-Trader, pero este bot no está hecho para esas plataformas.
 
 **Otras de futuros que he mirado para EE. UU.** (de sus webs solo he podido leer extractos, a través del buscador):
