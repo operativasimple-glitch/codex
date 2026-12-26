@@ -40,7 +40,15 @@ Con el código del bot sobre velas reales de una hora, empezando en 60 fechas en
 - **Cobra en 60 días el 43%** (50% en la primera mitad de las fechas, 37% en la segunda). Las fechas se solapan, así que el margen de error es grande.
 - Si las señales dejaran de tener ventaja, cobraría entre el 21% y el 29%.
 
-El primer cobro sería pequeño: a partir de unos 115 $ de ganancia, menos la parte de Atlas. Hay quejas de cobros rechazados, así que lee sus [reglas](https://www.atlasfunded.com/trading-rules) antes de pagar los 52 $.
+Cuentas con todo incluido (5 $ por intento, 52 $ por aprobado, 90% de la ganancia para ti), con un cálculo más rápido sobre las mismas velas. El primer número es sin ninguna ventaja; el segundo, con las señales:
+
+| Plazo | Cobra algo | Cobrado de media | Gastado de media | Te queda de media |
+|---|---|---|---|---|
+| 2 meses | 29% a 47% | 43 a 67 $ | 65 a 72 $ | −29 a +2 $ |
+| 3 meses | 44% a 70% | 74 a 119 $ | 77 a 91 $ | −17 a +43 $ |
+| 6 meses | 73% a 96% | 173 a 317 $ | 117 a 155 $ | +19 a +200 $ |
+
+El primer cobro sale entre 125 y 150 $. Supone volver a empezar cada vez que se rompe la cuenta y que Atlas paga siempre. Hay quejas de cobros rechazados, así que lee sus [reglas](https://www.atlasfunded.com/trading-rules) antes de pagar los 52 $.
 
 ## Lo que no he podido comprobar
 
