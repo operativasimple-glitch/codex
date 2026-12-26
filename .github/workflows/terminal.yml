@@ -1,0 +1,54 @@
+# Mi terminal: baja los precios y actualiza la pagina web. No usa claves ni opera.
+# El horario solo funciona desde la rama principal; al subir cambios a la rama de trabajo solo se comprueba que los datos bajan bien.
+name: "Mi terminal: actualizar la página"
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "7,22,37,52 13-22 * * 1-5"
+    - cron: "11 2,6,10 * * 2-6"
+    - cron: "11 21,23 * * 0"
+  push:
+    branches: [claude/elegant-hypatia-4923p9, claude/financial-goals-web-app-s27pei]
+    paths: [.github/workflows/terminal.yml, terminal/**]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: terminal-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  datos:
+    name: Bajar los precios
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    outputs:
+      listo: ${{ steps.baja.outputs.listo }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/elegant-hypatia-4923p9
+      - id: baja
+        # Si Yahoo no responde, la pagina se queda con los datos anteriores y avisa de su hora
+        run: |
+          for i in 1 2 3; do
+            if python3 terminal/actualizar.py; then echo "listo=si" >> "$GITHUB_OUTPUT"; break; fi
+            sleep 45
+          done
+          mkdir web && cp terminal/index.html web/ && { cp terminal/datos.json web/ || echo "::warning::Sin datos nuevos"; }
+      - if: steps.baja.outputs.listo == 'si'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+  pagina:
+    name: Actualizar la página
+    needs: datos
+    if: needs.datos.outputs.listo == 'si' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    environment:
+      name: github-pages
+      url: ${{ steps.sube.outputs.page_url }}
+    steps:
+      - id: sube
+        uses: actions/deploy-pages@v4
