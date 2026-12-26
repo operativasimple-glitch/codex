@@ -73,6 +73,12 @@ def concurso():
     for t,o,h,l,c in baja('GC=F','1h',60):
         if t.weekday()<5 and hecha(t.date()): D.setdefault(t.date(),[]).append((h,l,c))
     v=[D[d] for d in sorted(D) if len(D[d])>=12]; r=[max(x[0] for x in w)-min(x[1] for x in w) for w in v[-14:]]; return dict(o='Compra' if v[-1][-1][2]>=v[-21][-1][2] else 'Vende',d=round(.35*sum(r)/len(r)))
+def practica():
+    """Tabla publica del concurso de practica de Trading.com: rentabilidad de los puestos 10 y 50 este mes. Si no responde, la pagina usa la meta fija"""
+    try:
+        x=json.load(urllib.request.urlopen(urllib.request.Request(f'https://www.trading.com/us/pubapi/v1/demo-contest/leaderboards?month={AHORA:%Y-%m}&limit=50&offset=0',headers={'User-Agent':'mi-terminal/1.0'}),timeout=20)); v={int(e['position']):float(e['monthROI']) for e in x['data']['entries']}
+        return dict(mes=f'{AHORA:%Y-%m}',n=int(x['metadata']['totalEntities']),p10=round(v[10],1),p50=round(v[50],1),f=str(x['data']['updatedAt'])[:10])
+    except (OSError,ValueError,KeyError,TypeError) as e: print('Sin tabla de Trading.com:',repr(e)[:150]); return None
 def main():
     with ThreadPoolExecutor(5) as ex: P=dict(zip([s for s,_,_ in LISTA],ex.map(diario,[s for s,_,_ in LISTA])))
     i=P['IWM'][-1]; ses=i[0].date(); d=next((x for x in P['DIA'] if x[0].date()==ses),None)
@@ -84,7 +90,7 @@ def main():
         v=P[s]; c=[x[4] for x in v]; M.append(dict(s=a,n=n,c=c[-1],v=(c[-1]/c[-2]-1)*100,h=v[-1][2],l=v[-1][3],p=round(pos(v[-1]),4),m=round((c[-1]/(sum(c[-200:])/len(c[-200:]))-1)*100,1),d=v[-1][0].date().isoformat(),y=[float(f'{x:.6g}') for x in c[-60:]],**ahora(s,(v[-1][0].date().isoformat(),c[-1]))))
     J=dict(sesion=ses.isoformat(),hecho=AHORA.strftime('%Y-%m-%dT%H:%M'),proxima=sigue(ses).isoformat(),senal=k,noche=entrada(ses),va={k:round(pos(HOY[k]),4) for k in('IWM','DIA') if k in HOY and bolsa(AHORA.date())},
         bot=[dict(n='Nasdaq',s=pos(q)<.3 or rsi2(P['QQQ'])<30,p=round(pos(q),3),r=round(rsi2(P['QQQ']))),dict(n='Oro',s=pos(g)<.3 or rsi2(P['GC=F'])<30,p=round(pos(g),3),r=round(rsi2(P['GC=F'])))],
-        mercados=M,mapa=mapa(),concurso=concurso(),historial=historial(P['IWM'][-140:],P['DIA'][-140:]),
+        mercados=M,mapa=mapa(),concurso=concurso(),practica=practica(),historial=historial(P['IWM'][-140:],P['DIA'][-140:]),
         agenda=sorted([dict(f=x.isoformat(),n=n,t='dato') for x,n in DATOS.items() if x>ses]+[dict(f=x.isoformat(),n=n,t='festivo') for x,n in FESTIVOS.items() if x>ses],key=lambda e:e['f'])[:9])
     if any(isinstance(x,float) and not math.isfinite(x) for m in M for x in m.values()): raise SystemExit('Hay un precio que no es un numero')
     Path(__file__).with_name('datos.json').write_text(json.dumps(J,ensure_ascii=False,separators=(',',':')),encoding='utf-8'); print(ses,'senal:',k or 'ninguna',f'IWM {pi:.0%} DIA {pd:.0%}',J['noche'],'| bot:',J['bot'],'| noches:',len(J['historial']),'suma',round(sum(x['r'] for x in J['historial'])),'ganadas',sum(x['r']>0 for x in J['historial']))

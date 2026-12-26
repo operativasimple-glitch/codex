@@ -75,7 +75,7 @@ Probadas el 25 de diciembre de 2026 con velas de una hora de 2025 y 2026:
 - **Seguir al mercado en la última media hora.** Los estudios dicen que continúa el movimiento del día. En 2025 y 2026 los cuatro índices hicieron lo contrario, entre 1 y 3 centésimas de punto porcentual. No lo uso al revés: sería elegir la regla después de ver el resultado.
 - **Buscar entre 5.616 reglas por horas en 13 mercados.** Elegidas con 2025 y comprobadas en 2026, las 20 mejores ganan el 50% de las veces, y el 20% tras los costes. Con reglas al azar sale entre el 40% y el 75%.
 
-Lo que sí añade opciones es otro intento sin pagar: el [concurso gratis de enero](../concurso/README.md).
+Lo que sí añade opciones son otros intentos sin pagar: los [concursos gratis](../concurso/README.md).
 
 ## Midnight Open, la estrategia de un vídeo
 

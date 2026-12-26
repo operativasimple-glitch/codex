@@ -1,6 +1,6 @@
 # Mi terminal
 
-Panel propio para el [reto de Topstep](../topstep/ESTRATEGIA.md) y el [bot de MT5](../mt5/README.md): señal de esta noche, diez mercados, resultado de las últimas noches con señal, agenda, la orden diaria del [concurso gratis](../concurso/README.md) y un laboratorio con un mapa 3D del movimiento por horas y las ideas ya probadas.
+Panel propio para el [reto de Topstep](../topstep/ESTRATEGIA.md) y el [bot de MT5](../mt5/README.md): señal de esta noche, diez mercados, resultado de las últimas noches con señal, agenda, la orden del día para los [concursos gratis](../concurso/README.md) y un laboratorio con un mapa 3D del movimiento por horas y las ideas ya probadas.
 
 ## Página web
 
@@ -10,7 +10,7 @@ Panel propio para el [reto de Topstep](../topstep/ESTRATEGIA.md) y el [bot de MT
 
 - En la rama principal solo está el archivo del horario, que GitHub exige tener ahí. La página y los datos salen de la rama `claude/elegant-hypatia-4923p9`: no la borres.
 - En **Settings → Pages → Source** tiene que estar elegido **GitHub Actions**.
-- La página es pública. El saldo y los puntos se guardan solo en el navegador de quien los escribe.
+- La página es pública. Los saldos y resultados que escribes se guardan solo en el navegador de quien los escribe.
 - GitHub apaga los horarios tras 60 días sin cambios en el repositorio. Se vuelven a encender en la pestaña **Actions**.
 - Si Yahoo no responde, la página se queda con los datos anteriores y enseña su hora.
 
