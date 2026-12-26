@@ -14,7 +14,7 @@ src = re.sub(r'^(\s*)' + T + r'\s+(\w+\[\s*\](?:\s*,\s*\w+\[\s*\])*)\s*;', decl,
 # MQL5 permite usar funciones antes de declararlas
 protos = re.findall(r'^((?:bool|void|int|double|string|datetime)\s+\w+\([^;{}]*?\))\s*\n\s*\{', src, flags=re.M)
 protos += re.findall(r'^((?:bool|void|int|double|string|datetime)\s+\w+\([^;{}]*?\))\s*\{', src, flags=re.M)
-corte = src.index('//--- EMA del último elemento')
+corte = src.index('//--- FUNCIONES' if '//--- FUNCIONES' in src else '//--- EMA del último elemento')
 head = '\n'.join(p + ';' for p in dict.fromkeys(protos))
 extra = re.findall(r'^enum ENUM_BLOQUEO.*?;\n', src, flags=re.M | re.S)
 for e in extra: src = src.replace(e, '')

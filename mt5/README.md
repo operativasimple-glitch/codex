@@ -55,7 +55,7 @@ Ningún sistema usa martingala ni grid. El rebote se elige con `InpEstrategia`.
 
 **La hora del servidor importa.** `InpHoraNY` es la hora de la vela H1 en que abre Nueva York: 16 en FTMO y, por lo que publican, también en E8 y The5ers. Si en tu bróker es otra, el panel dirá `HORA MAL` con el número correcto y el bot no operará hasta que lo cambies.
 
-Para que funcione sin tu ordenador encendido hace falta un VPS. MT5 para móvil no ejecuta bots.
+**En un Mac también funciona:** instala el [MetaTrader 5 oficial para macOS](https://www.metatrader5.com/en/terminal/help/start_advanced/install_mac) y sigue los mismos pasos. Deja el Mac enchufado y con la tapa abierta. Para que funcione sin tu ordenador encendido hace falta un VPS. MT5 para móvil no ejecuta bots.
 
 ## Si vives en EE. UU.
 
@@ -83,12 +83,12 @@ Leído el 26/12/2026. En todas hace falta un ordenador encendido: el móvil no e
 | Firma | Plataforma | Coste | Cobra en 60 días | Qué falta |
 |---|---|---|---|---|
 | **Topstep Starter** con su [API](https://help.topstep.com/en/articles/11187768-topstepx-api-access) | TopstepX | 10 $ + 14,50 $ al mes | 42% a 51%, igual que a mano | Hacer el bot. Confirmar que la API vale para los retos |
-| **[Atlas Access](https://www.atlasfunded.com/access), 5.000** | TradeLocker | 5 $ + 52 $ solo si apruebas | 27% a 38%, con un modo nuevo | Hacer el bot. Hay quejas de cobros rechazados |
+| **[Atlas Access](https://www.atlasfunded.com/access), 5.000** | TradeLocker | 5 $ + 52 $ solo si apruebas | 21% a 43% | Nada: [bot hecho para Mac](../atlas/README.md). Hay quejas de cobros rechazados |
 | [E8 Pro de 6%](https://help.e8markets.com/en/articles/10751503-how-do-you-log-in-to-your-tradelocker-account), 5.000 | TradeLocker | 28 $ (18 $ con la oferta del 25/12) | 12% a 24% | Hacer el bot |
 | **FTMO con OANDA** | MT5 | prueba gratis; 89 $ la de verdad | 14% a 25% | Nada: el bot sirve tal cual |
 
 - **Topstep** permite bots propios, pero tienen que correr en tu ordenador: prohíbe VPS, VPN y servidores. Es un programa nuevo en Python con la [regla guardada](../topstep/ESTRATEGIA.md), no este EA.
-- **Atlas** permite [EAs en todas las fases](https://www.atlasfunded.com/trading-rules). A residentes de EE. UU. no les da MT5. Prueba: +3% sin perder un 10% desde el máximo ni un 5% en un día. Después: 6% y 3%, tres días de +0,5%, ningún día con más del 20% de la ganancia, mínimo 100 $ y primer cobro a los 28 días. La probabilidad es a cara o cruz, con costes la baja y sin costes la alta (`pruebas/atlas.py`).
+- **Atlas** permite [EAs en todas las fases](https://www.atlasfunded.com/trading-rules). A residentes de EE. UU. no les da MT5. Prueba: +3% sin perder un 10% desde el máximo ni un 5% en un día. Después: 6% y 3%, tres días de +0,5%, ningún día con más del 20% de la ganancia, mínimo 100 $ y primer cobro a los 28 días. La probabilidad baja es sin ninguna ventaja; la alta, con las señales de este bot sobre velas reales.
 - **ThinkCapital:** las fuentes se contradicen sobre si da MT5 en EE. UU. **ForRealFunding** da MT5 y dice admitir todos los países (9,99 $ y 68 $ al aprobar), pero sigue siendo dudosa por lo que se explica abajo.
 
 **Las que no sirven con este bot:** ni [E8](https://help.e8markets.com/en/articles/9799834-available-trading-platforms) ni [BrightFunded](https://help.brightfunded.com/en/articles/10855521-what-trading-platform-does-brightfunded-offer) dan MT5 a residentes. BrightFunded gratis se puede llevar a mano en DXtrade, que no admite programas: pon el bot en una demo de MT5 de 1.000 $, activa los avisos en **Herramientas → Opciones → Notificaciones** y copia cada operación. E8 permite [conectar por API](https://help.e8markets.com/en/articles/10751503-how-do-you-log-in-to-your-tradelocker-account) en TradeLocker y Match-Trader, pero este bot no está hecho para esas plataformas.
@@ -101,6 +101,36 @@ Leído el 26/12/2026. En todas hace falta un ordenador encendido: el móvil no e
 - Atmos Funded (MT5, desde unos 5 $): la mayoría de las reseñas dicen que excluye a residentes de EE. UU.
 
 **Dudosa: ForRealFunding** (más abajo). Solo usa MT5, acepta bots y dice admitir todos los países, por 10 $ ahora y 68 $ al aprobar. Es la única con MT5 que cabe en 18 $ de entrada, pero es nueva, y otras firmas no pueden dar MT5 en EE. UU. Pide a su soporte que confirme por escrito que dan MT5 a residentes de EE. UU. antes de pagar.
+
+## El otro bot: FPT, 1:1 y riesgo alto
+
+[`FPT_Bot.mq5`](FPT_Bot.mq5) opera la *Fair Price Theory* de JJ Simon en el Nasdaq, en un gráfico de 1 minuto. Se instala igual que el otro.
+
+**Reglas** (de [FX Replay](https://fxreplay.com/strategies/jj-simons-fair-value-theory-nq-strategy) y [ChartFanatics](https://www.chartfanatics.com/strategies/fair-pricing-theory-strategy)):
+
+- El precio justo es la apertura de las 9:30 y la de las 14:00 de Nueva York.
+- **Empuje:** del minuto 3 al 15, a favor si el precio se aleja.
+- **Vuelta:** después, y hasta las 11:00 o las 15:00, de regreso al precio justo.
+- Entra cuando una vela de 1 minuto cierra fuera de las 5 anteriores con una mecha en contra del 20% o menos.
+- Stop de 16,5, 25 o 50 puntos según la volatilidad. El original busca 1,5 veces el stop; aquí es 1:1 (`InpRR`).
+
+**De fábrica hace solo el empuje**, unas 2 o 3 operaciones al día, porque la vuelta salió peor en mis pruebas. Con `InpModo` se pone completa. Arriesga un 2,2% por operación, para con dos pérdidas al día, al +10% y antes del 5% diario y del 10% total.
+
+**Resultado, 20 sesiones del 27/11 al 24/12/2026, con 2 puntos de coste:**
+
+| | Operaciones | Gana | Media por operación |
+|---|---|---|---|
+| Empuje 1:1 | 47 | 55% | +0,05 veces el riesgo (entre −0,17 y +0,25) |
+| Empuje 1:1,5 | 43 | 47% | +0,11 (entre −0,18 y +0,44) |
+| Vuelta 1:1 | 93 | 51% | −0,04 |
+| Completa 1:1 | 138 | 51% | −0,02 |
+| A cara o cruz 1:1 | 2.760 | 51% | −0,04 |
+
+**No está demostrado que gane.** Un mes es muy poco y el margen incluye perder. Con velas de una hora desde enero de 2025 (408 días), ir a favor o volver al precio justo a 1:1 queda cerca de cero. Fuera de aquí, [un año de prueba automática](https://youtubesummary.com/summary/Esv74mEfTFY) dio un factor de beneficio de 1,2 sin ajustar y 1,7 después de ajustar los valores a ese mismo año.
+
+Úsalo primero en la prueba gratis de FTMO o en una demo. Con 40 o 50 operaciones más se verá si aguanta. No es para Atlas: allí no hay MT5 para EE. UU. y descuenta la ganancia de lo que dure menos de 3 minutos.
+
+`pruebas/fpt.py` ejecuta el bot real sobre esas velas y lo compara con un cálculo aparte: mismas operaciones, una a una.
 
 ## Si ahora no tienes dinero
 
