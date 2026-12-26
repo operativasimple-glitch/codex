@@ -50,6 +50,23 @@ La diferencia va en puntos y es la media por años, así que puede no coincidir 
 - **La mejor decisión posible en cada momento** (programación dinámica: operar o esperar según saldo, ronda y días que quedan) gana 1 punto en fechas reales. Aun así hace trampa, porque conoce de antemano cuánto rinde cada tipo de noche.
 - **En el bot de MT5**, filtrar las noches del Nasdaq con la media de los cuatro modelos sube la probabilidad alrededor de 1 punto. No compensa la complicación, así que el bot no cambia.
 
+## LVN y «Math Levels»
+
+@parallax753 enseña en TikTok un indicador de LVN (zonas donde se negoció poco volumen) y unos niveles «matemáticos» para el Nasdaq del 22 de diciembre de 2026. La fórmula de la portada es la de Avellaneda y Stoikov para creadores de mercado, y **la propia imagen dice «Not the equation I use»**. Vende un canal de pago y una mentoría.
+
+| Prueba | Suyo | Al azar |
+|---|---|---|
+| Sus 16 niveles ese día: rebota 30 puntos antes de pasarse 15 | 31% de 144 toques | 30% |
+| Rebota 45 puntos antes de pasarse 15 | 24% | 23% |
+| Rebota 30 puntos antes de pasarse 30 | 45% | 43% |
+| LVN en Nasdaq y S&P 500, la prueba con más operaciones (830) | −0,07R | entre −0,14R y −0,09R |
+
+- **Con 16 líneas en 426 puntos, siempre hay una cerca de cada giro.** El mínimo del día cayó a 2 puntos de una línea que ya había enseñado. A una línea al azar le pasa algo así alrededor de 1 de cada 6 veces.
+- De 20 variantes de LVN, ninguna se separa del azar de forma fiable. Las cuatro con ganancia media son de velas de 5 minutos, con entre 51 y 86 operaciones.
+- Su indicador no es público: he usado la definición habitual, los mínimos del perfil de volumen de la sesión anterior o de las cinco anteriores.
+
+Se repite con `python pruebas/lvn.py`.
+
 ## Más ideas descartadas
 
 Probadas el 25 de diciembre de 2026 con velas de una hora de 2025 y 2026:

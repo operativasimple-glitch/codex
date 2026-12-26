@@ -2,6 +2,17 @@
 
 Panel propio para el [reto de Topstep](../topstep/ESTRATEGIA.md) y el [bot de MT5](../mt5/README.md): señal de esta noche, diez mercados, resultado de las últimas noches con señal, agenda, la orden diaria del [concurso gratis](../concurso/README.md) y un laboratorio con un mapa 3D del movimiento por horas y las ideas ya probadas.
 
+## Página web
+
+`.github/workflows/terminal.yml` baja los precios y actualiza la página cada 15 minutos con la bolsa abierta, de lunes a viernes, y algunas veces más por la noche. GitHub puede retrasarse unos minutos. La página abierta busca datos nuevos cada 5 minutos.
+
+- El horario solo funciona si ese archivo está en la rama principal del repositorio, y la web, si en **Settings → Pages → Source** se elige **GitHub Actions**.
+- La página es pública. El saldo y los puntos se guardan solo en el navegador de quien los escribe.
+- GitHub apaga los horarios tras 60 días sin cambios en el repositorio. Se vuelven a encender en la pestaña **Actions**.
+- Si Yahoo no responde, la página se queda con los datos anteriores y enseña su hora.
+
+## A mano
+
 1. Después de las 16:05 de Nueva York: `python3 actualizar.py`. Baja los precios de Yahoo y escribe `datos.json`. No hay que instalar nada.
 2. Sube `index.html` y `datos.json` juntos. La página lee ese archivo; no baja precios por su cuenta.
 

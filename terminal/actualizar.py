@@ -10,17 +10,27 @@ LISTA=[('IWM','IWM','Russell 2000'),('DIA','DIA','Dow Jones'),('QQQ','QQQ','Nasd
 FESTIVOS={date(2026,12,25):'Navidad',date(2027,1,1):'Año Nuevo',date(2027,1,18):'Martin Luther King',date(2027,2,15):'Día de los Presidentes',date(2027,3,26):'Viernes Santo',date(2027,5,31):'Memorial Day',date(2027,6,18):'Juneteenth',date(2027,7,5):'Independencia',date(2027,9,6):'Día del Trabajo',date(2027,11,25):'Acción de Gracias',date(2027,12,24):'Navidad'}
 # bls.gov/schedule/2027, leido el 25/12/2026; todo a las 8:30 de Nueva York
 DATOS={date(2027,1,8):'Empleo',date(2027,1,13):'IPC',date(2027,1,14):'IPP',date(2027,2,5):'Empleo',date(2027,2,11):'IPC',date(2027,2,12):'IPP',date(2027,3,5):'Empleo',date(2027,3,10):'IPC',date(2027,3,12):'IPP',date(2027,4,2):'Empleo',date(2027,4,13):'IPC',date(2027,4,14):'IPP'}
+META={}; HOY={} # precio del momento y vela de hoy sin terminar
 def baja(s,i='1d',dias=460):
     u=f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(s)}?interval={i}&period1={int(time.time())-dias*86400}&period2={int(time.time())}"
     for k in range(3):
         try: x=json.load(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=40))['chart']['result'][0]; break
-        except OSError:
+        except (OSError,KeyError,TypeError):
             if k==2: raise
             time.sleep(2+3*k)
+    if i=='1d': META[s]=x['meta']
     q=x['indicators']['quote'][0]; z=ZoneInfo(x['meta'].get('exchangeTimezoneName') or 'America/New_York')
     return [(datetime.fromtimestamp(t,z),o,h,l,c) for t,o,h,l,c in zip(x['timestamp'],q['open'],q['high'],q['low'],q['close']) if None not in(o,h,l,c)]
 def hecha(d): return d<AHORA.date() or (d==AHORA.date() and AHORA.hour*60+AHORA.minute>=16*60+5)
-def diario(s): v={x[0].date():x for x in baja(s)}; return [v[d] for d in sorted(v) if hecha(d)]
+def diario(s):
+    v={x[0].date():x for x in baja(s)}
+    if not hecha(AHORA.date()) and AHORA.date() in v: HOY[s]=v[AHORA.date()]
+    return [v[d] for d in sorted(v) if hecha(d)]
+def ahora(s,c):
+    """Ultimo precio, cambio frente al cierre anterior y hora de Nueva York; nada si no hay precio posterior al ultimo cierre"""
+    m=META[s]; p,t=m.get('regularMarketPrice'),m.get('regularMarketTime')
+    if not p or not t: return {}
+    t=datetime.fromtimestamp(t,NY); return {} if t.replace(tzinfo=None)<=datetime.fromisoformat(c[0]+'T16:15') else dict(a=p,w=(p/c[1]-1)*100,t=t.strftime('%Y-%m-%dT%H:%M'))
 def pos(x): return (x[4]-x[3])/(x[2]-x[3]) if x[2]>x[3] else .5
 def rsi2(v):
     u=w=0.
@@ -71,8 +81,8 @@ def main():
     q=P['QQQ'][-1]; g=P['GC=F'][-1]
     M=[]
     for s,a,n in LISTA:
-        v=P[s]; c=[x[4] for x in v]; M.append(dict(s=a,n=n,c=c[-1],v=(c[-1]/c[-2]-1)*100,h=v[-1][2],l=v[-1][3],p=round(pos(v[-1]),4),m=round((c[-1]/(sum(c[-200:])/len(c[-200:]))-1)*100,1),d=v[-1][0].date().isoformat(),y=[float(f'{x:.6g}') for x in c[-60:]]))
-    J=dict(sesion=ses.isoformat(),hecho=AHORA.strftime('%Y-%m-%dT%H:%M'),proxima=sigue(ses).isoformat(),senal=k,noche=entrada(ses),
+        v=P[s]; c=[x[4] for x in v]; M.append(dict(s=a,n=n,c=c[-1],v=(c[-1]/c[-2]-1)*100,h=v[-1][2],l=v[-1][3],p=round(pos(v[-1]),4),m=round((c[-1]/(sum(c[-200:])/len(c[-200:]))-1)*100,1),d=v[-1][0].date().isoformat(),y=[float(f'{x:.6g}') for x in c[-60:]],**ahora(s,(v[-1][0].date().isoformat(),c[-1]))))
+    J=dict(sesion=ses.isoformat(),hecho=AHORA.strftime('%Y-%m-%dT%H:%M'),proxima=sigue(ses).isoformat(),senal=k,noche=entrada(ses),va={k:round(pos(HOY[k]),4) for k in('IWM','DIA') if k in HOY and bolsa(AHORA.date())},
         bot=[dict(n='Nasdaq',s=pos(q)<.3 or rsi2(P['QQQ'])<30,p=round(pos(q),3),r=round(rsi2(P['QQQ']))),dict(n='Oro',s=pos(g)<.3 or rsi2(P['GC=F'])<30,p=round(pos(g),3),r=round(rsi2(P['GC=F'])))],
         mercados=M,mapa=mapa(),concurso=concurso(),historial=historial(P['IWM'][-140:],P['DIA'][-140:]),
         agenda=sorted([dict(f=x.isoformat(),n=n,t='dato') for x,n in DATOS.items() if x>ses]+[dict(f=x.isoformat(),n=n,t='festivo') for x,n in FESTIVOS.items() if x>ses],key=lambda e:e['f'])[:9])
