@@ -77,6 +77,8 @@ FTMO gana porque no tiene plazo y pide ganar lo mismo que deja perder; Topstep p
 
 **¿Y añadiendo el [swing ICT](ict.md) a mano?** Desde 2016 habría subido la probabilidad de cobrar en 12 meses, pero empezando entre 2021 y 2024 no cambia nada. Por eso el plan sigue siendo solo las noches.
 
+**¿Y la [ruptura del oro](oro.md)?** Desde enero de 2025 ha ido mejor que las noches, pero son 68 operaciones y todas con el oro en tendencia alcista. De momento, en demo.
+
 ## Lo que hay que saber
 
 - **Para cobrar en FTMO** piden el [formulario fiscal W-9 y una cuenta bancaria de EE. UU.](https://ftmo.oanda.com/faq/how-do-i-withdraw-my-reward/) a tu nombre. Míralo antes de pagar.

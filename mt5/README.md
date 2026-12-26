@@ -5,6 +5,7 @@
 | `TresNiveles_Indicador.mq5` | Dibuja la banda de ruido, L1/L2/L3 y las flechas de señal. No opera. |
 | `TresNiveles_Bot.mq5` | Opera esas mismas señales con control de riesgo de prop firm. |
 | `Noche_Indicador.mq5` | Para operar a mano una sola estrategia: dice si esta noche se compra el Nasdaq, con qué stop y qué tamaño. [Guía](a-mano.md). |
+| `Oro_Indicador.mq5` | Para operar a mano swing en oro: ruptura del máximo de 20 velas de 4 horas, a favor de la tendencia. Lo que mejor ha ido desde enero de 2025. [Guía](oro.md). |
 | `ICT_Indicador.mq5` | Para operar a mano swing con lectura ICT en oro y Bitcoin: sesgo, ruptura y FVG en velas de 4 horas. [Guía](ict.md). |
 
 **Para ir de una cuenta a varias:** [plan para crecer](crecer.md), con lo que cuesta, lo que deja y lo que tarda.

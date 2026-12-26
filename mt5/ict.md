@@ -4,6 +4,8 @@
 
 ![El indicador con precios reales del oro, el 7 de agosto de 2026](ict.png)
 
+**Hay otra que ha ido mejor desde enero de 2025 y es más sencilla:** la [ruptura del oro](oro.md).
+
 **Lo primero, claro:** gana en el pasado, pero no es segura. Acierta 1 de cada 3 veces en Bitcoin y casi la mitad en oro, y vive de unas pocas operaciones muy grandes. Apréndela en demo antes de poner dinero.
 
 ## La regla
