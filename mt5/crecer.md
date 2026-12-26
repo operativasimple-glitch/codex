@@ -75,6 +75,8 @@ Probabilidad de cobrar al menos una vez por cada cuenta comprada, sin ventaja y 
 
 FTMO gana porque no tiene plazo y pide ganar lo mismo que deja perder; Topstep pide el doble. La de 100.000 de Topstep puede servir más adelante para no depender de una sola firma.
 
+**¿Y añadiendo el [swing ICT](ict.md) a mano?** Desde 2016 habría subido la probabilidad de cobrar en 12 meses, pero empezando entre 2021 y 2024 no cambia nada. Por eso el plan sigue siendo solo las noches.
+
 ## Lo que hay que saber
 
 - **Para cobrar en FTMO** piden el [formulario fiscal W-9 y una cuenta bancaria de EE. UU.](https://ftmo.oanda.com/faq/how-do-i-withdraw-my-reward/) a tu nombre. Míralo antes de pagar.
