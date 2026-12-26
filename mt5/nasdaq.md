@@ -4,7 +4,7 @@
 
 ![El indicador en MetaTrader 5 con precios reales del Nasdaq, el 11 de diciembre de 2026 a las 6:00](nasdaq.png)
 
-**Cómo encaja en tu día, junto con el oro:** [Tu estrategia](mi-estrategia.md).
+**Cómo combinarla con el oro:** [oro y Nasdaq](oro-y-nasdaq.md). **Para operar la apertura de Nueva York:** [Tu estrategia](mi-estrategia.md).
 
 **Lo primero, claro:**
 

@@ -4,7 +4,7 @@
 
 ![El indicador en MetaTrader 5 con precios reales del oro, el 21 de agosto de 2026](oro.png)
 
-**Cómo encaja en tu día, junto con el Nasdaq:** [Tu estrategia](mi-estrategia.md).
+**Cómo combinarla con el Nasdaq:** [oro y Nasdaq](oro-y-nasdaq.md). **Para operar la apertura de Nueva York:** [Tu estrategia](mi-estrategia.md).
 
 **Lo primero, claro:**
 

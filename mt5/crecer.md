@@ -60,7 +60,7 @@ Empezando con 89 $ y una cuenta de 10.000:
 
 **Otra forma de verlo**, con las fechas en su orden y otro programa: de 478 inicios entre 2006 y 2024, cobró en 12 meses el 34% y en 24 el 78%. Con velas reales de una hora, empezando cada lunes de 2025, en 6 meses el 73% de 49. Ese periodo ha sido mejor de lo normal.
 
-**¿Más rápido?** El [bot completo](README.md#si-vives-en-ee-uu) añade una operación de día: cobra en 6 meses entre el 16% y el 36% de las veces, y en 12 meses entre el 30% y el 58%. Su operación de día solo está comprobada en 2025 y 2026. Lo que más sube la probabilidad es tener, en otra cuenta, [la estrategia a mano](mi-estrategia.md).
+**¿Más rápido?** El [bot completo](README.md#si-vives-en-ee-uu) añade una operación de día: cobra en 6 meses entre el 16% y el 36% de las veces, y en 12 meses entre el 30% y el 58%. Su operación de día solo está comprobada en 2025 y 2026. Lo que más sube la probabilidad es tener, en otra cuenta, [oro y Nasdaq a mano](oro-y-nasdaq.md).
 
 ## Otras cuentas que he comparado
 
