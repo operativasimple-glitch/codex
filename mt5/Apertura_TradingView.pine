@@ -1,0 +1,100 @@
+//@version=6
+// Apertura de Nueva York en el S&P 500, para TradingView (también en el móvil).
+// Ponlo en un gráfico del S&P 500 de 5 minutos: trae él solo el volumen de VTI. No opera.
+indicator("Apertura de Nueva York", overlay = true, max_lines_count = 500, max_boxes_count = 500)
+
+string fondo  = input.symbol("AMEX:VTI", "Volumen de")
+float  minimo = input.float(1.3, "Volumen mínimo, en veces lo normal", minval = 0, step = 0.1)
+float  doble  = input.float(2.0, "Objetivo, en veces el riesgo", minval = 0.5, step = 0.5)
+int    dias   = input.int(14, "Días para saber qué es lo normal", minval = 5, maxval = 60)
+int    tuHora = input.int(-1, "Tu hora respecto a Nueva York (Chicago: -1)", minval = -12, maxval = 20)
+
+// La última primera vela de VTI ya cerrada: volumen en veces lo normal, color y hora
+vela() =>
+    var array<float> vols = array.new<float>()
+    var float veces = na
+    var int lado = 0
+    var int cuando = 0
+    if hour(time[1], "America/New_York") == 9 and minute(time[1], "America/New_York") == 30
+        veces := vols.size() == dias ? volume[1] / vols.avg() : na
+        lado := close[1] > open[1] ? 1 : close[1] < open[1] ? -1 : 0
+        cuando := time[1]
+        vols.push(volume[1])
+        if vols.size() > dias
+            vols.shift()
+    [veces, lado, cuando]
+
+[veces, ladoV, cuandoV] = request.security(fondo, "5", vela())
+
+reloj(int m) => str.tostring((math.floor(m / 60) + tuHora + 24) % 24) + ":" + str.format("{0,number,00}", m % 60)
+tono(int s) => s > 0 ? "verde" : s < 0 ? "roja" : "sin color"
+
+bool cinco  = timeframe.isminutes and timeframe.multiplier == 5
+int  minuto = hour(time, "America/New_York") * 60 + minute(time, "America/New_York")
+
+// La primera vela del S&P 500
+var int   t0   = 0
+var float alto = na
+var float bajo = na
+var int   lado = 0
+var bool  visto = false
+var bool  entra = false
+var float orden = na
+var float parada = na
+var float meta  = na
+if cinco and minuto == 570
+    t0 := time
+    alto := high
+    bajo := low
+    lado := close > open ? 1 : close < open ? -1 : 0
+    visto := false
+    entra := false
+
+if t0 > 0 and time > t0 and cuandoV == t0 and not visto
+    visto := true
+    entra := veces >= minimo and lado != 0 and lado == ladoV and alto - bajo > 0.0004 * bajo
+    orden := lado > 0 ? alto : bajo
+    parada := lado > 0 ? bajo : alto
+    meta := orden + lado * doble * (alto - bajo)
+    if entra
+        int fin = t0 + 330 * 60000
+        box.new(t0, alto, t0 + 30 * 60000, bajo, xloc = xloc.bar_time, border_color = color.blue, bgcolor = color.new(color.blue, 85))
+        line.new(t0, orden, fin, orden, xloc = xloc.bar_time, color = color.blue, width = 2)
+        line.new(t0, parada, fin, parada, xloc = xloc.bar_time, color = color.red, width = 2)
+        line.new(t0, meta, fin, meta, xloc = xloc.bar_time, color = color.green, width = 2)
+
+// El panel
+var table panel = table.new(position.top_right, 1, 5, bgcolor = color.new(color.black, 10), frame_color = color.gray, frame_width = 1)
+if barstate.islast
+    bool hoy = t0 > 0 and dayofmonth(time, "America/New_York") == dayofmonth(t0, "America/New_York") and time - t0 < 86400000
+    string titulo = "ESPERA A LAS " + reloj(575)
+    string dato = "La primera vela aún no ha cerrado"
+    string uno = ""
+    string dos = ""
+    string tres = ""
+    color  fuerte = color.white
+    if not cinco
+        titulo := "PON VELAS DE 5 MINUTOS"
+        dato := ""
+    else if hoy and time > t0
+        dato := "VTI " + str.format("{0,number,0.00}", veces) + " " + tono(ladoV) + ", S&P 500 " + tono(lado)
+        if not visto
+            titulo := "ESPERANDO A VTI"
+            dato := "Aún no ha llegado su primera vela"
+        else if na(veces)
+            titulo := "FALTAN DÍAS DE VTI"
+            dato := "No hay " + str.tostring(dias) + " días para medir su volumen"
+        else if not entra
+            titulo := "HOY NO SE OPERA"
+            uno := veces < minimo ? "VTI no llega a " + str.format("{0,number,0.00}", minimo) : lado != ladoV ? "Los colores no coinciden" : "La primera vela no vale"
+        else
+            titulo := lado > 0 ? "COMPRA" : "VENDE"
+            fuerte := lado > 0 ? color.lime : color.red
+            uno := (lado > 0 ? "Buy Stop " : "Sell Stop ") + str.tostring(orden, format.mintick)
+            dos := "Stop " + str.tostring(parada, format.mintick) + ", objetivo " + str.tostring(meta, format.mintick)
+            tres := minuto < 600 ? "La orden caduca a las " + reloj(600) : minuto < 900 ? "Si no entró, borra la orden. Cierra a las " + reloj(900) : "Cierra lo que siga abierto"
+    table.cell(panel, 0, 0, titulo, text_color = fuerte, text_size = size.large, text_halign = text.align_left)
+    table.cell(panel, 0, 1, dato, text_color = color.white, text_halign = text.align_left)
+    table.cell(panel, 0, 2, uno, text_color = color.white, text_halign = text.align_left)
+    table.cell(panel, 0, 3, dos, text_color = color.white, text_halign = text.align_left)
+    table.cell(panel, 0, 4, tres, text_color = color.white, text_halign = text.align_left)

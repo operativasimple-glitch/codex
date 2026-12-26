@@ -357,7 +357,7 @@ bool Analizar()
    Texto(0,titulo,tono);
    for(int i=1; i<LINEAS; i++)
       Texto(i,x[i],letra);
-   if(r[n-1].time!=gAviso)
+   if(r[n-1].time>gAviso)            // solo hacia delante: al recargar el historial la última vela va y viene
      {
       if(gAviso>0 && aviso!="")
          Avisar(aviso);

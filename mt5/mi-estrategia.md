@@ -2,10 +2,6 @@
 
 **Un solo gráfico, una sola orden, de 8:30 a 9:00 (hora de Chicago).** Se opera a mano en el S&P 500 y en tu propia cuenta. El [bot](README.md) va aparte y no cambia.
 
-![El indicador en MetaTrader 5, con precios reales del 16 de noviembre de 2026](apertura.png)
-
-*Así se ve a las 8:35. Ese día VTI marcó 1,52 y también fue roja: había que dejar la orden.*
-
 **Lo primero, claro:**
 
 - **Gana poco a poco:** +0,21R de media en 707 operaciones desde 2008. R es lo que arriesgas en cada una.
@@ -33,27 +29,73 @@
 
 A las 9:00 has acabado. El stop y el objetivo trabajan solos.
 
-## Cómo ver el volumen, gratis
+## Desde el móvil
 
-MetaTrader no da el volumen real. [TradingView](https://www.tradingview.com) sí, con la cuenta gratis y también en el móvil:
+La app de MetaTrader del móvil no admite indicadores propios. Por eso se reparte así:
 
-1. Busca **VTI** y pon velas de **5 minutos**, solo con el horario normal de la bolsa.
-2. Añade el indicador [Relative Volume at Time](https://www.tradingview.com/support/solutions/43000705489-relative-volume-at-time/). Pon **Anchor Timeframe** en 1 día y **Length** en 14.
-3. A las 8:35, el número de la primera vela tiene que ser **1,3 o más**.
+| Para qué | Dónde |
+|---|---|
+| Saber si hoy se opera | TradingView, con mi indicador |
+| Calcular la orden y los lotes, practicar y llevar el diario | La página «Apertura de Nueva York» que te pasé en el chat |
+| Poner la orden | La app de MetaTrader 5 |
 
-**Un aviso:** el volumen gratis de TradingView [es solo el de la bolsa Cboe](https://www.tradingview.com/support/solutions/43000473924), no el de todo el mercado. Puede no coincidir con el de mis pruebas. Para eso está el mes de demo: apunta el número cada día y lo comparamos.
+### Preparar TradingView, una sola vez y desde el Mac
 
-## El indicador de MetaTrader
+1. Crea tu cuenta gratis en [TradingView](https://www.tradingview.com).
+2. Abre un gráfico del S&P 500, por ejemplo `OANDA:SPX500USD`, en velas de **5 minutos**.
+3. Abajo, abre el **Editor de Pine**, borra lo que haya y pega [este texto](https://github.com/operativasimple-glitch/codex/raw/claude/elegant-hypatia-4923p9/mt5/Apertura_TradingView.pine).
+4. Pulsa **Guardar** y luego **Añadir al gráfico**.
+5. En el móvil, entra con la misma cuenta. Está en **Indicadores → Mis scripts**.
 
-Te da los precios de la orden, el stop, el objetivo y los lotes, y te avisa a las 8:35, a las 9:00 y a las 14:00. No opera.
+Dice **COMPRA**, **VENDE** o **HOY NO SE OPERA**, y dibuja la orden, el stop y el objetivo.
+
+- **Sin avisos:** el plan gratis no suele incluir avisos de indicadores. Pon alarmas en el iPhone a las **8:35, 9:00 y 14:00**.
+- **El volumen puede variar:** el gratis de TradingView [es solo el de la bolsa Cboe](https://www.tradingview.com/support/solutions/43000473924), no el de todo el mercado. Por eso hay un mes de demo: lo apuntas y lo comparamos.
+- **Los precios también:** para la orden, usa el máximo y el mínimo que marque tu MetaTrader.
+
+### Cada mañana
+
+1. **8:35.** Mira TradingView. Si pone que no se opera, apúntalo en la página y ya está.
+2. **Si hay señal,** escribe en la página el volumen de VTI y la vela de tu MetaTrader. Te da el tipo de orden, el precio, el stop, el objetivo y los lotes.
+3. **Pon la orden** en MetaTrader: S&P 500 → **Nueva orden** → **Buy Stop** o **Sell Stop**.
+4. **9:00.** Si no ha entrado, borra la orden.
+5. **14:00.** Cierra lo que siga abierto.
+
+## Tu cuenta de prueba
+
+La tienes que crear tú, porque pide tus datos, aceptar sus condiciones y una contraseña. **No me la mandes.**
+
+1. Entra en la [prueba gratis de FTMO con OANDA](https://ftmo.oanda.com/ftmo-free-trial/) y pulsa **Start Free Trial**. Es para mayores de 18 que vivan en EE. UU., salvo en 5 estados.
+2. Elige MetaTrader 5. Te darán un número de cuenta, una contraseña y un servidor.
+3. En la app de MetaTrader 5: **Ajustes → Nueva cuenta**, busca ese servidor y entra.
+4. El S&P 500 se llama [`US500.sim`](https://ftmo.oanda.com/simulated-assets/).
+
+Dura 14 días y se puede repetir, de una en una. La cuenta `MetaQuotes-Demo` que trae la app no sirve para el S&P 500.
+
+## Practicar con días pasados
+
+**En el móvil, sin cuenta:** la pestaña **Practicar** de la página enseña un día real a las 8:35. Eliges **Compro**, **Vendo** o **No opero** y ves cómo acaba. Hay 207 días desde el 21 de enero de 2025.
+
+**En el Mac:** el indicador de MetaTrader hace lo mismo con los precios de tu bróker.
+
+## El indicador para el Mac (opcional)
+
+![El indicador en MetaTrader 5, con precios reales del 16 de noviembre de 2026](apertura.png)
+
+*A las 8:35 de ese día: VTI marcó 1,5 y también fue roja, así que tocaba dejar la orden de venta.*
 
 1. Descarga [`Apertura_Indicador.mq5`](https://github.com/operativasimple-glitch/codex/raw/claude/elegant-hypatia-4923p9/mt5/Apertura_Indicador.mq5).
-2. En el Mac, dentro de MetaTrader 5: **Archivo → Abrir carpeta de datos → MQL5 → Indicators**. Suelta ahí el archivo.
+2. En MetaTrader 5: **Archivo → Abrir carpeta de datos → MQL5 → Indicators**. Suelta ahí el archivo.
 3. En el **Navegador**, clic derecho en **Indicadores → Actualizar**.
-4. Abre el S&P 500 (`US500`, `SPX500` o parecido) en **M5** y arrastra `Apertura_Indicador`.
-5. Pon **Avisar también en el móvil** en `true` si quieres los avisos en el iPhone. El Mac tiene que estar encendido.
+4. Abre el S&P 500 en **M5** y arrastra `Apertura_Indicador`.
 
-El panel dice siempre «solo si VTI pasa de 1.30»: eso y el color los compruebas tú. Las líneas grises son días sin volumen, que no cuentan.
+- **Escribe el volumen de VTI** en la casilla y pulsa **VERDE** o **ROJA**. Te dice si hay que poner la orden.
+- **Los días pasados ya los trae:** lleva dentro el volumen y el color de VTI desde 2008. Así mide la regla exacta con los precios de tu bróker.
+- **Guarda un diario** en `MQL5/Files/Apertura_diario.csv`, que se abre con Numbers o Excel.
+- **Avisa** a las 8:25, 8:35, 9:00 y 14:00. Con **Avisar también en el móvil** en `true`, te llega al iPhone, pero el Mac tiene que estar encendido.
+- **PRACTICAR** abre un día pasado al azar y tapa lo que viene después:
+
+![Un día de práctica terminado, con +2,0R](practica.png)
 
 ## Qué ha hecho
 
@@ -121,9 +163,9 @@ Casi 3.900 versiones con velas de 5 minutos: VTI desde 2008, y Apple, Amazon y T
 
 | Cuándo | Qué |
 |---|---|
-| Hasta el 10 | Prepara TradingView con VTI y el indicador en MetaTrader, los dos gratis |
-| Del 11 al 31 | Opera en demo **todos los días**, con volumen o sin él: así practicas unas 15 veces. Apunta volumen de VTI, color, entrada, stop y resultado |
-| Al acabar | Separamos los días buenos del resto y miramos si tu número de TradingView coincide con el mío |
+| Hasta el 10 | Prepara TradingView y la cuenta de prueba, y haz unos 30 días de práctica en la página |
+| Del 11 al 31 | Mira la apertura **todos los días** y apúntala en el diario de la página, también cuando no se opera. Pon la orden en la cuenta de prueba solo si hay señal |
+| Al acabar | Comparo tu volumen de TradingView con el mío. Serán unas 3 operaciones: sirven para coger la rutina, no para saber si gana |
 
 **Para** si pierdes 22R desde tu mejor momento: sería peor que lo peor de 19 años.
 
@@ -132,7 +174,9 @@ Casi 3.900 versiones con velas de 5 minutos: VTI desde 2008, y Apple, Amazon y T
 - Todo se repite con [`pruebas/apertura.py`](pruebas/apertura.py).
 - **La regla del volumen la elegí mirando estos mismos datos.** Por eso cuento con la mitad para el futuro.
 - Los precios largos son de VTI, no del S&P 500. En los 38 días en que tengo los dos, las primeras velas se movieron casi igual, pero el color no coincidió en 6. Por eso se exige el mismo color.
-- El indicador coincide operación por operación con un cálculo aparte, también dentro de MetaTrader 5 con precios reales. No lo he probado en un Mac ni con tu bróker.
+- El indicador de MetaTrader coincide operación por operación con un cálculo aparte, y lo he probado en MetaTrader 5 con precios reales. No en un Mac ni con tu bróker.
+- El de TradingView decide igual que otro cálculo en los 40 últimos días. Lo he ejecutado con un programa que imita a TradingView, no dentro de TradingView.
+- La práctica de la página da el mismo resultado en las 74 operaciones que trae. Usa precios de VTI, no los de tu bróker.
 - En las velas que rompen por los dos lados, el indicador cuenta siempre pérdida, que es lo más prudente.
 
 **¿Buscas más probabilidad en FTMO y puedes mirar a las 6:00?** Sigue guardada la de [oro y Nasdaq](oro-y-nasdaq.md): 46% en 12 meses.
