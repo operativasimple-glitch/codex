@@ -2,7 +2,7 @@
 
 **Comprar el Nasdaq la noche que sigue a un día débil.** Es lo más sólido que he encontrado y lleva unos 5 minutos al día. El indicador `Noche_Indicador.mq5` te dice si toca, dónde va el stop y con qué tamaño. No opera por ti.
 
-**¿Prefieres algo más activo?** Está la [ruptura del oro](oro.md), swing en velas de 4 horas, lo que mejor ha ido desde enero de 2025. Con lectura ICT, el [swing en oro y Bitcoin](ict.md). Esta regla de noche la puede llevar el bot.
+**¿Prefieres algo más activo?** Está la [ruptura del oro](oro.md), swing en velas de 4 horas, lo que mejor ha ido desde enero de 2025. Dentro del día está [Judas con Power of Three en el Nasdaq](nasdaq.md), con prueba más débil. Con lectura ICT, el [swing en oro y Bitcoin](ict.md). Esta regla de noche la puede llevar el bot.
 
 ![El indicador en MetaTrader 5 con precios reales del 15 de diciembre de 2026](noche.png)
 

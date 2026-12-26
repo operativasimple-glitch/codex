@@ -87,6 +87,8 @@ Probados desde el 20 de enero de 2025 en 25 mercados (índices, oro, plata, petr
 
 **La mejor versión de Judas engaña.** Entre las 0:00 y las 5:00 de Nueva York, en euro y libra, dio +0,40R en 59 operaciones y ganó los dos años. La misma regla en otros 14 pares: −0,14R en 515 operaciones. Eso es suerte, no ventaja.
 
+**Juntas y solo en el Nasdaq sale otra cosa:** [la guía aparte](nasdaq.md). Ha ganado los dos años, pero con prueba más débil que esta.
+
 Quien los opera a ojo hace más que estas reglas. Esto solo dice que las reglas, por sí solas, no han ganado aquí.
 
 ## Para una cuenta de fondeo
