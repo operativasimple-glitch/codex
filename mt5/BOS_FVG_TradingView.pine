@@ -1,0 +1,351 @@
+//@version=6
+// Rotura de estructura (BOS) y vuelta al hueco (FVG) en la apertura de Nueva York, para TradingView. No opera.
+// Para el Nasdaq en velas de 1 minuto: NAS100USD, US100, QQQ, NQ o MNQ (estos dos llegan 10 minutos tarde en el plan gratis). Dibuja la zona, la orden, el stop, dónde recoger y el volumen por precio.
+// Con reglas fijas queda en cero desde 2015: es para aprender en demo. Lee bos-fvg.md antes.
+indicator("BOS y FVG en la apertura", overlay = true, max_lines_count = 500, max_boxes_count = 500, max_labels_count = 500)
+
+int    lados   = input.int(2, "Velas a cada lado para marcar un máximo o un mínimo", minval = 1, maxval = 10)
+bool   conLvn  = input.bool(false, "Solo huecos con poco volumen dentro (LVN)")
+float  aire    = input.float(0.3, "Aire del stop tras el hueco, en ATR", minval = 0, step = 0.1)
+float  meta1   = input.float(5.0, "Recoger la mitad a (veces el riesgo)", minval = 1, step = 0.5)
+float  meta2   = input.float(10.0, "Recoger el resto a (veces el riesgo)", minval = 1, step = 0.5)
+float  coste   = input.float(0.006, "Coste de entrar y salir, en % del precio", minval = 0, step = 0.001)
+int    tuHora  = input.int(-1, "Tu hora respecto a Nueva York (Chicago: -1)", minval = -12, maxval = 20)
+bool   verVol  = input.bool(true, "Ver el volumen por precio del día")
+bool   verNiv  = input.bool(true, "Ver los niveles desde la apertura")
+string opc     = input.string("Sin mirar", "Opciones de hoy en QQQ: ¿qué tiene más volumen?", options = ["Sin mirar", "Más calls", "Más puts"])
+float  muroC   = input.float(0, "Call wall, en precio de QQQ (0: nada)", minval = 0)
+float  giro    = input.float(0, "Gamma flip, en precio de QQQ (0: nada)", minval = 0)
+float  muroP   = input.float(0, "Put wall, en precio de QQQ (0: nada)", minval = 0)
+
+bool   repaso  = input.bool(false, "Estoy repasando días pasados (no mira la hora real)")
+
+string NY = "America/New_York"
+int  paso    = timeframe.isminutes ? timeframe.multiplier : 0
+bool vale    = paso >= 1 and paso <= 5
+int  minuto  = hour(time, NY) * 60 + minute(time, NY)
+int  dia     = year(time, NY) * 10000 + month(time, NY) * 100 + dayofmonth(time, NY)
+bool sesion  = vale and minuto >= 570 and minuto < 960
+float atrDia = request.security(syminfo.tickerid, "D", ta.atr(20)[1], lookahead = barmerge.lookahead_on)
+float qqq    = request.security("NASDAQ:QQQ", timeframe.period, close, ignore_invalid_symbol = true)
+
+reloj(int m) => str.tostring((math.floor(m / 60) + tuHora + 24) % 24) + ":" + str.format("{0,number,00}", m % 60)
+precio(float p) => str.tostring(p, format.mintick)
+erre(float r) => (r >= 0 ? "+" : "") + str.format("{0,number,0.0}", r) + "R"
+
+// Nivel de menos volumen entre dos precios, repartiendo en 24 tramos el volumen de las velas a..b. na si no hay uno claro
+type Zona
+    float bajo
+    float alto
+lvn(array<float> H, array<float> L, array<float> V, int a, int b, float suelo, float techo, float desde, float hasta) =>
+    int K = 24
+    float alto = (techo - suelo) / K
+    array<float> P = array.new<float>(K, 0.0)
+    for q = a to b
+        int x = math.max(0, math.min(K - 1, int(math.floor((L.get(q) - suelo) / alto))))
+        int y = math.max(0, math.min(K - 1, int(math.floor((H.get(q) - suelo) / alto))))
+        for z = x to y
+            P.set(z, P.get(z) + V.get(q) / (y - x + 1))
+    int z0 = math.max(0, int(math.ceil((desde - suelo) / alto - 0.5)))
+    int z1 = math.min(K - 1, int(math.floor((hasta - suelo) / alto - 0.5)))
+    int w = -1
+    if z0 <= z1
+        for z = z0 to z1
+            if w < 0 or P.get(z) < P.get(math.max(w, 0))
+                w := z
+    Zona r = na
+    if w >= 0 and P.get(math.max(w, 0)) <= 0.8 * P.avg()
+        r := Zona.new(suelo + w * alto, suelo + (w + 1) * alto)
+    r
+
+// Lo que se guarda de cada día
+var array<float> H = array.new<float>()
+var array<float> L = array.new<float>()
+var array<float> V = array.new<float>()
+var int   hoy = 0
+var int   t0 = 0
+var float atr = na
+var float ultimo = na
+var float pivA = na        // último máximo marcado que aún no se ha roto
+var float pivB = na        // último mínimo marcado que aún no se ha roto
+var int   lado = 0         // orden puesta o en marcha: 1 compra, -1 vende
+var float entra = na
+var float parada = na
+var float riesgo = na
+var int   caduca = 0
+var int   estado = 0       // 0 esperando, 1 orden puesta, 2 dentro, 3 mitad recogida, 4 terminado
+var float suma = 0.0       // resultado del día, en R
+var bool  sinHueco = false // rompió, pero sin un hueco que sirva
+var bool  doble = false    // el hueco coincide con poco volumen
+var int   ops = 0
+var int   buenas = 0
+var int   dias = 0
+var float total = 0.0
+var box   zona = na
+var box   malo = na
+var box   bueno = na
+
+objetivo(float veces) => entra + lado * veces * riesgo
+texto(int b, float p, string s, bool arriba, color k) => label.new(b, p, s, style = arriba ? label.style_label_down : label.style_label_up, color = k, textcolor = color.white, size = size.small)
+
+if vale and dia != hoy and sesion
+    // Lo que siguiera abierto ayer se cierra con el último precio de la sesión
+    if estado == 2 or estado == 3
+        suma := (estado == 3 ? meta1 / 2 : 0) + (estado == 3 ? 0.5 : 1) * lado * (ultimo - entra) / riesgo - coste / 100 * entra / riesgo
+        total += suma
+        buenas += suma > 0 ? 1 : 0
+    hoy := dia
+    dias += 1
+    t0 := time
+    atr := na
+    pivA := na
+    pivB := na
+    lado := 0
+    estado := 0
+    suma := 0
+    sinHueco := false
+    doble := false
+    H.clear()
+    L.clear()
+    V.clear()
+    if verNiv and not na(atrDia)
+        for k = 1 to 4
+            line.new(t0, open + k * atrDia / 8, t0 + 390 * 60000, open + k * atrDia / 8, xloc = xloc.bar_time, color = color.new(color.green, k <= 2 ? 20 : 60), width = k <= 2 ? 2 : 1)
+            line.new(t0, open - k * atrDia / 8, t0 + 390 * 60000, open - k * atrDia / 8, xloc = xloc.bar_time, color = color.new(color.red, k <= 2 ? 20 : 60), width = k <= 2 ? 2 : 1)
+
+// Todo se decide con velas cerradas
+if sesion and barstate.isconfirmed
+    H.push(high)
+    L.push(low)
+    V.push(nz(volume))
+    int i = H.size() - 1
+    atr := i == 0 ? high - low : atr + (high - low - atr) / math.min(i + 1, 14)
+    bool recien = false
+
+    // 1. La orden puesta: ¿entra o caduca?
+    if estado == 1
+        if minuto > caduca or minuto >= 690
+            estado := 0
+            lado := 0
+            zona.set_right(bar_index)
+        else if (lado < 0 ? high > entra : low < entra)
+            entra := lado < 0 ? math.max(entra, open) : math.min(entra, open)
+            riesgo := lado * (entra - parada)
+            if riesgo <= 0
+                estado := 0
+                lado := 0
+            else
+                estado := 2
+                recien := true
+                ops += 1
+                zona.set_right(bar_index)
+                zona.set_text("")
+                malo := box.new(bar_index, math.max(entra, parada), bar_index + 1, math.min(entra, parada), border_color = na, bgcolor = color.new(color.blue, 70))
+                bueno := box.new(bar_index, math.max(entra, objetivo(meta2)), bar_index + 1, math.min(entra, objetivo(meta2)), border_color = na, bgcolor = color.new(color.gray, 75))
+                texto(bar_index, lado < 0 ? high : low, "entrada", lado < 0, color.blue)
+
+    // 2. La operación en marcha
+    if estado == 2 or estado == 3
+        malo.set_right(bar_index)
+        bueno.set_right(bar_index)
+        float contra = lado < 0 ? high : low
+        float favor = lado * ((lado < 0 ? low : high) - entra) / riesgo
+        float gasto = coste / 100 * entra / riesgo
+        bool fin = false
+        if estado == 3 and not recien and lado * (contra - entra) <= 0
+            suma := meta1 / 2 + 0.5 * math.min(0, lado * (open - entra) / riesgo) - gasto
+            fin := true
+            texto(bar_index, contra, "salida en la entrada", lado < 0, color.gray)
+        else if estado == 2 and lado * (contra - parada) <= 0
+            suma := (recien ? -1 : math.min(-1, lado * (open - entra) / riesgo)) - gasto
+            fin := true
+            texto(bar_index, contra, "stop", lado < 0, color.red)
+        else if not recien
+            if estado == 2 and favor >= meta1
+                estado := 3
+                texto(bar_index, lado < 0 ? low : high, "recoge la mitad", lado > 0, color.teal)
+            if estado == 3 and favor >= meta2
+                suma := meta1 / 2 + meta2 / 2 - gasto
+                fin := true
+                texto(bar_index, lado < 0 ? low : high, "recoge el resto", lado > 0, color.green)
+        if not fin and minuto + paso >= 960
+            suma := (estado == 3 ? meta1 / 2 : 0) + (estado == 3 ? 0.5 : 1) * lado * (close - entra) / riesgo - gasto
+            fin := true
+        if fin
+            estado := 4
+            total += suma
+            buenas += suma > 0 ? 1 : 0
+
+    // 3. Máximos y mínimos, rotura y hueco. Una operación al día
+    if estado <= 1
+        int p = i - lados
+        if p >= lados
+            bool esB = true
+            bool esA = true
+            for j = p - lados to p + lados
+                if j != p
+                    esB := esB and L.get(j) > L.get(p)
+                    esA := esA and H.get(j) < H.get(p)
+            pivB := esB ? L.get(p) : pivB
+            pivA := esA ? H.get(p) : pivA
+        int s = 0
+        float roto = na
+        if minuto < 660
+            if close < pivB
+                s := -1
+                roto := pivB
+                pivB := na
+            else if close > pivA
+                s := 1
+                roto := pivA
+                pivA := na
+        if s != 0
+            texto(bar_index, s < 0 ? low : high, "bos", s > 0, color.new(color.black, 30))
+            // El tramo: desde el extremo del día hasta la rotura
+            int a = 0
+            for j = 0 to i
+                if (s < 0 ? H.get(j) >= H.get(a) : L.get(j) <= L.get(a))
+                    a := j
+            float origen = s < 0 ? H.get(a) : L.get(a)
+            float punta = s < 0 ? L.get(a) : H.get(a)
+            for j = a to i
+                punta := s < 0 ? math.min(punta, L.get(j)) : math.max(punta, H.get(j))
+            float suelo = math.min(origen, punta)
+            float techo = math.max(origen, punta)
+            float mitad = (origen + punta) / 2
+            // El hueco más nuevo, sin rellenar y en la mitad cara del tramo (la barata si se compra)
+            float z1 = na
+            float z2 = na
+            bool buenoLvn = false
+            int  hace = 0
+            int j = i
+            while j >= math.max(a + 1, 2) and na(z1) and techo > suelo
+                float g1 = s < 0 ? H.get(j) : H.get(j - 2)
+                float g2 = s < 0 ? L.get(j - 2) : L.get(j)
+                bool sirve = g2 > g1 and g2 - g1 >= 0.1 * atr and s * (mitad - (s < 0 ? g1 : g2)) >= 0
+                if sirve and j < i
+                    for q = j + 1 to i
+                        if (s < 0 ? H.get(q) >= g2 : L.get(q) <= g1)
+                            sirve := false
+                if sirve
+                    Zona poco = lvn(H, L, V, a, i, suelo, techo, g1, g2)
+                    if not conLvn or not na(poco)
+                        z1 := g1
+                        z2 := g2
+                        hace := i - j
+                        buenoLvn := not na(poco)
+                j -= 1
+            sinHueco := na(z1)
+            if not na(z1)
+                if estado == 1
+                    zona.set_right(bar_index)
+                lado := s
+                estado := 1
+                doble := buenoLvn
+                entra := s < 0 ? z1 : z2
+                parada := (s < 0 ? z2 : z1) - s * aire * atr
+                if s * (entra - parada) < 0.25 * atr
+                    parada := entra - s * 0.25 * atr
+                riesgo := math.abs(entra - parada)
+                caduca := minuto + 30 * paso
+                zona := box.new(bar_index - hace - 1, z2, bar_index + 12, z1, border_color = color.blue, bgcolor = color.new(color.blue, 80), text = doble ? "FVG y LVN" : "FVG", text_color = color.blue, text_size = size.small, text_halign = text.align_right)
+                alert((s < 0 ? "VENDE " : "COMPRA ") + precio(entra) + ", stop " + precio(parada) + ", mitad en " + precio(objetivo(meta1)) + ", resto en " + precio(objetivo(meta2)), alert.freq_once_per_bar_close)
+    if estado == 1
+        zona.set_right(bar_index + 12)
+    ultimo := close
+
+bgcolor(sesion ? color.new(color.aqua, 94) : na)
+
+// Volumen por precio del día, a la derecha, y los muros de opciones si los has puesto
+var array<box>   barras = array.new<box>()
+var array<label> muros = array.new<label>()
+if barstate.islast and vale
+    for b in barras
+        b.delete()
+    barras.clear()
+    for m in muros
+        m.delete()
+    muros.clear()
+    if verVol and H.size() > 5
+        int   K = 40
+        float suelo = L.min()
+        float alto = (H.max() - suelo) / K
+        array<float> P = array.new<float>(K, 0.0)
+        if alto > 0
+            for q = 0 to H.size() - 1
+                int x = math.max(0, math.min(K - 1, int(math.floor((L.get(q) - suelo) / alto))))
+                int y = math.max(0, math.min(K - 1, int(math.floor((H.get(q) - suelo) / alto))))
+                for z = x to y
+                    P.set(z, P.get(z) + V.get(q) / (y - x + 1))
+            float mayor = P.max()
+            if mayor > 0
+                for z = 0 to K - 1
+                    int largo = int(math.round(30 * P.get(z) / mayor))
+                    if largo > 0
+                        barras.push(box.new(bar_index + 40 - largo, suelo + (z + 1) * alto, bar_index + 40, suelo + z * alto, border_color = color.new(color.white, 60), bgcolor = color.new(color.gray, P.get(z) < 0.8 * P.avg() ? 75 : 40)))
+    float razon = syminfo.ticker == "QQQ" ? 1 : close / qqq
+    if not na(razon)
+        if muroC > 0
+            muros.push(label.new(bar_index + 42, muroC * razon, "CALL WALL\n" + precio(muroC * razon), style = label.style_label_left, color = color.green, textcolor = color.white))
+        if giro > 0
+            muros.push(label.new(bar_index + 42, giro * razon, "GAMMA FLIP\n" + precio(giro * razon), style = label.style_label_left, color = color.orange, textcolor = color.white))
+        if muroP > 0
+            muros.push(label.new(bar_index + 42, muroP * razon, "PUT WALL\n" + precio(muroP * razon), style = label.style_label_left, color = color.red, textcolor = color.white))
+
+// El panel
+var table panel = table.new(position.top_right, 1, 6, bgcolor = color.new(color.black, 10), frame_color = color.gray, frame_width = 1)
+if barstate.islast
+    string titulo = "ESPERA"
+    string uno = "Aún no ha roto ningún máximo ni mínimo"
+    string dos = ""
+    string tres = ""
+    string cuatro = ""
+    color  fuerte = color.white
+    int    yaMs = repaso ? time + paso * 60000 : timenow
+    int    yaMin = hour(yaMs, NY) * 60 + minute(yaMs, NY)
+    bool   ahora = dia == hoy and dayofmonth(yaMs, NY) == dayofmonth(time, NY) and yaMs - time < 86400000 and yaMin >= 570
+    int    tarde = int(math.round((yaMs - time) / 60000)) - paso
+    string fecha = str.format("{0,number,0}/{1,number,0}", dayofmonth(time, NY), month(time, NY))
+    if not vale
+        titulo := "PON VELAS DE 1 MINUTO"
+        uno := ""
+    else if not ahora
+        titulo := "FUERA DE HORA"
+        uno := "Empieza a las " + reloj(570) + " y busca hasta las " + reloj(660)
+    else if yaMin < 960 and tarde > 5
+        titulo := "DATOS CON RETRASO"
+        fuerte := color.orange
+        uno := "Llegan " + str.tostring(tarde) + " minutos tarde: así no sirve"
+        dos := "Pon NAS100USD de OANDA o QQQ"
+    else if estado == 1
+        titulo := lado < 0 ? "VENDE" : "COMPRA"
+        fuerte := lado < 0 ? color.red : color.lime
+        uno := (lado < 0 ? "Sell Limit " : "Buy Limit ") + precio(entra) + (doble ? " (FVG y LVN)" : " (FVG)")
+        dos := "Stop " + precio(parada)
+        tres := "Mitad en " + precio(objetivo(meta1)) + ", resto en " + precio(objetivo(meta2))
+        bool toca = not barstate.isconfirmed and (lado < 0 ? high > entra : low < entra)
+        cuatro := toca ? "Está llegando: mira si has entrado" : "Si no entra, bórrala a las " + reloj(math.min(caduca + paso, 690))
+    else if estado == 2 or estado == 3
+        titulo := lado < 0 ? "DENTRO: VENTA" : "DENTRO: COMPRA"
+        fuerte := lado < 0 ? color.red : color.lime
+        uno := "Entró en " + precio(entra) + ", va " + erre(lado * (close - entra) / riesgo)
+        dos := estado == 2 ? "Stop " + precio(parada) : "Mitad recogida: sube el stop a la entrada"
+        tres := estado == 2 ? "Mitad en " + precio(objetivo(meta1)) + ", resto en " + precio(objetivo(meta2)) : "Resto en " + precio(objetivo(meta2))
+        cuatro := "Cierra lo que quede a las " + reloj(955)
+    else if estado == 4
+        titulo := "FIN POR HOY"
+        uno := fecha + ": " + erre(suma) + ". Una al día"
+    else if minuto >= 660
+        titulo := "HOY NO HA SALIDO"
+        uno := fecha + ": después de las " + reloj(660) + " no se busca"
+    else if sinHueco
+        uno := "Rompió, pero sin un hueco que sirva"
+    if opc != "Sin mirar"
+        int segun = opc == "Más calls" ? -1 : 1
+        cuatro += (cuatro == "" ? "" : "\n") + opc + ": " + (segun < 0 ? "bajista" : "alcista") + " según el vídeo" + (estado >= 1 and estado <= 3 ? (segun == lado ? ", coincide" : ", va en contra") : "")
+    table.cell(panel, 0, 0, titulo, text_color = fuerte, text_size = size.large, text_halign = text.align_left)
+    table.cell(panel, 0, 1, uno, text_color = color.white, text_halign = text.align_left)
+    table.cell(panel, 0, 2, dos, text_color = color.white, text_halign = text.align_left)
+    table.cell(panel, 0, 3, tres, text_color = color.white, text_halign = text.align_left)
+    table.cell(panel, 0, 4, cuatro, text_color = color.white, text_halign = text.align_left)
+    table.cell(panel, 0, 5, "En este gráfico: " + "días " + str.tostring(dias) + ", operaciones " + str.tostring(ops) + ", buenas " + str.tostring(buenas) + ", suma " + erre(total), text_color = color.silver, text_halign = text.align_left)

@@ -169,6 +169,7 @@ Casi 3.900 versiones con velas de 5 minutos: VTI desde 2008, y Apple, Amazon y T
 |---|---|
 | Silver Bullet (FVG de 9:00 a 10:00) | Pierde en VTI; cerca de cero en las acciones |
 | Barrida de un máximo o mínimo y FVG | Pierde en VTI; cerca de cero en las acciones |
+| [BOS y vuelta al FVG o al LVN](bos-fvg.md), en velas de 1 minuto | Cero en el Nasdaq desde 2015; pierde en VTI |
 | Judas en la apertura de las 8:30 | Pierde de 2008 a 2024; cero después |
 | Ruptura y retest | Pierde en VTI |
 | Retroceso al VWAP | Pierde en los cuatro |
